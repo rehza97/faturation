@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Things every executable needs: paths, settings, logging, clock, formatting, error reporting. References NO other project. -->
+  <PropertyGroup><RootNamespace>Facturation.Platform</RootNamespace></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,42 @@
+import asyncio
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.routes import (admin_auth, audit, backups, devices, health, licenses, plans, releases, restores, security, sync,
+                            system, telemetry)
+from app.core.config import settings
+from app.core.database import async_session_factory
+from app.core.error_tracking import report_server_error
+from app.core.ipallow import admin_ip_allowlist
+from app.core.scheduler import scheduler_loop
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    import app.jobs  # noqa: F401  registers the scheduled jobs
+
+    task = asyncio.create_task(scheduler_loop(async_session_factory)) if settings.SCHEDULER_ENABLED else None
+    try:
+        yield
+    finally:
+        if task is not None:
+            task.cancel()
+
+
+app = FastAPI(title=settings.PROJECT_NAME, lifespan=lifespan)
+app.add_exception_handler(Exception, report_server_error)
+app.middleware("http")(admin_ip_allowlist)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.CORS_ORIGINS,
+    allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
+    allow_headers=["Authorization", "Content-Type", "X-Admin-Key", "X-Installation-Id", "X-Device-Fingerprint"],
+)
+
+app.include_router(health.router)
+for _r in (admin_auth.router, security.router, audit.router, telemetry.router, telemetry.admin_router,
+           releases.router, releases.admin_router, system.router, plans.router,
+           licenses.router, licenses.admin_router, devices.router, sync.router, backups.router, restores.router):
+    app.include_router(_r, prefix=settings.API_V1_PREFIX)

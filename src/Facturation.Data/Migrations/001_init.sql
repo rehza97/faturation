@@ -1,0 +1,10 @@
+PRAGMA foreign_keys = ON;
+CREATE TABLE shop(id TEXT PRIMARY KEY, legal_name TEXT NOT NULL, currency TEXT NOT NULL DEFAULT 'DZD', settings_version INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE app_user(id TEXT PRIMARY KEY, shop_id TEXT NOT NULL REFERENCES shop(id), username TEXT NOT NULL, password_hash TEXT NOT NULL, role TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, UNIQUE(shop_id,username));
+CREATE TABLE customer(id TEXT PRIMARY KEY, shop_id TEXT NOT NULL REFERENCES shop(id), customer_code TEXT NOT NULL, display_name TEXT NOT NULL, phone TEXT, active INTEGER NOT NULL DEFAULT 1, UNIQUE(shop_id,customer_code));
+CREATE TABLE catalog_item(id TEXT PRIMARY KEY, shop_id TEXT NOT NULL REFERENCES shop(id), sku TEXT, barcode TEXT, label TEXT NOT NULL, stock_tracked INTEGER NOT NULL, price_minor INTEGER NOT NULL, tax_rate_scaled INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE command_receipt(command_id TEXT PRIMARY KEY, shop_id TEXT NOT NULL, origin_device_id TEXT NOT NULL, actor_id TEXT NOT NULL, request_hash TEXT NOT NULL, result_ref TEXT, committed_at TEXT NOT NULL);
+CREATE TABLE financial_event(event_id TEXT PRIMARY KEY, shop_id TEXT NOT NULL, writer_epoch INTEGER NOT NULL, sequence INTEGER NOT NULL, event_type TEXT NOT NULL, canonical_payload BLOB NOT NULL, prev_mac BLOB, mac BLOB NOT NULL, recorded_at TEXT NOT NULL, UNIQUE(shop_id,writer_epoch,sequence));
+CREATE TRIGGER financial_event_no_update BEFORE UPDATE ON financial_event BEGIN SELECT RAISE(ABORT,'append-only'); END;
+CREATE TRIGGER financial_event_no_delete BEFORE DELETE ON financial_event BEGIN SELECT RAISE(ABORT,'append-only'); END;
+CREATE TABLE sync_outbox(event_id TEXT PRIMARY KEY REFERENCES financial_event(event_id), status TEXT NOT NULL, attempt_count INTEGER NOT NULL DEFAULT 0, next_attempt_at TEXT, acked_at TEXT);

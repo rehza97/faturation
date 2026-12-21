@@ -1,0 +1,23 @@
+# Facturation.Service - the host on the main PC
+
+**Purpose:** the Windows service that owns the database, receives commands from cashiers, runs them atomically, and syncs/backs up to the cloud.
+
+**Depends on:** Core, Contracts, Data, Platform. **Used by:** nobody (it is an executable).
+
+## Layout
+| Folder | Job |
+|---|---|
+| `Rpc/` | named pipe (this PC) and TLS LAN server (other PCs); authenticates the caller |
+| `Handlers/` | one handler per command; opens the transaction, calls Core, saves through Data |
+| `Security/` | sign-in, sessions, DPAPI key protection, device pairing |
+| `Sync/` | outbox uploader to the cloud |
+| `Backup/` | daily snapshot and upload |
+| `Licensing/` | seat activation and offline entitlement check |
+| `Config/` | paths and settings |
+
+## Run it for development
+`dotnet run --project src/Facturation.Service` - runs as a console program (press Enter to stop).
+
+## Never
+- Draw UI.
+- Expose raw SQL, arbitrary files or the database key over any interface.

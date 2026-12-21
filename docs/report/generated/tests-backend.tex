@@ -1,0 +1,60 @@
+\begin{longtable}{@{}p{4.2cm} p{11.6cm}@{}}
+\toprule
+\textbf{File} & \textbf{Test}\\
+\midrule
+\endhead
+\texttt{test\_\allowbreak{}admin\_\allowbreak{}auth.py} & \texttt{\small test\_\allowbreak{}login\_\allowbreak{}and\_\allowbreak{}me}\\
+ & \texttt{\small test\_\allowbreak{}failed\_\allowbreak{}logins\_\allowbreak{}are\_\allowbreak{}recorded}\\
+ & \texttt{\small test\_\allowbreak{}two\_\allowbreak{}factor\_\allowbreak{}flow}\\
+\addlinespace[2pt]
+\texttt{test\_\allowbreak{}entitlement.py} & \texttt{\small test\_\allowbreak{}signed\_\allowbreak{}entitlement\_\allowbreak{}verifies\_\allowbreak{}and\_\allowbreak{}tamper\_\allowbreak{}fails}\\
+ & \texttt{\small test\_\allowbreak{}entitlement\_\allowbreak{}carries\_\allowbreak{}the\_\allowbreak{}plan\_\allowbreak{}values\_\allowbreak{}and\_\allowbreak{}they\_\allowbreak{}cannot\_\allowbreak{}be\_\allowbreak{}edited}\\
+\addlinespace[2pt]
+\texttt{test\_\allowbreak{}health.py} & \texttt{\small test\_\allowbreak{}health}\\
+\addlinespace[2pt]
+\texttt{test\_\allowbreak{}ipallow.py} & \texttt{\small test\_\allowbreak{}allowlist}\\
+\addlinespace[2pt]
+\texttt{test\_\allowbreak{}jobs.py} & \texttt{\small test\_\allowbreak{}retention\_\allowbreak{}removes\_\allowbreak{}old\_\allowbreak{}events}\\
+ & \texttt{\small test\_\allowbreak{}auto\_\allowbreak{}halt\_\allowbreak{}pauses\_\allowbreak{}exploding\_\allowbreak{}release}\\
+ & \texttt{\small test\_\allowbreak{}backup\_\allowbreak{}retention\_\allowbreak{}plan\_\allowbreak{}keeps\_\allowbreak{}pinned\_\allowbreak{}and\_\allowbreak{}recent}\\
+\addlinespace[2pt]
+\texttt{test\_\allowbreak{}licensing.py} & \texttt{\small test\_\allowbreak{}activation\_\allowbreak{}issues\_\allowbreak{}a\_\allowbreak{}signed\_\allowbreak{}entitlement\_\allowbreak{}with\_\allowbreak{}the\_\allowbreak{}plan\_\allowbreak{}values}\\
+ & \texttt{\small test\_\allowbreak{}the\_\allowbreak{}activation\_\allowbreak{}key\_\allowbreak{}is\_\allowbreak{}shown\_\allowbreak{}once\_\allowbreak{}and\_\allowbreak{}never\_\allowbreak{}listed}\\
+ & \texttt{\small test\_\allowbreak{}activating\_\allowbreak{}the\_\allowbreak{}same\_\allowbreak{}installation\_\allowbreak{}twice\_\allowbreak{}uses\_\allowbreak{}one\_\allowbreak{}seat}\\
+ & \texttt{\small test\_\allowbreak{}seat\_\allowbreak{}limit\_\allowbreak{}blocks\_\allowbreak{}a\_\allowbreak{}second\_\allowbreak{}pc\_\allowbreak{}until\_\allowbreak{}a\_\allowbreak{}seat\_\allowbreak{}is\_\allowbreak{}freed}\\
+ & \texttt{\small test\_\allowbreak{}wrong\_\allowbreak{}key\_\allowbreak{}and\_\allowbreak{}unknown\_\allowbreak{}license\_\allowbreak{}look\_\allowbreak{}identical}\\
+ & \texttt{\small test\_\allowbreak{}suspended\_\allowbreak{}license\_\allowbreak{}refuses\_\allowbreak{}new\_\allowbreak{}and\_\allowbreak{}existing\_\allowbreak{}pcs}\\
+ & \texttt{\small test\_\allowbreak{}an\_\allowbreak{}expired\_\allowbreak{}license\_\allowbreak{}still\_\allowbreak{}validates\_\allowbreak{}so\_\allowbreak{}the\_\allowbreak{}pc\_\allowbreak{}can\_\allowbreak{}apply\_\allowbreak{}its\_\allowbreak{}expiry\_\allowbreak{}mode}\\
+ & \texttt{\small test\_\allowbreak{}support\_\allowbreak{}revokes\_\allowbreak{}a\_\allowbreak{}device\_\allowbreak{}and\_\allowbreak{}frees\_\allowbreak{}the\_\allowbreak{}seat}\\
+ & \texttt{\small test\_\allowbreak{}a\_\allowbreak{}deactivated\_\allowbreak{}pc\_\allowbreak{}can\_\allowbreak{}come\_\allowbreak{}back\_\allowbreak{}with\_\allowbreak{}the\_\allowbreak{}key}\\
+ & \texttt{\small test\_\allowbreak{}renew\_\allowbreak{}adds\_\allowbreak{}a\_\allowbreak{}term\_\allowbreak{}from\_\allowbreak{}the\_\allowbreak{}later\_\allowbreak{}of\_\allowbreak{}now\_\allowbreak{}and\_\allowbreak{}the\_\allowbreak{}end\_\allowbreak{}date}\\
+ & \texttt{\small test\_\allowbreak{}a\_\allowbreak{}perpetual\_\allowbreak{}license\_\allowbreak{}cannot\_\allowbreak{}be\_\allowbreak{}renewed}\\
+ & \texttt{\small test\_\allowbreak{}rotating\_\allowbreak{}the\_\allowbreak{}secret\_\allowbreak{}invalidates\_\allowbreak{}the\_\allowbreak{}old\_\allowbreak{}key}\\
+ & \texttt{\small test\_\allowbreak{}only\_\allowbreak{}the\_\allowbreak{}owner\_\allowbreak{}creates\_\allowbreak{}licenses\_\allowbreak{}and\_\allowbreak{}inactive\_\allowbreak{}plans\_\allowbreak{}are\_\allowbreak{}refused}\\
+ & \texttt{\small test\_\allowbreak{}editing\_\allowbreak{}a\_\allowbreak{}plan\_\allowbreak{}does\_\allowbreak{}not\_\allowbreak{}change\_\allowbreak{}a\_\allowbreak{}licence\_\allowbreak{}already\_\allowbreak{}sold}\\
+ & \texttt{\small test\_\allowbreak{}renewing\_\allowbreak{}uses\_\allowbreak{}the\_\allowbreak{}term\_\allowbreak{}the\_\allowbreak{}licence\_\allowbreak{}was\_\allowbreak{}sold\_\allowbreak{}with}\\
+ & \texttt{\small test\_\allowbreak{}the\_\allowbreak{}owner\_\allowbreak{}can\_\allowbreak{}deliberately\_\allowbreak{}apply\_\allowbreak{}the\_\allowbreak{}current\_\allowbreak{}plan\_\allowbreak{}terms}\\
+ & \texttt{\small test\_\allowbreak{}support\_\allowbreak{}cannot\_\allowbreak{}apply\_\allowbreak{}plan\_\allowbreak{}terms}\\
+\addlinespace[2pt]
+\texttt{test\_\allowbreak{}plans.py} & \texttt{\small test\_\allowbreak{}owner\_\allowbreak{}creates\_\allowbreak{}lists\_\allowbreak{}and\_\allowbreak{}updates\_\allowbreak{}a\_\allowbreak{}plan}\\
+ & \texttt{\small test\_\allowbreak{}invalid\_\allowbreak{}expiry\_\allowbreak{}mode\_\allowbreak{}and\_\allowbreak{}duplicate\_\allowbreak{}name\_\allowbreak{}are\_\allowbreak{}rejected}\\
+ & \texttt{\small test\_\allowbreak{}support\_\allowbreak{}can\_\allowbreak{}view\_\allowbreak{}but\_\allowbreak{}only\_\allowbreak{}owner\_\allowbreak{}can\_\allowbreak{}change\_\allowbreak{}plans}\\
+\addlinespace[2pt]
+\texttt{test\_\allowbreak{}releases.py} & \texttt{\small test\_\allowbreak{}release\_\allowbreak{}lifecycle\_\allowbreak{}and\_\allowbreak{}signed\_\allowbreak{}manifest}\\
+ & \texttt{\small test\_\allowbreak{}unactivated\_\allowbreak{}installation\_\allowbreak{}gets\_\allowbreak{}nothing}\\
+ & \texttt{\small test\_\allowbreak{}unsafe\_\allowbreak{}filename\_\allowbreak{}rejected}\\
+\addlinespace[2pt]
+\texttt{test\_\allowbreak{}telemetry.py} & \texttt{\small test\_\allowbreak{}ingest\_\allowbreak{}groups\_\allowbreak{}scrubs\_\allowbreak{}and\_\allowbreak{}detects\_\allowbreak{}regression}\\
+ & \texttt{\small test\_\allowbreak{}bad\_\allowbreak{}payload\_\allowbreak{}rejected}\\
+ & \texttt{\small test\_\allowbreak{}unhandled\_\allowbreak{}server\_\allowbreak{}error\_\allowbreak{}is\_\allowbreak{}recorded}\\
+ & \texttt{\small test\_\allowbreak{}context\_\allowbreak{}keeps\_\allowbreak{}personal\_\allowbreak{}values\_\allowbreak{}but\_\allowbreak{}redacts\_\allowbreak{}secrets}\\
+ & \texttt{\small test\_\allowbreak{}context\_\allowbreak{}is\_\allowbreak{}only\_\allowbreak{}visible\_\allowbreak{}to\_\allowbreak{}owner\_\allowbreak{}or\_\allowbreak{}support}\\
+\addlinespace[2pt]
+\texttt{test\_\allowbreak{}updates\_\allowbreak{}policy.py} & \texttt{\small test\_\allowbreak{}picks\_\allowbreak{}newest\_\allowbreak{}allowed}\\
+ & \texttt{\small test\_\allowbreak{}blocked\_\allowbreak{}never\_\allowbreak{}shipped\_\allowbreak{}even\_\allowbreak{}security}\\
+ & \texttt{\small test\_\allowbreak{}expired\_\allowbreak{}licence\_\allowbreak{}gets\_\allowbreak{}security\_\allowbreak{}only}\\
+ & \texttt{\small test\_\allowbreak{}rpc\_\allowbreak{}version\_\allowbreak{}must\_\allowbreak{}match\_\allowbreak{}host}\\
+ & \texttt{\small test\_\allowbreak{}rollout\_\allowbreak{}is\_\allowbreak{}stable\_\allowbreak{}and\_\allowbreak{}proportional}\\
+\addlinespace[2pt]
+\bottomrule
+\end{longtable}

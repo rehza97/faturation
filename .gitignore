@@ -1,0 +1,33 @@
+bin/
+obj/
+.vs/
+dist/
+__pycache__/
+.venv/
+node_modules/
+.next/
+*.db
+*.db-wal
+*.db-shm
+.env
+
+# LaTeX build files
+docs/report/*.aux
+docs/report/*.log
+docs/report/*.toc
+docs/report/*.out
+docs/report/*.fls
+docs/report/*.fdb_latexmk
+docs/report/*.synctex.gz
+docs/report/build.log
+
+# Test cache
+.pytest_cache/
+
+# Rebuildable report PDFs and the local spec
+docs/report/*.pdf
+4f9ffe8b-c244-4eaf-b517-c98c36f1a3c8.pdf
+
+# Keys and certificates
+*.pem
+*.pfx

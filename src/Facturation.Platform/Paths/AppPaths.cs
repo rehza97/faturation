@@ -1,0 +1,57 @@
+using System;
+using System.IO;
+
+namespace Facturation.Platform.Paths;
+
+/// <summary>
+/// Every folder and file the software uses, in one place. Nothing else builds a path by hand.
+/// The App and the Service share one machine-wide folder so they share one error queue and one installation identity.
+/// Who may write where (set by the installer, installer/facturation.iss):
+/// <list type="bullet">
+/// <item><see cref="LogsFolder"/> and <see cref="ErrorQueueFolder"/>: the Users group may write (the App runs as the cashier).</item>
+/// <item><see cref="DataFolder"/> (the database): SYSTEM and Administrators only.</item>
+/// <item>The root, <see cref="SettingsFile"/> and <see cref="InstallationIdFile"/>: Users may only read. The installer writes the last two.</item>
+/// </list>
+/// </summary>
+public sealed class AppPaths
+{
+    /// <summary>Uses <paramref name="rootFolder"/> as the data folder (tests pass a temporary folder).</summary>
+    public AppPaths(string rootFolder)
+    {
+        RootFolder = rootFolder ?? throw new ArgumentNullException(nameof(rootFolder));
+    }
+
+    /// <summary>The folder that holds everything: <c>C:\ProgramData\Facturation</c> in production.</summary>
+    public string RootFolder { get; }
+
+    /// <summary>Folder holding the database. Locked down to SYSTEM and Administrators by the installer.</summary>
+    public string DataFolder => Path.Combine(RootFolder, "data");
+
+    /// <summary>The encrypted shop database (only the Service opens it).</summary>
+    public string DatabaseFile => Path.Combine(DataFolder, "shop.db");
+
+    /// <summary>Rotating log files.</summary>
+    public string LogsFolder => Path.Combine(RootFolder, "logs");
+
+    /// <summary>Error reports waiting to be uploaded. Survives restarts and being offline.</summary>
+    public string ErrorQueueFolder => Path.Combine(RootFolder, "error-queue");
+
+    /// <summary>Machine settings (cloud address, shop name).</summary>
+    public string SettingsFile => Path.Combine(RootFolder, "settings.json");
+
+    /// <summary>The random identity of this installation, created on first start.</summary>
+    public string InstallationIdFile => Path.Combine(RootFolder, "installation.id");
+
+    /// <summary>The standard production location.</summary>
+    public static AppPaths ForMachine() =>
+        new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Facturation"));
+
+    /// <summary>Creates the folders if they do not exist yet. Safe to call on every start.</summary>
+    public void EnsureCreated()
+    {
+        Directory.CreateDirectory(RootFolder);
+        Directory.CreateDirectory(DataFolder);
+        Directory.CreateDirectory(LogsFolder);
+        Directory.CreateDirectory(ErrorQueueFolder);
+    }
+}

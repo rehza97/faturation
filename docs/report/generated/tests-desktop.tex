@@ -1,0 +1,68 @@
+\begin{longtable}{@{}p{4.6cm} p{11.2cm}@{}}
+\toprule
+\textbf{Test class} & \textbf{Test}\\
+\midrule
+\endhead
+\texttt{AppTextsTests} & \texttt{\small French\_\allowbreak{}texts\_\allowbreak{}load\_\allowbreak{}from\_\allowbreak{}the\_\allowbreak{}resource\_\allowbreak{}file\_\allowbreak{}and\_\allowbreak{}a\_\allowbreak{}missing\_\allowbreak{}key\_\allowbreak{}is\_\allowbreak{}visible\_\allowbreak{}not\_\allowbreak{}fatal}\\
+\addlinespace[2pt]
+\texttt{LiveCloudTests} & \texttt{\small Live\_\allowbreak{}cloud\_\allowbreak{}accepts\_\allowbreak{}a\_\allowbreak{}report\_\allowbreak{}built\_\allowbreak{}by\_\allowbreak{}the\_\allowbreak{}real\_\allowbreak{}reporter}\\
+\addlinespace[2pt]
+\texttt{ErrorReporterTests} & \texttt{\small A\_\allowbreak{}report\_\allowbreak{}has\_\allowbreak{}the\_\allowbreak{}exact\_\allowbreak{}field\_\allowbreak{}names\_\allowbreak{}the\_\allowbreak{}cloud\_\allowbreak{}expects}\\
+ & \texttt{\small Failing\_\allowbreak{}action\_\allowbreak{}values\_\allowbreak{}are\_\allowbreak{}kept\_\allowbreak{}but\_\allowbreak{}secrets\_\allowbreak{}are\_\allowbreak{}blanked}\\
+ & \texttt{\small The\_\allowbreak{}recent\_\allowbreak{}user\_\allowbreak{}steps\_\allowbreak{}travel\_\allowbreak{}with\_\allowbreak{}the\_\allowbreak{}report}\\
+ & \texttt{\small Oversized\_\allowbreak{}fields\_\allowbreak{}are\_\allowbreak{}cut\_\allowbreak{}so\_\allowbreak{}the\_\allowbreak{}cloud\_\allowbreak{}never\_\allowbreak{}rejects\_\allowbreak{}the\_\allowbreak{}report}\\
+ & \texttt{\small A\_\allowbreak{}user\_\allowbreak{}problem\_\allowbreak{}report\_\allowbreak{}carries\_\allowbreak{}the\_\allowbreak{}note\_\allowbreak{}and\_\allowbreak{}groups\_\allowbreak{}with\_\allowbreak{}other\_\allowbreak{}user\_\allowbreak{}reports}\\
+ & \texttt{\small The\_\allowbreak{}same\_\allowbreak{}error\_\allowbreak{}in\_\allowbreak{}a\_\allowbreak{}loop\_\allowbreak{}cannot\_\allowbreak{}fill\_\allowbreak{}the\_\allowbreak{}queue\_\allowbreak{}but\_\allowbreak{}recovers\_\allowbreak{}after\_\allowbreak{}a\_\allowbreak{}minute}\\
+ & \texttt{\small Reporting\_\allowbreak{}never\_\allowbreak{}throws\_\allowbreak{}even\_\allowbreak{}when\_\allowbreak{}the\_\allowbreak{}queue\_\allowbreak{}cannot\_\allowbreak{}be\_\allowbreak{}written}\\
+\addlinespace[2pt]
+\texttt{FingerprintTests} & \texttt{\small The\_\allowbreak{}same\_\allowbreak{}bug\_\allowbreak{}with\_\allowbreak{}different\_\allowbreak{}messages\_\allowbreak{}gets\_\allowbreak{}the\_\allowbreak{}same\_\allowbreak{}fingerprint}\\
+ & \texttt{\small A\_\allowbreak{}different\_\allowbreak{}place\_\allowbreak{}or\_\allowbreak{}kind\_\allowbreak{}gets\_\allowbreak{}a\_\allowbreak{}different\_\allowbreak{}fingerprint}\\
+ & \texttt{\small Fingerprints\_\allowbreak{}have\_\allowbreak{}the\_\allowbreak{}shape\_\allowbreak{}the\_\allowbreak{}server\_\allowbreak{}accepts}\\
+\addlinespace[2pt]
+\texttt{ReportQueueTests} & \texttt{\small Reports\_\allowbreak{}come\_\allowbreak{}out\_\allowbreak{}oldest\_\allowbreak{}first\_\allowbreak{}and\_\allowbreak{}survive\_\allowbreak{}a\_\allowbreak{}restart}\\
+ & \texttt{\small A\_\allowbreak{}report\_\allowbreak{}can\_\allowbreak{}only\_\allowbreak{}be\_\allowbreak{}claimed\_\allowbreak{}once}\\
+ & \texttt{\small A\_\allowbreak{}released\_\allowbreak{}report\_\allowbreak{}is\_\allowbreak{}waiting\_\allowbreak{}again}\\
+ & \texttt{\small A\_\allowbreak{}claim\_\allowbreak{}abandoned\_\allowbreak{}by\_\allowbreak{}a\_\allowbreak{}crashed\_\allowbreak{}program\_\allowbreak{}is\_\allowbreak{}given\_\allowbreak{}back\_\allowbreak{}after\_\allowbreak{}the\_\allowbreak{}timeout\_\allowbreak{}but\_\allowbreak{}not\_\allowbreak{}before}\\
+ & \texttt{\small A\_\allowbreak{}report\_\allowbreak{}that\_\allowbreak{}waited\_\allowbreak{}long\_\allowbreak{}offline\_\allowbreak{}is\_\allowbreak{}not\_\allowbreak{}mistaken\_\allowbreak{}for\_\allowbreak{}an\_\allowbreak{}abandoned\_\allowbreak{}claim}\\
+ & \texttt{\small The\_\allowbreak{}queue\_\allowbreak{}never\_\allowbreak{}holds\_\allowbreak{}more\_\allowbreak{}than\_\allowbreak{}the\_\allowbreak{}maximum}\\
+ & \texttt{\small A\_\allowbreak{}half\_\allowbreak{}written\_\allowbreak{}file\_\allowbreak{}is\_\allowbreak{}never\_\allowbreak{}listed}\\
+ & \texttt{\small Under\_\allowbreak{}heavy\_\allowbreak{}contention\_\allowbreak{}every\_\allowbreak{}report\_\allowbreak{}is\_\allowbreak{}claimed\_\allowbreak{}by\_\allowbreak{}exactly\_\allowbreak{}one\_\allowbreak{}program}\\
+\addlinespace[2pt]
+\texttt{ReportUploaderTests} & \texttt{\small Delivered\_\allowbreak{}reports\_\allowbreak{}leave\_\allowbreak{}the\_\allowbreak{}queue}\\
+ & \texttt{\small While\_\allowbreak{}offline\_\allowbreak{}reports\_\allowbreak{}stay\_\allowbreak{}on\_\allowbreak{}disk\_\allowbreak{}and\_\allowbreak{}the\_\allowbreak{}uploader\_\allowbreak{}stops\_\allowbreak{}at\_\allowbreak{}the\_\allowbreak{}first\_\allowbreak{}failure}\\
+ & \texttt{\small A\_\allowbreak{}report\_\allowbreak{}written\_\allowbreak{}offline\_\allowbreak{}is\_\allowbreak{}delivered\_\allowbreak{}after\_\allowbreak{}a\_\allowbreak{}restart\_\allowbreak{}once\_\allowbreak{}the\_\allowbreak{}cloud\_\allowbreak{}is\_\allowbreak{}back}\\
+ & \texttt{\small A\_\allowbreak{}report\_\allowbreak{}the\_\allowbreak{}cloud\_\allowbreak{}permanently\_\allowbreak{}refuses\_\allowbreak{}is\_\allowbreak{}discarded\_\allowbreak{}so\_\allowbreak{}it\_\allowbreak{}cannot\_\allowbreak{}block\_\allowbreak{}the\_\allowbreak{}ones\_\allowbreak{}behind\_\allowbreak{}it}\\
+ & \texttt{\small The\_\allowbreak{}app\_\allowbreak{}and\_\allowbreak{}the\_\allowbreak{}service\_\allowbreak{}uploading\_\allowbreak{}at\_\allowbreak{}the\_\allowbreak{}same\_\allowbreak{}time\_\allowbreak{}never\_\allowbreak{}send\_\allowbreak{}a\_\allowbreak{}report\_\allowbreak{}twice}\\
+ & \texttt{\small The\_\allowbreak{}background\_\allowbreak{}loop\_\allowbreak{}stops\_\allowbreak{}promptly\_\allowbreak{}when\_\allowbreak{}cancelled}\\
+\addlinespace[2pt]
+\texttt{SecretRedactorTests} & \texttt{\small Secret\_\allowbreak{}looking\_\allowbreak{}field\_\allowbreak{}names\_\allowbreak{}are\_\allowbreak{}detected}\\
+ & \texttt{\small Ordinary\_\allowbreak{}field\_\allowbreak{}names\_\allowbreak{}are\_\allowbreak{}kept}\\
+ & \texttt{\small Text\_\allowbreak{}secrets\_\allowbreak{}are\_\allowbreak{}hidden\_\allowbreak{}but\_\allowbreak{}personal\_\allowbreak{}values\_\allowbreak{}are\_\allowbreak{}kept}\\
+ & \texttt{\small Bearer\_\allowbreak{}tokens\_\allowbreak{}and\_\allowbreak{}unlabelled\_\allowbreak{}activation\_\allowbreak{}keys\_\allowbreak{}are\_\allowbreak{}hidden}\\
+ & \texttt{\small Clean\_\allowbreak{}cuts\_\allowbreak{}to\_\allowbreak{}the\_\allowbreak{}limit\_\allowbreak{}after\_\allowbreak{}redacting}\\
+\addlinespace[2pt]
+\texttt{FileLogTests} & \texttt{\small Lines\_\allowbreak{}are\_\allowbreak{}written\_\allowbreak{}with\_\allowbreak{}the\_\allowbreak{}time\_\allowbreak{}and\_\allowbreak{}secrets\_\allowbreak{}are\_\allowbreak{}hidden}\\
+ & \texttt{\small Files\_\allowbreak{}older\_\allowbreak{}than\_\allowbreak{}the\_\allowbreak{}retention\_\allowbreak{}are\_\allowbreak{}deleted\_\allowbreak{}and\_\allowbreak{}newer\_\allowbreak{}ones\_\allowbreak{}kept}\\
+ & \texttt{\small A\_\allowbreak{}logging\_\allowbreak{}failure\_\allowbreak{}never\_\allowbreak{}throws}\\
+\addlinespace[2pt]
+\texttt{BreadcrumbTrailTests} & \texttt{\small Only\_\allowbreak{}the\_\allowbreak{}last\_\allowbreak{}twenty\_\allowbreak{}steps\_\allowbreak{}are\_\allowbreak{}kept\_\allowbreak{}oldest\_\allowbreak{}first\_\allowbreak{}and\_\allowbreak{}secrets\_\allowbreak{}are\_\allowbreak{}hidden}\\
+\addlinespace[2pt]
+\texttt{DinarFormatterTests} & \texttt{\small Amounts\_\allowbreak{}are\_\allowbreak{}shown\_\allowbreak{}the\_\allowbreak{}shop\_\allowbreak{}way}\\
+\addlinespace[2pt]
+\texttt{SettingsAndPathsTests} & \texttt{\small A\_\allowbreak{}missing\_\allowbreak{}or\_\allowbreak{}corrupt\_\allowbreak{}settings\_\allowbreak{}file\_\allowbreak{}gives\_\allowbreak{}defaults\_\allowbreak{}instead\_\allowbreak{}of\_\allowbreak{}crashing}\\
+ & \texttt{\small Settings\_\allowbreak{}survive\_\allowbreak{}a\_\allowbreak{}save\_\allowbreak{}and\_\allowbreak{}load}\\
+ & \texttt{\small The\_\allowbreak{}installation\_\allowbreak{}id\_\allowbreak{}is\_\allowbreak{}created\_\allowbreak{}once\_\allowbreak{}and\_\allowbreak{}then\_\allowbreak{}stays\_\allowbreak{}the\_\allowbreak{}same}\\
+ & \texttt{\small Every\_\allowbreak{}path\_\allowbreak{}lives\_\allowbreak{}under\_\allowbreak{}the\_\allowbreak{}one\_\allowbreak{}root\_\allowbreak{}and\_\allowbreak{}EnsureCreated\_\allowbreak{}makes\_\allowbreak{}the\_\allowbreak{}folders}\\
+\addlinespace[2pt]
+\texttt{MoneyTests} & \texttt{\small Adding\_\allowbreak{}amounts\_\allowbreak{}is\_\allowbreak{}exact}\\
+ & \texttt{\small E15\_\allowbreak{}amount\_\allowbreak{}overflow\_\allowbreak{}is\_\allowbreak{}rejected\_\allowbreak{}not\_\allowbreak{}wrapped}\\
+\addlinespace[2pt]
+\texttt{ShopDatabaseTests} & \texttt{\small E02\_\allowbreak{}wrong\_\allowbreak{}key\_\allowbreak{}cannot\_\allowbreak{}read\_\allowbreak{}the\_\allowbreak{}database}\\
+ & \texttt{\small E20\_\allowbreak{}financial\_\allowbreak{}events\_\allowbreak{}cannot\_\allowbreak{}be\_\allowbreak{}deleted}\\
+ & \texttt{\small Migrating\_\allowbreak{}twice\_\allowbreak{}applies\_\allowbreak{}each\_\allowbreak{}script\_\allowbreak{}only\_\allowbreak{}once}\\
+\addlinespace[2pt]
+\texttt{DependencyRulesTests} & \texttt{\small Projects\_\allowbreak{}only\_\allowbreak{}reference\_\allowbreak{}what\_\allowbreak{}the\_\allowbreak{}architecture\_\allowbreak{}allows}\\
+ & \texttt{\small Every\_\allowbreak{}source\_\allowbreak{}project\_\allowbreak{}is\_\allowbreak{}covered\_\allowbreak{}by\_\allowbreak{}the\_\allowbreak{}rules}\\
+\addlinespace[2pt]
+\bottomrule
+\end{longtable}

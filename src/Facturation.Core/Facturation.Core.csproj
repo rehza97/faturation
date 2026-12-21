@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Business rules. References NOTHING (no database, no UI, no network). -->
+  <PropertyGroup><RootNamespace>Facturation.Core</RootNamespace></PropertyGroup>
+</Project>

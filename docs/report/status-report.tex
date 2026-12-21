@@ -1,0 +1,337 @@
+% =====================================================================================================
+%  Facturation & Caisse - Advanced status report
+%  Build:  python generate_tables.py   (refreshes generated/*.tex from the real code)
+%          latexmk -pdf status-report.tex
+% =====================================================================================================
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2cm,headheight=14pt]{geometry}
+\usepackage{xcolor}
+\usepackage{booktabs,longtable,tabularx,array,multirow}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{pifont}
+\usepackage{amssymb}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,calc,backgrounds}
+\usepackage[most]{tcolorbox}
+\usepackage[colorlinks=true,linkcolor=primary,urlcolor=primary,citecolor=primary]{hyperref}
+
+% ---------------------------------------------------------------- colours and status symbols
+\definecolor{primary}{HTML}{1F4E79}
+\definecolor{okgreen}{HTML}{2E7D32}
+\definecolor{amber}{HTML}{B26A00}
+\definecolor{alertred}{HTML}{C62828}
+\definecolor{softgrey}{HTML}{F3F5F7}
+
+\newcommand{\ok}{\textcolor{okgreen}{\ding{51}}}          % built and verified
+\newcommand{\partly}{\textcolor{amber}{\ding{108}}}          % partly built / built but not verified
+\newcommand{\no}{\textcolor{alertred}{\ding{55}}}          % not built
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\blueprint}{\textit{Technical Blueprint v0.4}}
+
+% progress bar: \pbar{percent}{colour}
+\newcommand{\pbar}[2]{%
+  \begin{tikzpicture}[baseline=-0.6ex]
+    \fill[gray!20] (0,0) rectangle (4.2,0.3);
+    \fill[#2] (0,0) rectangle ({4.2*#1/100},0.3);
+    \draw[gray!60] (0,0) rectangle (4.2,0.3);
+    \node[font=\scriptsize\bfseries] at (2.1,0.15) {#1\%};
+  \end{tikzpicture}}
+
+% call-out boxes
+\newtcolorbox{note}[1][]{colback=softgrey,colframe=primary,boxrule=0.4pt,leftrule=3pt,arc=1pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries,#1}
+\newtcolorbox{warn}[1][]{colback=amber!8,colframe=amber,boxrule=0.4pt,leftrule=3pt,arc=1pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries,#1}
+
+% headings and page style
+\titleformat{\section}{\Large\bfseries\color{primary}}{\thesection}{0.6em}{}[\vspace{-0.4em}\color{primary}\titlerule]
+\titleformat{\subsection}{\large\bfseries\color{primary}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{primary}{Facturation \& Caisse}}
+\fancyhead[R]{\small Advanced status report -- 21 December 2026}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\setlist{itemsep=1pt,topsep=3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\captionsetup{font=small,labelfont=bf}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,frame=single,backgroundcolor=\color{softgrey},rulecolor=\color{gray!50},columns=fullflexible}
+
+\input{generated/metrics.tex}
+
+\emergencystretch=3em
+
+\begin{document}
+\pagestyle{fancy}
+\setlength{\parskip}{3pt}
+\begin{center}
+{\Large\bfseries\color{primary} Facturation \& Caisse -- status report}\\[2pt]
+{\small 21 December 2026 \quad|\quad Version 1: one PC, works offline, with cloud licensing, updates, error reports and backup}
+\end{center}
+
+\section*{In plain words}
+\textbf{What is this?} A program for a shop's computer. It makes invoices and receipts, runs the cash drawer, keeps track of stock, and
+remembers which customers owe money. It works without internet. The internet is only used for four things: checking the licence,
+getting updates, sending problem reports to me, and keeping a backup copy of the shop's data.
+
+\textbf{Where are we?} Think of building a shop. The foundations, the plumbing and the electrical wiring are done and tested. The
+shelves and the till are not installed yet. So \textbf{nobody can sell anything with it today}.
+
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}p{4.6cm} X@{}}
+\toprule
+\textbf{Question} & \textbf{Answer}\\
+\midrule
+Can a shop use it now? & No. Selling, invoices, stock and the cash drawer are not started.\\
+What is finished? & The vendor's server (licences, updates, problem reports), the safe way the program stores money and keeps its records, the way it reports its own crashes, and the installer file.\\
+How far along is it? & About one third of the groundwork (20 of 55 items). The parts a cashier sees: not started.\\
+Why this order? & A mistake with money is expensive. I built the parts that protect the data first: exact amounts, records that cannot be quietly changed, safe retries, an encrypted database, backups.\\
+What comes next? & Protecting the database key, users and passwords, then the licence screen, updates and backup. After that, the shop features themselves.\\
+What is still to decide? & The tax rates (VAT, stamp duty), to check with an accountant, and the rounding rule for invoices.\\
+Biggest risks? & The shop features are a lot of work and must be exact to the centime. The installer has not been tried on a clean PC yet. Until backup is built, one PC means one copy of the data.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Version 1 is deliberately small:} one shop, one PC. Several PCs on a network come later. The program is already split in two parts
+(the screens, and a background service that holds the data) so that adding more PCs later does not mean rewriting it.
+
+\clearpage
+\section{Where we are}
+Short version: the cloud side works, the desktop side has its foundation, and nothing a cashier can use exists yet. The cloud side
+(licences, updates, error reports, admin portal) runs in Docker and I tested it on a real PostgreSQL database. Selling, invoicing, stock,
+cash drawer, customer credit and reports (phases P2--P5) are not started.
+
+{\small
+\begin{tabularx}{\textwidth}{@{}p{4.6cm} c X@{}}
+\toprule
+\textbf{Area} & & \textbf{Evidence}\\
+\midrule
+Architecture and build rules & \ok & Six projects, layering enforced by a test; a missing doc comment fails the build.\\
+Cloud API and database & \ok & \mEndpoints{} endpoints (\mEndpointStubs{} are stubs), 14 tables, 4 migrations; run on PostgreSQL 16.\\
+Licensing (cloud side) & \ok & Plans, licences, activate / validate / deactivate, signed entitlements. 8 simultaneous activations on a 1-seat licence: one wins.\\
+Error reporting & \ok & Reporter $\rightarrow$ disk queue $\rightarrow$ uploader $\rightarrow$ cloud; the live API accepted a real report.\\
+Admin portal & \ok & Plans, licences, customers and devices pages on top of the admin API.\\
+Desktop foundation & \partly & Platform library, data layer, service skeleton, app shell. Still missing: key protection, command pipeline, sign-in.\\
+Installer & \partly & Compiles to a 5.5~MB setup. Not tried on a clean PC yet.\\
+Desktop licence, update, backup clients & \no & The cloud endpoints exist; the desktop side is not written.\\
+Business features (P2--P5) & \no & Not started.\\
+\bottomrule
+\end{tabularx}}
+
+\smallskip
+\noindent\textbf{Numbers:} \mDesktopCases{} desktop test cases and \mBackendTests{} backend tests, all passing; \mEndpoints{} endpoints;
+\mPlatformLoc{} lines in the Platform library; 9 decision records; 20 of 55 foundation items done.
+
+\section{Architecture}
+Two systems. The shop PC owns all business data and works offline. The vendor cloud issues licences, serves signed updates, takes error
+reports and stores backups.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.9\textwidth}{!}{\begin{tikzpicture}[font=\small,>=Stealth,
+  box/.style={draw,rounded corners=2pt,minimum height=8mm,minimum width=2.7cm,align=center,fill=white},
+  grp/.style={draw,dashed,rounded corners=4pt,inner sep=7pt}]
+% shop PC
+\node[box,fill=blue!10]  (app)  at (0,3.2)  {WPF App\\{\scriptsize screens, French UI}};
+\node[box,fill=blue!10]  (svc)  at (4.1,3.2) {Windows Service\\{\scriptsize single writer}};
+\node[box,fill=gray!20]  (db)   at (4.1,0.9) {SQLCipher database\\{\scriptsize \detokenize{data\shop.db}}};
+\node[box,fill=green!12] (plat) at (0,0.9)  {Platform\\{\scriptsize log, queue, settings}};
+\begin{scope}[on background layer]
+ \node[grp,fit=(app)(svc)(db)(plat),label={[font=\bfseries\small]above:Shop PC (version 1: one PC)}] (pc) {};
+\end{scope}
+% cloud
+\node[box,fill=orange!15] (admin) at (11.3,4.3) {Admin portal\\{\scriptsize React + nginx}};
+\node[box,fill=orange!15] (api)   at (11.3,2.5) {FastAPI\\{\scriptsize \texttt{/api/v1}}};
+\node[box,fill=orange!15] (pg)    at (9.0,0.4)  {PostgreSQL 16};
+\node[box,fill=orange!15] (redis) at (13.6,0.4) {Redis};
+\node[box,fill=orange!15] (wrk)   at (13.6,-1.1) {Celery worker\\{\scriptsize + beat}};
+\node[box,fill=orange!15] (bak)   at (9.0,-1.1) {Backup sidecar\\{\scriptsize pg\_\allowbreak{}dump}};
+\begin{scope}[on background layer]
+ \node[grp,fit=(admin)(api)(pg)(redis)(wrk)(bak),label={[font=\bfseries\small]above:Vendor cloud (VPS, Docker Compose)}] (cl) {};
+\end{scope}
+\draw[<->,thick] (app) -- node[above,font=\scriptsize]{named pipe} (svc);
+\draw[->] (svc) -- (db);
+\draw[->,dotted] (app) -- (plat);
+\draw[->,dotted] (svc) -- (plat);
+\draw[->,thick] (svc.east) -- node[above,font=\scriptsize,align=center]{HTTPS\\licence, updates,\\error reports} (api.west);
+\draw[->] (admin) -- (api);
+\draw[->] (api) -- (pg);
+\draw[->] (api) -- (redis);
+\draw[->] (wrk) -- (redis);
+\draw[->] (wrk) -- (pg);
+\draw[->] (bak) -- (pg);
+\end{tikzpicture}}
+\caption{System context. Dotted lines: both programs use the shared Platform library. The App also uploads its own error reports.
+Sync and backup upload from the service are planned (the endpoints are stubs).}
+\label{fig:context}
+\end{figure}
+
+\textbf{Desktop rules.} The desktop code is six projects. Each has one job and may only reference the ones it needs. The App (screens)
+cannot reference Core or Data, so a button cannot write to the database or work out a total by itself: it sends a command to the Service.
+A test fails the build if someone adds a forbidden reference. Money is an integer number of centimes (10,50 DA is stored as 1050), never a
+decimal. Financial events are append-only: database triggers block UPDATE and DELETE, and a mistake is fixed with a new entry. Every command
+carries a unique ID and runs in one transaction, so a retry returns the first result instead of making a second sale.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.62\textwidth}{!}{\begin{tikzpicture}[font=\small,>=Stealth,
+  proj/.style={draw,rounded corners=2pt,minimum height=9mm,minimum width=2.6cm,align=center,fill=blue!8}]
+\node[proj,fill=blue!15]  (app)  at (0,3) {App\\{\scriptsize WPF screens}};
+\node[proj]               (con)  at (4.4,3) {Contracts\\{\scriptsize messages only}};
+\node[proj,fill=blue!15]  (svc)  at (8.8,3) {Service\\{\scriptsize host + handlers}};
+\node[proj,fill=green!15] (plat) at (4.4,5.4) {Platform\\{\scriptsize paths, log, reporting}};
+\node[proj,fill=gray!15]  (core) at (4.4,0.6) {Core\\{\scriptsize business rules}};
+\node[proj,fill=gray!15]  (data) at (8.8,0.6) {Data\\{\scriptsize SQLCipher, SQL}};
+\draw[->] (app) -- (con);
+\draw[->] (svc) -- (con);
+\draw[->] (app) -- (plat);
+\draw[->] (svc) -- (plat);
+\draw[->] (svc) -- (core);
+\draw[->] (svc) -- (data);
+\draw[->] (data) -- (core);
+\draw[->,dashed,alertred,thick] (app) -- node[sloped,above,font=\scriptsize,alertred]{forbidden} (core);
+\end{tikzpicture}}
+\caption{Allowed references (solid) and the one that is deliberately impossible (dashed red). Core, Contracts and Platform reference
+nothing.}
+\label{fig:layers}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.95\textwidth}{!}{\begin{tikzpicture}[font=\small,>=Stealth,node distance=9mm,
+  flowstep/.style={draw,rounded corners=2pt,minimum width=3.9cm,minimum height=11mm,align=center,fill=blue!8}]
+\node[flowstep] (a) {\textbf{1. App}\\build command\\+ fresh command ID};
+\node[flowstep,right=of a] (b) {\textbf{2. Service / Rpc}\\check who is signed in\\and the role};
+\node[flowstep,right=of b] (c) {\textbf{3. Handler}\\open ONE\\transaction};
+\node[flowstep,below=of c] (d) {\textbf{4. Core}\\apply the rules;\\return what to save};
+\node[flowstep,left=of d] (e) {\textbf{5. Data}\\save everything\\atomically};
+\node[flowstep,left=of e] (f) {\textbf{6. Reply}\\commit, then answer;\\retry gives same answer};
+\draw[->] (a)--(b); \draw[->] (b)--(c); \draw[->] (c)--(d); \draw[->] (d)--(e); \draw[->] (e)--(f);
+\end{tikzpicture}}
+\caption{Planned command pipeline (next foundation step). Step 5 writes document, stock, account entries, payment, cash movement, financial event, audit, outbox and the
+command receipt in the \emph{same} transaction. Printing and cloud upload happen after the commit and can never undo or duplicate a sale.}
+\end{figure}
+
+\textbf{Licensing.} The admin defines plans: seats, term, what happens at expiry (warn only, block selling, or read only) and how many
+days the PC may stay offline. I store only hashes of the activation key and the device credential. The cloud returns an Ed25519-signed
+entitlement, and the PC checks the signature without internet.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.8\textwidth}{!}{\begin{tikzpicture}[font=\small,>=Stealth]
+\foreach \x/\t in {0/Admin (owner), 5.6/Cloud API, 11.2/Shop PC}{
+  \node[draw,rounded corners=2pt,fill=blue!10,minimum width=2.8cm,minimum height=7mm] at (\x,0) {\t};
+  \draw[dashed,gray] (\x,-0.4) -- (\x,-8.4);
+}
+\draw[->] (0,-1.0) -- node[above,font=\scriptsize]{create licence from a plan} (5.6,-1.0);
+\draw[<-] (0,-1.7) -- node[above,font=\scriptsize]{activation key (shown once)} (5.6,-1.7);
+\draw[->,dotted] (0,-2.5) -- node[above,font=\scriptsize]{owner types the key into the app} (11.2,-2.5);
+\draw[->] (11.2,-3.3) -- node[above,font=\scriptsize]{activate: key + installation id} (5.6,-3.3);
+\draw[<-] (11.2,-4.0) -- node[above,font=\scriptsize,align=center]{device credential (once) +\\signed entitlement} (5.6,-4.0);
+\node[font=\scriptsize,align=left,anchor=west] at (11.4,-4.7) {store credential + entitlement,\\verify signature OFFLINE};
+\draw[->] (11.2,-5.6) -- node[above,font=\scriptsize]{validate (when online)} (5.6,-5.6);
+\draw[<-] (11.2,-6.3) -- node[above,font=\scriptsize]{fresh entitlement} (5.6,-6.3);
+\draw[->] (0,-7.2) -- node[above,font=\scriptsize]{suspend / renew / revoke device} (5.6,-7.2);
+\draw[->,alertred] (11.2,-7.9) -- node[above,font=\scriptsize,alertred]{refused: suspended / revoked} (5.6,-7.9);
+\end{tikzpicture}}
+\caption{Licence lifecycle. The cloud keeps only hashes of the activation key and the device credential. An expired licence still validates; the PC applies the plan's expiry mode itself.}
+\end{figure}
+
+\textbf{Error reports.} A global handler catches the failure, secrets are stripped, the report goes into a queue on disk, and a
+background uploader sends it with back-off. I keep the values of the failing action so I can reproduce the bug. Only owner and support
+roles can read them, every read is audited, and they are deleted after 90 days.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.95\textwidth}{!}{\begin{tikzpicture}[font=\small,>=Stealth,node distance=8mm,
+  flowstep/.style={draw,rounded corners=2pt,minimum width=3.3cm,minimum height=11mm,align=center,fill=green!8}]
+\node[flowstep] (a) {\textbf{Something fails}\\global handler or\\\texttt{Report(ex, kind, ctx)}};
+\node[flowstep,right=of a] (b) {\textbf{Clean}\\remove secrets,\\cut to server limits};
+\node[flowstep,right=of b] (c) {\textbf{Queue on disk}\\survives crash\\and offline};
+\node[flowstep,below=of c,fill=orange!12] (d) {\textbf{Uploader}\\oldest first, retry\\30\,s $\rightarrow$ 15\,min};
+\node[flowstep,left=of d,fill=orange!12] (e) {\textbf{Cloud}\\\texttt{POST /telemetry/errors}\\group by fingerprint};
+\node[flowstep,left=of e,fill=orange!12] (f) {\textbf{Support}\\owner/support roles\\see values; 90 days};
+\draw[->] (a)--(b); \draw[->] (b)--(c); \draw[->] (c)--(d); \draw[->] (d)--(e); \draw[->] (e)--(f);
+\end{tikzpicture}}
+\caption{Error reporting. The same bug groups together by a fingerprint of kind, exception type and the top three call-stack methods.
+The same error is recorded at most five times a minute. Reporting never throws.}
+\end{figure}
+
+{\small
+\begin{tabularx}{\textwidth}{@{}p{2.4cm} X@{}}
+\toprule
+\textbf{Layer} & \textbf{Technology}\\
+\midrule
+Desktop & C\#, .NET Framework 4.8, WPF, SQLCipher (encrypted SQLite), Dapper, xUnit, Inno Setup\\
+Cloud & FastAPI, async SQLAlchemy, PostgreSQL 16, Alembic, Celery + Redis, Ed25519 / bcrypt / TOTP, Docker Compose (7 services)\\
+Admin portal & React 19, TypeScript, Tailwind, shadcn/Radix, react-query\\
+\bottomrule
+\end{tabularx}}
+
+\clearpage
+\section{What is done and how I checked it}
+\begin{itemize}[leftmargin=1.2em,itemsep=3pt,topsep=3pt]
+\item \textbf{Cloud:} admin login with two-factor, plans, licences, device activation, releases with signed manifests, error telemetry,
+scheduled jobs and backups, all running in Docker.
+\item \textbf{Desktop:} exact money type, encrypted database with append-only events, paths / settings / log / clock / French text, error
+reporter with queue and uploader, installer with folder permissions and service registration.
+\item \textbf{Checks:} I broke the rules on purpose (an undocumented public member, an App reference to Core) to prove the build and the
+architecture test fail. I ran the concurrency tests 20 times in a row, and sent a live report from the real reporter to the cloud.
+\item \textbf{Bug I found:} two programs could upload the same report twice, because renaming a file reported success to both of them (I
+measured 588 successes for 300 files). I replaced the rename with an exclusive marker file (ADR 0007) and added a contention test.
+\end{itemize}
+
+\section{Progress against the plan}
+{\small
+\begin{tabularx}{\textwidth}{@{}l p{3.6cm} c X@{}}
+\toprule
+\textbf{Phase} & \textbf{Scope} & & \textbf{State}\\
+\midrule
+P0 & Feasibility & \partly & Decisions made. Tax values and the rounding rule are still to confirm.\\
+P1 & Foundation & \partly & Base and error reporting done. Keys, command pipeline, sign-in, first-run setup to do.\\
+P2--P5 & Stock, invoicing, cash and credit, reports & \no & Not started.\\
+P6 & Cloud and licensing & \partly & Licensing, releases, telemetry done. Sync, backup upload, restore and the desktop clients to do.\\
+P7 & QA and deployment & \no & Installer script only. 12 of 148 acceptance tests referenced so far.\\
+\bottomrule
+\end{tabularx}}
+
+\smallskip
+{\small
+\begin{tabular}{@{}l r l@{\hspace{1.2cm}}l r l@{}}
+Base & 6/10 & \pbar{60}{primary} & Licensing & 4/9 & \pbar{44}{primary}\\
+Error tracking & 9/10 & \pbar{90}{okgreen} & Updates & 0/7 & \pbar{0}{alertred}\\
+Keys \& pipeline & 0/4 & \pbar{0}{alertred} & Backup \& sync & 0/5 & \pbar{0}{alertred}\\
+Sign-in & 0/5 & \pbar{0}{alertred} & Install \& support & 1/5 & \pbar{20}{amber}\\
+\end{tabular}}
+
+\clearpage
+\section{Not built, risks, next}
+\begin{itemize}[leftmargin=1.2em,itemsep=3pt,topsep=3pt]
+\item \textbf{Still to build for v1:} database key protection and recovery key; command pipeline; users and sign-in; licence activation
+and expiry handling on the PC; updater with owner approval; local backup, restore and cloud sync; support bundle and a ``report a
+problem'' button; the business phases P2--P5. The full list is in \code{docs/BACKLOG.md}.
+\item \textbf{Version 2:} several PCs on a local network, terminal pairing, client-only installer mode.
+\item \textbf{Just fixed:} a licence now keeps the terms it was sold with. Editing a plan no longer changes licences already sold; the owner can apply the new terms to one licence on purpose (audited).
+\item \textbf{Risks:} the size of the business phases (money and stock must be exact); the first install on a clean PC; the SQLCipher
+licence has to be recorded before release; one PC is one copy of the data until backup and restore exist; customer values in error
+reports are personal data (restricted, audited, 90-day expiry).
+\item \textbf{Order of work:} (1) database key and command pipeline, (2) users and sign-in, (3) desktop licence client, (4) updater
+and backup, (5) business phases.
+\end{itemize}
+
+\section{Documentation}
+Every module has a README, and the design choices are in nine decision records (\code{docs/adr/}). The main documents are
+\code{ARCHITECTURE}, \code{CODING_STYLE}, \code{GLOSSARY}, \code{ROADMAP}, \code{FOUNDATION_CHECKLIST}, \code{BACKLOG} and
+\code{LICENSING_API}. Public code without an XML comment fails the build, so the docs cannot fall behind silently.
+\end{document}

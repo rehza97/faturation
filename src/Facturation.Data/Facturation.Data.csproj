@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Persistence: the encrypted SQLCipher database, migrations and repositories. -->
+  <PropertyGroup><RootNamespace>Facturation.Data</RootNamespace></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="8.0.11" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlcipher" Version="2.1.10" />
+    <PackageReference Include="Dapper" Version="2.1.35" />
+    <ProjectReference Include="..\Facturation.Core\Facturation.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup><EmbeddedResource Include="Migrations\*.sql" /></ItemGroup>
+</Project>

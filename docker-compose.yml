@@ -1,0 +1,108 @@
+name: facturation
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-facturation}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-facturation}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-facturation}"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redis_data:/data]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, retries: 10 }
+
+  api:
+    build: ./cloud/api
+    restart: unless-stopped
+    env_file: ./cloud/api/.env
+    environment: &apienv
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-facturation}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-facturation}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      BACKUP_DIR: /backups
+      DUMPS_DIR: /dumps
+      RELEASES_DIR: /data/releases
+    volumes:
+      - releases:/data/releases
+      - cloud_backups:/backups          # encrypted shop backups (uploaded by activated hosts)
+      - dumps:/dumps:ro                  # metadata DB dumps from the sidecar below
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    ports: ["127.0.0.1:8000:8000"]
+
+  # Celery worker: backup retention + integrity verification (the only path allowed to delete backups).
+  worker:
+    build: ./cloud/api
+    restart: unless-stopped
+    env_file: ./cloud/api/.env
+    environment: *apienv
+    command: ["celery", "-A", "app.core.celery_app.celery_app", "worker", "--loglevel=INFO", "--concurrency=2"]
+    volumes: [cloud_backups:/backups]
+    depends_on:
+      redis: { condition: service_healthy }
+
+  beat:
+    build: ./cloud/api
+    restart: unless-stopped
+    env_file: ./cloud/api/.env
+    environment: *apienv
+    command: ["celery", "-A", "app.core.celery_app.celery_app", "beat", "--loglevel=INFO"]
+    depends_on:
+      redis: { condition: service_healthy }
+
+  # Daily compressed pg_dump of the metadata DB (newest N kept). A dump on the same disk is not a backup:
+  # copy the `dumps` and `cloud_backups` volumes off this server too (same-VPS storage is a single point of failure).
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-facturation}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      PGDATABASE: ${POSTGRES_DB:-facturation}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+    volumes: [dumps:/backups]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        # Do not dump an empty database: wait until the API has run its migrations.
+        until psql -tAc "SELECT 1 FROM alembic_version" > /dev/null 2>&1; do sleep 5; done
+        while true; do
+          stamp=$$(date -u +%Y%m%dT%H%M%SZ)
+          file=/backups/facturation-$$stamp.sql.gz
+          # pg_dump runs on its own (not piped) so its failure is not hidden by gzip's exit status.
+          if pg_dump -f "$$file.sql" && gzip -c "$$file.sql" > "$$file.tmp" && mv "$$file.tmp" "$$file"; then
+            rm -f "$$file.sql"
+            echo "{\"time\":\"$$stamp\",\"file\":\"facturation-$$stamp.sql.gz\",\"ok\":true}" > /backups/latest.json
+          else
+            rm -f "$$file.tmp" "$$file.sql"; echo "{\"time\":\"$$stamp\",\"ok\":false}" > /backups/latest.json
+          fi
+          ls -1t /backups/facturation-*.sql.gz 2>/dev/null | tail -n +$$((BACKUP_KEEP + 1)) | xargs -r rm -f
+          sleep "$$BACKUP_INTERVAL_SECONDS"
+        done
+
+  admin:
+    build:
+      context: ./cloud/admin
+      args: { VITE_API_URL: /api/v1 }
+    restart: unless-stopped
+    depends_on: [api]
+    ports: ["8080:80"]
+
+volumes: { pgdata: {}, redis_data: {}, releases: {}, cloud_backups: {}, dumps: {} }
+
+

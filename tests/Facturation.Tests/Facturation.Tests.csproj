@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Net.Http" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <ProjectReference Include="..\..\src\Facturation.Core\Facturation.Core.csproj" />
+    <ProjectReference Include="..\..\src\Facturation.Data\Facturation.Data.csproj" />
+    <ProjectReference Include="..\..\src\Facturation.Platform\Facturation.Platform.csproj" />
+    <ProjectReference Include="..\..\src\Facturation.App\Facturation.App.csproj" />
+  </ItemGroup>
+  <ItemGroup><Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+</Project>

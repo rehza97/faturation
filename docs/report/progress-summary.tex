@@ -1,0 +1,160 @@
+% =====================================================================================================
+%  Facturation & Caisse - Advanced status report
+%  Build:  python generate_tables.py   (refreshes generated/*.tex from the real code)
+%          latexmk -pdf status-report.tex
+% =====================================================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2cm,headheight=14pt]{geometry}
+\usepackage{xcolor}
+\usepackage{booktabs,longtable,tabularx,array,multirow}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{pifont}
+\usepackage{amssymb}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,calc,backgrounds}
+\usepackage[most]{tcolorbox}
+\usepackage[colorlinks=true,linkcolor=primary,urlcolor=primary,citecolor=primary]{hyperref}
+
+% ---------------------------------------------------------------- colours and status symbols
+\definecolor{primary}{HTML}{1F4E79}
+\definecolor{okgreen}{HTML}{2E7D32}
+\definecolor{amber}{HTML}{B26A00}
+\definecolor{alertred}{HTML}{C62828}
+\definecolor{softgrey}{HTML}{F3F5F7}
+
+\newcommand{\ok}{\textcolor{okgreen}{\ding{51}}}          % built and verified
+\newcommand{\partly}{\textcolor{amber}{\ding{108}}}          % partly built / built but not verified
+\newcommand{\no}{\textcolor{alertred}{\ding{55}}}          % not built
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\blueprint}{\textit{Technical Blueprint v0.4}}
+
+% progress bar: \pbar{percent}{colour}
+\newcommand{\pbar}[2]{%
+  \begin{tikzpicture}[baseline=-0.6ex]
+    \fill[gray!20] (0,0) rectangle (4.2,0.3);
+    \fill[#2] (0,0) rectangle ({4.2*#1/100},0.3);
+    \draw[gray!60] (0,0) rectangle (4.2,0.3);
+    \node[font=\scriptsize\bfseries] at (2.1,0.15) {#1\%};
+  \end{tikzpicture}}
+
+% call-out boxes
+\newtcolorbox{note}[1][]{colback=softgrey,colframe=primary,boxrule=0.4pt,leftrule=3pt,arc=1pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries,#1}
+\newtcolorbox{warn}[1][]{colback=amber!8,colframe=amber,boxrule=0.4pt,leftrule=3pt,arc=1pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries,#1}
+
+% headings and page style
+\titleformat{\section}{\Large\bfseries\color{primary}}{\thesection}{0.6em}{}[\vspace{-0.4em}\color{primary}\titlerule]
+\titleformat{\subsection}{\large\bfseries\color{primary}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{primary}{Facturation \& Caisse}}
+\fancyhead[R]{\small Advanced status report -- 21 December 2026}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\setlist{itemsep=1pt,topsep=3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\captionsetup{font=small,labelfont=bf}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,frame=single,backgroundcolor=\color{softgrey},rulecolor=\color{gray!50},columns=fullflexible}
+
+\input{generated/metrics.tex}
+
+\emergencystretch=3em
+
+\begin{document}
+\pagestyle{fancy}
+\fancyhead[R]{Progress summary -- 21 December 2026}
+\setlength{\parskip}{4pt}
+\begin{center}
+{\LARGE\bfseries\color{primary} Facturation \& Caisse}\\[3pt]
+{\large Project progress -- simple summary}
+\end{center}
+
+\subsection*{Where I am today (Monday 21 December)}
+The groundwork is about one third done. The parts a cashier uses are not started yet, so nobody can sell with it today.
+
+{\small
+\begin{tabularx}{\textwidth}{@{}p{4.9cm} c X@{}}
+\toprule
+\textbf{Part} & & \textbf{In simple words}\\
+\midrule
+Company server: licences & \ok & I can create a licence for a shop, give it a key, and the shop's PC can activate it. A licence keeps the terms it was sold with, even if I change the plan later.\\
+Company server: updates & \ok & I can publish a new version of the program with a digital signature, and release it to a few shops first.\\
+Company server: problem reports & \ok & Receives crash reports from shop PCs, groups the same problem together, and hides passwords.\\
+Admin screens for me & \ok & Pages to manage plans, licences, customers and devices.\\
+Safe handling of money & \ok & Amounts are kept in exact centimes, so there are no rounding errors.\\
+Safe records & \ok & Sales records cannot be edited or deleted afterwards. A mistake is fixed with a new entry.\\
+Encrypted data file on the shop PC & \ok & The shop's data is stored in a locked file that cannot be opened without the key.\\
+Automatic crash reports & \ok & When the program fails, it saves the details, even without internet, and sends them later.\\
+Program on the shop PC & \partly & Base built: folders, settings, log file, French texts, dinar amounts. Still to build: passwords and the main screens.\\
+Protection of the data key & \no & Not built yet. Today the key is a test key.\\
+Installer & \partly & The setup file is built. It is not yet tried on a clean computer.\\
+Updates on the shop PC & \no & The server side exists. The shop PC side is not built.\\
+Backup and restore on the shop PC & \no & Not built.\\
+Selling, invoices, stock, cash drawer, credit, reports & \no & Not started.\\
+\bottomrule
+\end{tabularx}}
+
+\clearpage
+\subsection*{Day by day, 21 to 25 December}
+Each day has one goal. Monday is what I did. Tuesday to Friday are my plan. The bar shows how much of the \textbf{12-item beta checklist}
+(below) will be done at the end of that day.
+
+{\small
+\begin{tabularx}{\textwidth}{@{}p{2.5cm} X l@{}}
+\toprule
+\textbf{Day} & \textbf{What I do} & \textbf{Beta checklist}\\
+\midrule
+\textbf{Mon 21 Dec} \newline done &
+Finished the licence rules on the server. Built and tested the crash reporting. Wrote the progress reports.
+& 2 of 12 \pbar{17}{okgreen}\\
+\midrule
+\textbf{Tue 22 Dec} \newline plan &
+Protect the shop's data with a secret key kept safe by Windows, plus a recovery key. Build the safe way every action is saved.
+Users and passwords: owner, manager, cashier. The sign-in screen.
+& 4 of 12 \pbar{33}{primary}\\
+\midrule
+\textbf{Wed 23 Dec} \newline plan &
+Products and stock: add a product with its price, see how many are left. Customer list. Make an invoice with several lines,
+exact totals, tax settings, and take a payment.
+& 7 of 12 \pbar{58}{primary}\\
+\midrule
+\textbf{Thu 24 Dec} \newline plan &
+Cash drawer: open and close with the day's total. Backup button and a restore that is checked. Screen to enter the licence key.
+& 10 of 12 \pbar{83}{primary}\\
+\midrule
+\textbf{Fri 25 Dec} \newline plan &
+Build the installer, install it on a clean computer, and fix what breaks. Add the ``report a problem'' button. Publish \textbf{Beta 0.1}
+with a short test sheet.
+& 12 of 12 \pbar{100}{okgreen}\\
+\bottomrule
+\end{tabularx}}
+
+\subsection*{The 12-item beta checklist}
+{\small
+\begin{tabularx}{\textwidth}{@{}X X@{}}
+\ok{} 1. Licence server & $\square$ 7. Invoice with payment\\
+\ok{} 2. Crash reports & $\square$ 8. Cash drawer\\
+$\square$ 3. Protected data key & $\square$ 9. Backup and restore\\
+$\square$ 4. Users and sign-in & $\square$ 10. Licence key screen\\
+$\square$ 5. Products and stock & $\square$ 11. Installer tested on a clean PC\\
+$\square$ 6. Customer list & $\square$ 12. ``Report a problem'' button\\
+\end{tabularx}}
+
+\subsection*{What the beta will and will not do}
+\textbf{It will:} install on one PC, activate with a licence key, let a cashier sign in, sell products, print or save an invoice,
+run the cash drawer, and back up the data.
+
+\textbf{It will not yet have:} customers who owe money (credit), reports, automatic updates, or several PCs at once.
+These come after the beta.
+\end{document}

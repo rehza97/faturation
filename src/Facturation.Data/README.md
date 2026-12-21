@@ -1,0 +1,20 @@
+# Facturation.Data - the encrypted database
+
+**Purpose:** save and load Core objects in the SQLCipher database. Owns the SQL.
+
+**Depends on:** Core. **Used by:** Service (and tests).
+
+## Layout
+- `ShopDatabase.cs` - opens the encrypted file (WAL, foreign keys, busy timeout) and applies migrations.
+- `Migrations/NNN_name.sql` - numbered scripts, each applied exactly once, in order. **Never edit a script that has shipped; add a new one.**
+- `Repositories/` - one class per aggregate; parameterised SQL only.
+- `Unit/` - the transaction wrapper used by the command pipeline.
+- `Backup/` - consistent snapshots of the live database.
+
+## Never
+- Contain business rules (those are in Core).
+- Build SQL by joining strings with user input.
+- Be called by the App.
+
+## Tests
+`tests/Facturation.Tests/Data` - against a real temporary encrypted file, never a mock.

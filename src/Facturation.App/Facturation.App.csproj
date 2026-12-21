@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The WPF screens. Talks to the Service ONLY through Contracts - it never sees Core or Data. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Facturation.App</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Net.Http" />
+    <ProjectReference Include="..\Facturation.Contracts\Facturation.Contracts.csproj" />
+    <ProjectReference Include="..\Facturation.Platform\Facturation.Platform.csproj" />
+    <EmbeddedResource Update="Resources\Strings\Strings.resx" />
+  </ItemGroup>
+</Project>
+

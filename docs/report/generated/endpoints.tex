@@ -1,0 +1,52 @@
+\begin{longtable}{@{}l p{6.6cm} p{4.0cm} l@{}}
+\toprule
+\textbf{Method} & \textbf{Path} & \textbf{Caller} & \textbf{State}\\
+\midrule
+\endhead
+GET & \texttt{/\allowbreak{}admin/\allowbreak{}audit} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+GET & \texttt{/\allowbreak{}admin/\allowbreak{}customers} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+POST & \texttt{/\allowbreak{}admin/\allowbreak{}customers} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+GET & \texttt{/\allowbreak{}admin/\allowbreak{}devices} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+POST & \texttt{/\allowbreak{}admin/\allowbreak{}devices/\allowbreak{}\{device\_\allowbreak{}id\}/\allowbreak{}revoke} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+GET & \texttt{/\allowbreak{}admin/\allowbreak{}errors} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+GET & \texttt{/\allowbreak{}admin/\allowbreak{}errors/\allowbreak{}\{fingerprint\}} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+PATCH & \texttt{/\allowbreak{}admin/\allowbreak{}errors/\allowbreak{}\{fingerprint\}} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+GET & \texttt{/\allowbreak{}admin/\allowbreak{}licenses} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+POST & \texttt{/\allowbreak{}admin/\allowbreak{}licenses} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+PATCH & \texttt{/\allowbreak{}admin/\allowbreak{}licenses/\allowbreak{}\{license\_\allowbreak{}id\}} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+POST & \texttt{/\allowbreak{}admin/\allowbreak{}licenses/\allowbreak{}\{license\_\allowbreak{}id\}/\allowbreak{}apply-plan-terms} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+POST & \texttt{/\allowbreak{}admin/\allowbreak{}licenses/\allowbreak{}\{license\_\allowbreak{}id\}/\allowbreak{}renew} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+POST & \texttt{/\allowbreak{}admin/\allowbreak{}licenses/\allowbreak{}\{license\_\allowbreak{}id\}/\allowbreak{}rotate-secret} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+GET & \texttt{/\allowbreak{}admin/\allowbreak{}plans} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+POST & \texttt{/\allowbreak{}admin/\allowbreak{}plans} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+PATCH & \texttt{/\allowbreak{}admin/\allowbreak{}plans/\allowbreak{}\{plan\_\allowbreak{}id\}} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+GET & \texttt{/\allowbreak{}admin/\allowbreak{}releases} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+POST & \texttt{/\allowbreak{}admin/\allowbreak{}releases} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+PATCH & \texttt{/\allowbreak{}admin/\allowbreak{}releases/\allowbreak{}\{version\}} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+POST & \texttt{/\allowbreak{}admin/\allowbreak{}releases/\allowbreak{}\{version\}/\allowbreak{}block} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+GET & \texttt{/\allowbreak{}admin/\allowbreak{}releases/\allowbreak{}\{version\}/\allowbreak{}events} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+POST & \texttt{/\allowbreak{}admin/\allowbreak{}releases/\allowbreak{}\{version\}/\allowbreak{}files} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+POST & \texttt{/\allowbreak{}admin/\allowbreak{}releases/\allowbreak{}\{version\}/\allowbreak{}publish} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+GET & \texttt{/\allowbreak{}admin/\allowbreak{}security/\allowbreak{}logins} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+GET & \texttt{/\allowbreak{}admin/\allowbreak{}security/\allowbreak{}policy} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+GET & \texttt{/\allowbreak{}admin/\allowbreak{}system/\allowbreak{}health} & admin (JWT, role-checked) & \textcolor{okgreen}{implemented}\\
+POST & \texttt{/\allowbreak{}auth/\allowbreak{}admin/\allowbreak{}bootstrap} & admin login flow & \textcolor{okgreen}{implemented}\\
+GET & \texttt{/\allowbreak{}auth/\allowbreak{}admin/\allowbreak{}bootstrap-status} & admin login flow & \textcolor{okgreen}{implemented}\\
+POST & \texttt{/\allowbreak{}auth/\allowbreak{}admin/\allowbreak{}login} & admin login flow & \textcolor{okgreen}{implemented}\\
+POST & \texttt{/\allowbreak{}auth/\allowbreak{}admin/\allowbreak{}login/\allowbreak{}mfa} & admin login flow & \textcolor{okgreen}{implemented}\\
+GET & \texttt{/\allowbreak{}auth/\allowbreak{}admin/\allowbreak{}me} & admin login flow & \textcolor{okgreen}{implemented}\\
+POST & \texttt{/\allowbreak{}auth/\allowbreak{}admin/\allowbreak{}mfa/\allowbreak{}disable} & admin login flow & \textcolor{okgreen}{implemented}\\
+POST & \texttt{/\allowbreak{}auth/\allowbreak{}admin/\allowbreak{}mfa/\allowbreak{}enable} & admin login flow & \textcolor{okgreen}{implemented}\\
+POST & \texttt{/\allowbreak{}auth/\allowbreak{}admin/\allowbreak{}mfa/\allowbreak{}setup} & admin login flow & \textcolor{okgreen}{implemented}\\
+GET & \texttt{/\allowbreak{}backups} & - & \textcolor{amber}{stub (501)}\\
+POST & \texttt{/\allowbreak{}licenses/\allowbreak{}activate} & device /\allowbreak{} activation key & \textcolor{okgreen}{implemented}\\
+POST & \texttt{/\allowbreak{}licenses/\allowbreak{}deactivate} & device /\allowbreak{} activation key & \textcolor{okgreen}{implemented}\\
+POST & \texttt{/\allowbreak{}licenses/\allowbreak{}validate} & device /\allowbreak{} activation key & \textcolor{okgreen}{implemented}\\
+GET & \texttt{/\allowbreak{}restores} & - & \textcolor{amber}{stub (501)}\\
+GET & \texttt{/\allowbreak{}sync} & - & \textcolor{amber}{stub (501)}\\
+POST & \texttt{/\allowbreak{}telemetry/\allowbreak{}errors} & public, rate-limited & \textcolor{okgreen}{implemented}\\
+GET & \texttt{/\allowbreak{}updates/\allowbreak{}check} & device (installation id) & \textcolor{okgreen}{implemented}\\
+POST & \texttt{/\allowbreak{}updates/\allowbreak{}events} & device (installation id) & \textcolor{okgreen}{implemented}\\
+GET & \texttt{/\allowbreak{}updates/\allowbreak{}public-key} & device (installation id) & \textcolor{okgreen}{implemented}\\
+\bottomrule
+\end{longtable}

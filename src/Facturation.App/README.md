@@ -1,0 +1,18 @@
+# Facturation.App - the screens
+
+**Purpose:** the WPF application cashiers use. French interface.
+
+**Depends on:** Contracts and Platform (never Core or Data). **Used by:** nobody (it is an executable).
+
+## Layout
+- `Views/` - XAML screens, grouped by area (Pos, Invoices, Customers, Stock, Incidents, Cash, Reports, Settings, Setup).
+- `ViewModels/` - one view-model per screen: holds screen state and turns clicks into commands. No business rules.
+- `Services/Client` - sends Contracts messages to the Service (pipe or TLS) and returns results.
+- `Services/Printing`, `Services/Camera` - hardware.
+- `Resources/` - `Strings/Strings.resx` holds ALL user-visible French text; read it with `Texts.Get("Key")`. Never write a literal string in XAML or code.
+- `App.xaml.cs` starts the diagnostics (log, error reporter, background uploader) and catches screen-thread errors. Screens add steps with `App.Breadcrumbs.Add("screen", "Invoices")`.
+
+## Rules
+- A view (`.xaml`) contains layout only. A code-behind file may only wire up the view.
+- A view-model never calls the database or Core; it calls `Services/Client`.
+- If the service is unreachable show a clear "disconnected" state; never pretend a sale succeeded (blueprint 3, "Lost RPC response").

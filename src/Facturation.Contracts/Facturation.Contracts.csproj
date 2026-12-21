@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Plain request/response types shared by the App and the Service. No logic. References NOTHING. -->
+  <PropertyGroup><RootNamespace>Facturation.Contracts</RootNamespace></PropertyGroup>
+</Project>
