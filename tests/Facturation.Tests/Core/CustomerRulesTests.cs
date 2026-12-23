@@ -85,20 +85,40 @@ public class CustomerRulesTests
         Assert.Equal(CustomerRules.InvalidCode, CustomerRules.Check("ok", "bad code", "x", null, null));
     }
 
-    [Fact]
-    public void NextCode_starts_at_one_and_follows_the_highest_number()
+    [Theory]
+    [InlineData("C-0001", 1L)]
+    [InlineData("c-0007", 7L)]
+    [InlineData("C-9999", 9999L)]
+    [InlineData("C-10000", 10000L)]
+    [InlineData("C-0", 0L)]
+    public void NumberOf_reads_the_number_in_an_automatic_style_code(string code, long expected)
     {
-        Assert.Equal("C-0001", CustomerRules.NextCode(new string[0]));
-        Assert.Equal("C-0004", CustomerRules.NextCode(new[] { "C-0001", "C-0003" }));
-        Assert.Equal("C-0008", CustomerRules.NextCode(new[] { "c-0007", "C-0002" }));
-        Assert.Equal("C-10000", CustomerRules.NextCode(new[] { "C-9999" }));
-        Assert.Equal("C-0001", CustomerRules.NextCode(new[] { "KARIM", "C-abc", "C-", "C--5", "X-0099" }));
-        Assert.Equal("C-0001", CustomerRules.NextCode(new string[] { null }));
+        Assert.Equal(expected, CustomerRules.NumberOf(code));
     }
 
-    [Fact]
-    public void NextCode_ignores_absurdly_large_numbers_instead_of_overflowing()
+    [Theory]
+    [InlineData("KARIM")]
+    [InlineData("C-abc")]
+    [InlineData("C-")]
+    [InlineData("C--5")]
+    [InlineData("C-+5")]
+    [InlineData("X-0099")]
+    [InlineData(null)]
+    [InlineData("C-99999999999999999999")]
+    [InlineData("C-9223372036854775807")]
+    [InlineData("C-1000000000000")]
+    public void NumberOf_ignores_hand_typed_codes_and_absurdly_large_numbers_instead_of_overflowing(string code)
     {
-        Assert.Equal("C-0001", CustomerRules.NextCode(new[] { "C-99999999999999999999", "C-9223372036854775807" }));
+        Assert.Null(CustomerRules.NumberOf(code));
+    }
+
+    [Theory]
+    [InlineData(1L, "C-0001")]
+    [InlineData(42L, "C-0042")]
+    [InlineData(9999L, "C-9999")]
+    [InlineData(10000L, "C-10000")]
+    public void FormatCode_uses_at_least_four_digits(long number, string expected)
+    {
+        Assert.Equal(expected, CustomerRules.FormatCode(number));
     }
 }

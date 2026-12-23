@@ -15,6 +15,7 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <TextBlock Grid.Row="0" Style="{StaticResource Title}" Text="{res:Text Products.Title}" />
             <StackPanel Grid.Row="1" Margin="0,4,0,8">
@@ -53,6 +54,14 @@
                     </GridView>
                 </ListView.View>
             </ListView>
+            <DockPanel Grid.Row="3" Margin="0,8,0,0" LastChildFill="False">
+                <Button DockPanel.Dock="Right" Width="110" Margin="8,0,0,0" auto:AutomationProperties.AutomationId="Products.Next"
+                        Content="{res:Text Paging.Next}" Command="{Binding NextPageCommand}" />
+                <Button DockPanel.Dock="Right" Width="110" auto:AutomationProperties.AutomationId="Products.Previous"
+                        Content="{res:Text Paging.Previous}" Command="{Binding PreviousPageCommand}" />
+                <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Foreground="{StaticResource TextMuted}"
+                           auto:AutomationProperties.AutomationId="Products.PageText" Text="{Binding PageText}" />
+            </DockPanel>
         </Grid>
 
         <!-- Right: forms. Only a manager or the owner sees them; a cashier sees the notice instead. -->

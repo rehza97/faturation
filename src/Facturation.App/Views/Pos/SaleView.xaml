@@ -1,0 +1,142 @@
+<UserControl x:Class="Facturation.App.Views.Pos.SaleView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Facturation.App.Resources"
+             xmlns:auto="clr-namespace:System.Windows.Automation;assembly=PresentationCore">
+    <Grid Margin="32,24,32,16">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="24" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Left: find products and add them to the basket. -->
+        <Grid Grid.Column="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Style="{StaticResource Title}" Text="{res:Text Sale.Title}" />
+            <StackPanel Grid.Row="1" Margin="0,4,0,8">
+                <TextBlock Style="{StaticResource Label}" Margin="0,0,0,4" Text="{res:Text Sale.Search}" />
+                <TextBox auto:AutomationProperties.AutomationId="Sale.Search" Text="{Binding ProductSearch, UpdateSourceTrigger=PropertyChanged}">
+                    <TextBox.InputBindings>
+                        <KeyBinding Key="Return" Command="{Binding EnterCommand}" />
+                    </TextBox.InputBindings>
+                </TextBox>
+            </StackPanel>
+            <ListView Grid.Row="2" auto:AutomationProperties.AutomationId="Sale.Results" ItemsSource="{Binding Results}"
+                      SelectedItem="{Binding SelectedResult, Mode=TwoWay}" SelectionMode="Single" FontSize="15" BorderBrush="{StaticResource Border}">
+                <ListView.View>
+                    <GridView>
+                        <GridViewColumn Header="{res:Text Products.ColLabel}" Width="230" DisplayMemberBinding="{Binding Label}" />
+                        <GridViewColumn Header="{res:Text Products.ColPrice}" Width="110" DisplayMemberBinding="{Binding PriceText}" />
+                        <GridViewColumn Header="{res:Text Products.ColStock}" Width="90" DisplayMemberBinding="{Binding StockText}" />
+                    </GridView>
+                </ListView.View>
+            </ListView>
+            <Button Grid.Row="3" Margin="0,8,0,0" auto:AutomationProperties.AutomationId="Sale.Add" Content="{res:Text Sale.Add}" Command="{Binding AddSelectedCommand}" />
+        </Grid>
+
+        <!-- Right: the basket, the customer, the payments and the button. -->
+        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel IsEnabled="True">
+                <TextBlock FontSize="20" FontWeight="SemiBold" Text="{res:Text Sale.Basket}" />
+                <ListView auto:AutomationProperties.AutomationId="Sale.Basket" ItemsSource="{Binding Basket}" MinHeight="120" MaxHeight="220"
+                          IsEnabled="{Binding IsFormEnabled}" FontSize="15" BorderBrush="{StaticResource Border}">
+                    <ListView.View>
+                        <GridView>
+                            <GridViewColumn Header="{res:Text Products.ColLabel}" Width="170" DisplayMemberBinding="{Binding Label}" />
+                            <GridViewColumn Header="{res:Text Sale.ColQuantity}" Width="80">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBox auto:AutomationProperties.AutomationId="Sale.Quantity" MinHeight="30" FontSize="15" Padding="4,2"
+                                                 Text="{Binding QuantityText, UpdateSourceTrigger=PropertyChanged}" />
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                            <GridViewColumn Header="{res:Text Sale.ColTotal}" Width="110">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding TotalText}" />
+                                            <TextBlock FontSize="12" Foreground="{StaticResource Danger}" Text="{Binding StockWarning}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                            <GridViewColumn Width="90">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button MinHeight="30" FontSize="13" Padding="6,2" auto:AutomationProperties.AutomationId="Sale.RemoveLine" Content="{res:Text Sale.Remove}"
+                                                Command="{Binding DataContext.RemoveLineCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+                <TextBlock Margin="0,8,0,0" FontSize="24" FontWeight="SemiBold" auto:AutomationProperties.AutomationId="Sale.Total">
+                    <Run Text="{res:Text Sale.Total}" /><Run Text=" " /><Run Text="{Binding TotalText, Mode=OneWay}" />
+                </TextBlock>
+
+                <TextBlock Style="{StaticResource Label}" Margin="0,12,0,2" Text="{res:Text Sale.Customer}" />
+                <TextBlock FontSize="15" TextWrapping="Wrap" auto:AutomationProperties.AutomationId="Sale.CustomerInfo" Text="{Binding CustomerInfo}" />
+                <TextBox Margin="0,4,0,0" auto:AutomationProperties.AutomationId="Sale.CustomerSearch" IsEnabled="{Binding IsFormEnabled}"
+                         Text="{Binding CustomerSearch, UpdateSourceTrigger=PropertyChanged}" />
+                <ListView MaxHeight="90" auto:AutomationProperties.AutomationId="Sale.CustomerResults" ItemsSource="{Binding CustomerResults}" IsEnabled="{Binding IsFormEnabled}"
+                          SelectedItem="{Binding SelectedCustomerResult, Mode=TwoWay}" SelectionMode="Single" FontSize="14" BorderBrush="{StaticResource Border}">
+                    <ListView.View>
+                        <GridView>
+                            <GridViewColumn Header="{res:Text Customers.ColCode}" Width="90" DisplayMemberBinding="{Binding Code}" />
+                            <GridViewColumn Header="{res:Text Customers.ColName}" Width="220" DisplayMemberBinding="{Binding Name}" />
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+                <Button Margin="0,4,0,0" auto:AutomationProperties.AutomationId="Sale.Anonymous" Content="{res:Text Sale.AnonymousButton}" Command="{Binding AnonymousCommand}" />
+
+                <TextBlock Style="{StaticResource Label}" Margin="0,12,0,2" Text="{res:Text Sale.Payments}" />
+                <Grid IsEnabled="{Binding IsFormEnabled}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="130" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <ComboBox Grid.Column="0" auto:AutomationProperties.AutomationId="Sale.Method" ItemsSource="{Binding Methods}" DisplayMemberPath="Text"
+                              SelectedItem="{Binding SelectedMethod, Mode=TwoWay}" FontSize="16" MinHeight="44" VerticalContentAlignment="Center" />
+                    <TextBox Grid.Column="2" auto:AutomationProperties.AutomationId="Sale.PaymentAmount" Text="{Binding PaymentAmount, UpdateSourceTrigger=PropertyChanged}" />
+                </Grid>
+                <Grid Margin="0,4,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0" auto:AutomationProperties.AutomationId="Sale.PayRemaining" Content="{res:Text Sale.PayRemaining}" Command="{Binding PayRemainingCommand}" />
+                    <Button Grid.Column="2" auto:AutomationProperties.AutomationId="Sale.AddPayment" Content="{res:Text Sale.AddPayment}" Command="{Binding AddPaymentCommand}" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Payments}" Margin="0,4,0,0" auto:AutomationProperties.AutomationId="Sale.PaymentList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="0,2">
+                                <Button DockPanel.Dock="Right" MinHeight="30" FontSize="13" Padding="6,2" Content="{res:Text Sale.Remove}" auto:AutomationProperties.AutomationId="Sale.RemovePayment"
+                                        Command="{Binding DataContext.RemovePaymentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                <TextBlock VerticalAlignment="Center" FontSize="15" Text="{Binding Text}" />
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Margin="0,6,0,0" FontSize="15">
+                    <Run Text="{res:Text Sale.Paid}" /><Run Text=" " /><Run Text="{Binding PaidText, Mode=OneWay}" /><Run Text="   " /><Run Text="{res:Text Sale.Remaining}" /><Run Text=" " /><Run Text="{Binding RemainingText, Mode=OneWay}" />
+                </TextBlock>
+                <TextBlock FontSize="18" FontWeight="SemiBold" auto:AutomationProperties.AutomationId="Sale.ChangeDue" Text="{Binding ChangeDueText}" />
+                <TextBlock FontSize="13" Foreground="{StaticResource TextMuted}" auto:AutomationProperties.AutomationId="Sale.Drawer" Text="{Binding DrawerText}" />
+
+                <Button Margin="0,12,0,0" FontSize="20" MinHeight="56" auto:AutomationProperties.AutomationId="Sale.Issue" Content="{Binding IssueButtonText}" Command="{Binding IssueCommand}" />
+                <TextBlock Style="{StaticResource StatusMessage}" TextWrapping="Wrap" auto:AutomationProperties.AutomationId="Sale.Message" Text="{Binding Message}" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

@@ -222,4 +222,28 @@ public class ShellViewModelTests
         Assert.Equal(("boss", "a-good-password", "Epicerie"), _client.FirstRunArgs.Value);
         Assert.IsType<RecoveryCodeViewModel>(shell.Content);
     }
+
+    [Fact]
+    public async Task The_menu_opens_the_sale_invoices_and_cash_screens_for_every_role_only_once_signed_in()
+    {
+        var shell = NewShell();
+        await shell.StartAsync();
+        Assert.False(shell.ShowSaleCommand.CanExecute(null));
+        Assert.False(shell.ShowInvoicesCommand.CanExecute(null));
+        Assert.False(shell.ShowCashCommand.CanExecute(null));
+
+        _client.SignInResult = SignedIn("amine", "Cashier");
+        var signIn = (SignInViewModel)shell.Content;
+        signIn.Username = "amine";
+        signIn.Secret = "4829";
+        await signIn.SignInCommand.ExecuteAsync();
+
+        await shell.ShowSaleCommand.ExecuteAsync(null);
+        Assert.IsType<SaleViewModel>(shell.Content);
+        await shell.ShowInvoicesCommand.ExecuteAsync(null);
+        Assert.IsType<InvoicesViewModel>(shell.Content);
+        await shell.ShowCashCommand.ExecuteAsync(null);
+        var cash = Assert.IsType<CashSessionViewModel>(shell.Content);
+        Assert.False(cash.CanOpen);
+    }
 }

@@ -71,6 +71,12 @@ public sealed class CustomerSummary
 /// <summary>Answer to <see cref="RpcOperations.ListCustomers"/>.</summary>
 public sealed class CustomersInfo
 {
-    /// <summary>All customers, by name.</summary>
+    /// <summary>One page of the matching customers, by name.</summary>
     public List<CustomerSummary> Customers { get; set; } = new();
+
+    /// <summary>How many customers match in all (not only this page).</summary>
+    public int Total { get; set; }
+
+    /// <summary>The position of the first customer of this page among the matching ones.</summary>
+    public int Offset { get; set; }
 }

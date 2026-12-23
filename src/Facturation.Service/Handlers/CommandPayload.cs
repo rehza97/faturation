@@ -12,11 +12,11 @@ public sealed class CommandPayload
     /// <summary>The error code handlers return when the payload is not what the command needs.</summary>
     public const string Invalid = "invalid_payload";
 
-    private readonly JsonDocument _document;
+    private readonly JsonElement _root;
 
-    private CommandPayload(JsonDocument document)
+    private CommandPayload(JsonElement root)
     {
-        _document = document;
+        _root = root;
     }
 
     /// <summary>Parses <paramref name="json"/>. Returns null when it is missing, not JSON, or not a JSON object.</summary>
@@ -25,7 +25,7 @@ public sealed class CommandPayload
         try
         {
             var document = JsonDocument.Parse(json ?? string.Empty);
-            return document.RootElement.ValueKind == JsonValueKind.Object ? new CommandPayload(document) : null;
+            return document.RootElement.ValueKind == JsonValueKind.Object ? new CommandPayload(document.RootElement.Clone()) : null;
         }
         catch (JsonException)
         {
@@ -55,10 +55,37 @@ public sealed class CommandPayload
     /// <summary>The identifier in <paramref name="name"/>, or null when it is absent or not a valid identifier.</summary>
     public Guid? Id(string name) => System.Guid.TryParse(Text(name), out var id) ? id : null;
 
+    /// <summary>True when the payload has a field called <paramref name="name"/> (of any type).</summary>
+    public bool Has(string name) => Find(name, out _);
+
+    /// <summary>
+    /// The objects inside the list called <paramref name="name"/>, in order. Returns null when the field is absent, is not a list, or holds anything that is not an object.
+    /// </summary>
+    public System.Collections.Generic.List<CommandPayload> Items(string name)
+    {
+        if (!Find(name, out var value) || value.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        var items = new System.Collections.Generic.List<CommandPayload>();
+        foreach (var element in value.EnumerateArray())
+        {
+            if (element.ValueKind != JsonValueKind.Object)
+            {
+                return null;
+            }
+
+            items.Add(new CommandPayload(element));
+        }
+
+        return items;
+    }
+
     /// <summary>Looks a field up ignoring letter case, so <c>label</c> and <c>Label</c> are the same field.</summary>
     private bool Find(string name, out JsonElement value)
     {
-        foreach (var property in _document.RootElement.EnumerateObject())
+        foreach (var property in _root.EnumerateObject())
         {
             if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
             {

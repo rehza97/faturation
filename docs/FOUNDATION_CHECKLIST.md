@@ -12,7 +12,7 @@ Legend: **D** = desktop, **C** = cloud, **T** = acceptance tests from the bluepr
 - [x] D Logging: rotating local files, secrets never written
 - [ ] D "Support bundle" export (zip of logs + health for the helpdesk)
 - [x] D Clock: `IClock`, injectable, fake in tests
-- [ ] D Shop business date and clock-rollback detection (T E22) - needs the shop timezone setting
+- [ ] D Shop business date and clock-rollback detection (T E22) - partly done in ADR 0017 (the business date is the Windows local date; an invoice is refused when the year is earlier than the last one). Still missing: the shop timezone setting and detecting a clock moved back inside the same year
 - [x] D Simple manual wiring of services at startup (no framework): `App.StartDiagnostics`, `ServiceHost.StartDiagnostics`
 - [x] D French resource strings (`Strings.resx` + `Texts.Get`) and dinar formatting
 - [ ] D Date/number formatting for screens and printouts (with the first screens)

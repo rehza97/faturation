@@ -96,19 +96,35 @@ public class LoadTest
             Say("added in this step: " + fillSeconds.ToString("F1") + " s; database file: " + (size / 1024.0 / 1024.0).ToString("F1") + " MB");
 
             List<ProductRecord> products;
+            int total;
             using (var unit = new UnitOfWork(h.Database, forReadingOnly: true))
             {
                 sw.Restart();
-                products = catalog.ListWithStock(unit);
-                Say("list ALL products with stock (what the screen loads): " + sw.ElapsedMilliseconds + " ms (" + products.Count.ToString("N0") + " rows)");
+                products = catalog.Page(unit, "", 0, 100, out total);
+                Say("FIRST PAGE of 100 products, no search (what the screen loads): " + sw.ElapsedMilliseconds + " ms (" + total.ToString("N0") + " products in all)");
                 sw.Restart();
-                var all = customers.List(unit);
-                Say("list ALL customers: " + sw.ElapsedMilliseconds + " ms (" + all.Count.ToString("N0") + " rows)");
+                var far = catalog.Page(unit, "", filled - 100, 100, out _);
+                Say("LAST page (offset " + (filled - 100).ToString("N0") + "): " + sw.ElapsedMilliseconds + " ms (" + far.Count + " rows)");
+                sw.Restart();
+                var narrow = catalog.Page(unit, "NUMÉRO " + (filled / 2) + " ", 0, 100, out var narrowTotal);
+                Say("search with accents and capitals that matches few ('NUMÉRO " + (filled / 2) + "'): " + sw.ElapsedMilliseconds + " ms (" + narrowTotal + " match, " + narrow.Count + " shown)");
+                sw.Restart();
+                catalog.Page(unit, "produit", 0, 100, out var broadTotal);
+                Say("search matching EVERY product ('produit'): " + sw.ElapsedMilliseconds + " ms (" + broadTotal.ToString("N0") + " match, 100 shown)");
+                sw.Restart();
+                catalog.Page(unit, "6130000000" + (filled / 3).ToString("D3"), 0, 100, out _);
+                Say("search by barcode text: " + sw.ElapsedMilliseconds + " ms");
+                sw.Restart();
+                customers.Page(unit, "", 0, 100, out var customerTotal);
+                Say("FIRST PAGE of 100 customers: " + sw.ElapsedMilliseconds + " ms (" + customerTotal.ToString("N0") + " customers in all)");
+                sw.Restart();
+                customers.Page(unit, "0550", 0, 100, out _);
+                Say("customer search by phone part: " + sw.ElapsedMilliseconds + " ms");
                 sw.Restart();
                 for (var i = 0; i < 200; i++)
                 {
-                    catalog.FindByBarcode(unit, (6130000000000L + rnd.Next(filled)).ToString());
-                    catalog.FindBySku(unit, "sku-" + rnd.Next(filled));
+                    catalog.FindByBarcode(unit, h.ShopId, (6130000000000L + rnd.Next(filled)).ToString());
+                    catalog.FindBySku(unit, h.ShopId, "sku-" + rnd.Next(filled));
                 }
 
                 Say("barcode + SKU lookup (the till scan): " + (sw.Elapsed.TotalMilliseconds / 400.0).ToString("F2") + " ms each (average of 400)");
@@ -116,27 +132,19 @@ public class LoadTest
 
             var body = WireJson.Write(new ProductsInfo
             {
+                Total = total,
                 Products = products.Select(p => new ProductSummary { Id = p.Id.ToString(), Label = p.Label, Sku = p.Sku, Barcode = p.Barcode, PriceMinor = p.PriceMinor, TaxRateScaled = p.TaxRateScaled, StockTracked = p.StockTracked, Active = p.Active, OnHandScaled = p.OnHandScaled }).ToList(),
             });
             var bytes = Encoding.UTF8.GetByteCount(body);
-            Say("product list as sent over the pipe: " + (bytes / 1024.0 / 1024.0).ToString("F2") + " MB (limit 1 MB) -> " + (bytes <= 1024 * 1024 ? "fits" : "TOO BIG, the screen would get an error"));
+            Say("one page as sent over the pipe: " + (bytes / 1024.0).ToString("F0") + " KB (limit 1 024 KB) -> " + (bytes <= 1024 * 1024 ? "fits" : "TOO BIG"));
+            var maxBody = WireJson.Write(new ProductsInfo { Products = products.Concat(products).Take(ListQuery.MaxLimit).Select(p => new ProductSummary { Id = p.Id.ToString(), Label = p.Label, Sku = p.Sku, Barcode = p.Barcode }).ToList() });
+            Say("the biggest page the service ever sends (" + ListQuery.MaxLimit + " rows): about " + (Encoding.UTF8.GetByteCount(maxBody) * 2 / 1024.0).ToString("F0") + " KB");
 
             var fake = new FakeServiceClient { ProductsResult = ClientResult<ProductsInfo>.Success(WireJson.Read<ProductsInfo>(body)) };
-            var vm = new ProductsViewModel(fake, "Owner");
+            var vm = new ProductsViewModel(fake, "Owner", TimeSpan.Zero);
             sw.Restart();
             await vm.LoadAsync();
-            Say("screen model builds the rows: " + sw.ElapsedMilliseconds + " ms");
-            sw.Restart();
-            vm.Search = "numéro " + (filled / 2);
-            Say("search typed in the box (filter " + filled.ToString("N0") + " rows): " + sw.ElapsedMilliseconds + " ms, " + vm.Products.Count + " match(es)");
-            sw.Restart();
-            for (var i = 1; i <= 6; i++)
-            {
-                vm.Search = "Produit".Substring(0, i);
-            }
-
-            Say("six keystrokes of a broad search (last shows " + vm.Products.Count.ToString("N0") + " rows): " + sw.ElapsedMilliseconds + " ms total");
-            vm.Search = string.Empty;
+            Say("screen model builds the 100 rows: " + sw.ElapsedMilliseconds + " ms");
 
             var item = products[rnd.Next(products.Count)].Id.ToString();
             sw.Restart();
@@ -147,16 +155,125 @@ public class LoadTest
                 continue; // the automatic code would take the next number the next fill step wants
             }
 
+            using (var seed = h.Database.Open())
+            {
+                Exec(seed, "INSERT INTO number_series(id, shop_id, kind, series_key, next_number) VALUES('" + Guid.NewGuid() + "','" + shop + "','customer',''," + (filled + 1) + ")"); // as the migration seeds it
+            }
+
             sw.Restart();
             var made = h.Run(h.Owner, CreateCustomerHandler.CommandName, WireJson.Write(new CreateCustomerPayload { Name = "Nouveau client de charge" }));
-            Say("create a customer (automatic code scans every code): " + sw.ElapsedMilliseconds + " ms (" + (made.Succeeded ? "ok" : made.ErrorCode) + ")");
+            Say("create a customer (automatic code from the counter): " + sw.ElapsedMilliseconds + " ms (" + (made.Succeeded ? "ok" : made.ErrorCode) + ")");
             sw.Restart();
             var integrity = Convert.ToString(h.Scalar("PRAGMA quick_check"));
             Say("database quick integrity check: " + sw.ElapsedMilliseconds + " ms (" + integrity + ")");
+            await MeasureInvoicesAsync(h, products, Say);
         }
 
         var path = Environment.GetEnvironmentVariable("FACTURATION_LOAD_REPORT") ?? Path.Combine(Path.GetTempPath(), "facturation-load-report.txt");
         File.WriteAllText(path, report.ToString(), Encoding.UTF8);
+    }
+
+    /// <summary>Adds many invoices by bulk insert (3 lines, one card payment each; every tenth belongs to one customer) and measures the invoice screens and one real sale.</summary>
+    private static async Task MeasureInvoicesAsync(SecurityHarness h, List<ProductRecord> products, Action<string> say)
+    {
+        var count = int.TryParse(Environment.GetEnvironmentVariable("FACTURATION_LOAD_INVOICES"), out var wanted) ? wanted : 100_000;
+        if (count <= 0)
+        {
+            return;
+        }
+
+        var shop = h.ShopId.ToString();
+        var actor = h.OwnerId.ToString();
+        string customer;
+        using (var c = h.Database.Open())
+        {
+            using var read = c.CreateCommand();
+            read.CommandText = "SELECT id FROM customer ORDER BY customer_code LIMIT 1";
+            customer = Convert.ToString(read.ExecuteScalar());
+        }
+
+        var sw = Stopwatch.StartNew();
+        using (var c = h.Database.Open())
+        using (var tx = c.BeginTransaction())
+        {
+            using var doc = Prepare(c, tx, "INSERT INTO document(id, shop_id, kind, series_key, number, number_text, customer_id, buyer_name, buyer_code, seller_name, business_date, issued_at, issuer_id, subtotal_minor, tax_minor, total_minor, command_id) VALUES(@id,@shop,'Invoice','2026',@n,@text,@cust,@bn,@bc,'Epicerie','2026-12-23','2026-12-23T10:00:00Z',@actor,@sub,@tax,@total,@cmd)", "@id", "@shop", "@n", "@text", "@cust", "@bn", "@bc", "@actor", "@sub", "@tax", "@total", "@cmd");
+            using var line = Prepare(c, tx, "INSERT INTO document_line(id, document_id, line_no, item_id, label, sku, quantity_scaled, unit_price_minor, tax_rate_scaled, tax_minor, total_minor) VALUES(@id,@doc,@no,@item,@label,@sku,2000,@price,1900,@tax,@total)", "@id", "@doc", "@no", "@item", "@label", "@sku", "@price", "@tax", "@total");
+            using var pay = Prepare(c, tx, "INSERT INTO payment(id, shop_id, customer_id, method, amount_minor, received_at, actor_id, command_id) VALUES(@id,@shop,@cust,'Card',@amount,'2026-12-23T10:00:00Z',@actor,@cmd)", "@id", "@shop", "@cust", "@amount", "@actor", "@cmd");
+            using var alloc = Prepare(c, tx, "INSERT INTO payment_allocation(id, payment_id, document_id, amount_minor) VALUES(@id,@pay,@doc,@amount)", "@id", "@pay", "@doc", "@amount");
+            using var entry = Prepare(c, tx, "INSERT INTO customer_account_entry(id, shop_id, customer_id, kind, signed_amount_minor, document_id, recorded_at, actor_id, command_id) VALUES(@id,@shop,@cust,'Sale',@amount,@doc,'2026-12-23T10:00:00Z',@actor,@cmd)", "@id", "@shop", "@cust", "@amount", "@doc", "@actor", "@cmd");
+            for (var i = 1; i <= count; i++)
+            {
+                var docId = Guid.NewGuid().ToString();
+                var named = i % 10 == 0;
+                var total = 3 * 2 * 10_000L;
+                Set(doc, ("@id", docId), ("@shop", shop), ("@n", (long)i), ("@text", "2026-" + i.ToString("D6")), ("@cust", named ? customer : null), ("@bn", named ? "Client numéro 0 lait" : null), ("@bc", named ? "C-0001" : null), ("@actor", actor), ("@sub", total - 9_580), ("@tax", 9_580L), ("@total", total), ("@cmd", Guid.NewGuid().ToString()));
+                doc.ExecuteNonQuery();
+                for (var l = 0; l < 3; l++)
+                {
+                    var product = products[(i + l) % products.Count];
+                    Set(line, ("@id", Guid.NewGuid().ToString()), ("@doc", docId), ("@no", l + 1), ("@item", product.Id.ToString()), ("@label", product.Label), ("@sku", product.Sku), ("@price", 10_000L), ("@tax", 3_193L), ("@total", 20_000L));
+                    line.ExecuteNonQuery();
+                }
+
+                var payId = Guid.NewGuid().ToString();
+                Set(pay, ("@id", payId), ("@shop", shop), ("@cust", named ? customer : null), ("@amount", total), ("@actor", actor), ("@cmd", Guid.NewGuid().ToString()));
+                pay.ExecuteNonQuery();
+                Set(alloc, ("@id", Guid.NewGuid().ToString()), ("@pay", payId), ("@doc", docId), ("@amount", total));
+                alloc.ExecuteNonQuery();
+                if (named)
+                {
+                    Set(entry, ("@id", Guid.NewGuid().ToString()), ("@shop", shop), ("@cust", customer), ("@amount", total), ("@doc", docId), ("@actor", actor), ("@cmd", Guid.NewGuid().ToString()));
+                    entry.ExecuteNonQuery();
+                }
+            }
+
+            Exec(c, "INSERT INTO number_series(id, shop_id, kind, series_key, next_number) VALUES('" + Guid.NewGuid() + "','" + shop + "','invoice','2026'," + (count + 1) + ")");
+            tx.Commit();
+        }
+
+        say("");
+        say("=== " + count.ToString("N0") + " invoices (3 lines, 1 payment each; every 10th for one customer) added in " + sw.Elapsed.TotalSeconds.ToString("F1") + " s ===");
+        var documents = new DocumentRepository();
+        var accounts = new CustomerAccountRepository();
+        using (var unit = new UnitOfWork(h.Database, forReadingOnly: true))
+        {
+            sw.Restart();
+            var first = documents.Page(unit, h.ShopId, "", 0, 100, out var total);
+            say("FIRST PAGE of 100 invoices (newest first): " + sw.ElapsedMilliseconds + " ms (" + total.ToString("N0") + " in all, newest " + first[0].NumberText + ")");
+            sw.Restart();
+            documents.Page(unit, h.ShopId, "", count - 100, 100, out _);
+            say("LAST page of invoices: " + sw.ElapsedMilliseconds + " ms");
+            sw.Restart();
+            var byNumber = documents.Page(unit, h.ShopId, "2026-" + (count / 2).ToString("D6"), 0, 100, out var found);
+            say("search by invoice number: " + sw.ElapsedMilliseconds + " ms (" + found + " found)");
+            sw.Restart();
+            documents.Page(unit, h.ShopId, "numero 0 lait", 0, 100, out var byName);
+            say("search by customer name (matches every 10th): " + sw.ElapsedMilliseconds + " ms (" + byName.ToString("N0") + " found)");
+            sw.Restart();
+            var balance = accounts.Balance(unit, Guid.Parse(customer));
+            say("balance of the customer with " + (count / 10).ToString("N0") + " entries: " + sw.ElapsedMilliseconds + " ms (" + balance + ")");
+            var detail = documents.FindWithLines(unit, byNumber[0].Id);
+            say("one invoice with its lines: " + detail.Lines.Count + " lines");
+        }
+
+        var item = products[0];
+        long sold = 0;
+        sw.Restart();
+        for (var i = 0; i < 20; i++)
+        {
+            var sale = h.Run(h.Owner, IssueInvoiceHandler.CommandName, WireJson.Write(new IssueInvoicePayload
+            {
+                Lines = { new IssueInvoiceLine { ItemId = item.Id.ToString(), QuantityScaled = 1000, UnitPriceMinor = item.PriceMinor } },
+                Payments = { new IssueInvoicePayment { Method = "Card", AmountMinor = item.PriceMinor } },
+            }));
+            sold += sale.Succeeded ? 1 : 0;
+        }
+
+        say("issue a real sale (full safe-save: number, stock, payment): " + (sw.Elapsed.TotalMilliseconds / 20.0).ToString("F0") + " ms each (" + sold + " of 20 succeeded)");
+        sw.Restart();
+        var integrity = Convert.ToString(h.Scalar("PRAGMA quick_check"));
+        say("database quick integrity check with the invoices: " + sw.ElapsedMilliseconds + " ms (" + integrity + ")");
+        await Task.CompletedTask;
     }
 
     private static void Exec(SqliteConnection c, string sql)
@@ -183,7 +300,7 @@ public class LoadTest
     {
         foreach (var (name, value) in values)
         {
-            cmd.Parameters[name].Value = value;
+            cmd.Parameters[name].Value = value ?? DBNull.Value;
         }
     }
 }

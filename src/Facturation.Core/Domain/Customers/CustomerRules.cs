@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 
 namespace Facturation.Core.Domain.Customers;
@@ -81,25 +80,23 @@ public static class CustomerRules
     }
 
     /// <summary>
-    /// The next automatic code: one more than the highest existing code of the form "C-" and digits, at least "C-0001".
-    /// Other codes (typed by hand) are ignored; a typed "C-0007" does count, so an automatic code never repeats it.
-    /// Numbers have at least 4 digits; after 9999 they simply get longer ("C-10000").
+    /// The number inside a code of the form "C-" and digits (so "c-0007" gives 7), or null for any other code (typed by hand) or a number too large to count.
+    /// The automatic counter moves past every such number, so an automatic code never repeats a typed one.
     /// </summary>
-    public static string NextCode(IEnumerable<string> existingCodes)
+    public static long? NumberOf(string code)
     {
-        long highest = 0;
-        foreach (var code in existingCodes)
+        if (code != null && code.StartsWith(CodePrefix, StringComparison.OrdinalIgnoreCase)
+            && long.TryParse(code.Substring(CodePrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out var number)
+            && number < 1_000_000_000_000)
         {
-            if (code != null && code.StartsWith(CodePrefix, StringComparison.OrdinalIgnoreCase)
-                && long.TryParse(code.Substring(CodePrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out var number)
-                && number > highest && number < 1_000_000_000_000)
-            {
-                highest = number;
-            }
+            return number;
         }
 
-        return CodePrefix + (highest + 1).ToString("D4", CultureInfo.InvariantCulture);
+        return null;
     }
+
+    /// <summary>Writes an automatic code: "C-" and the number with at least 4 digits ("C-0007"; after 9999 they simply get longer, "C-10000").</summary>
+    public static string FormatCode(long number) => CodePrefix + number.ToString("D4", CultureInfo.InvariantCulture);
 
     private static bool IsValidCode(string code)
     {

@@ -37,9 +37,16 @@ The cross-cutting must-haves (error reporting, sign-in, licensing, updates, back
 - [x] Receive stock, correct stock with a reason, append-only stock history
 - [x] Products screen with search; cashier read-only
 - [x] Customer profiles: create, change, switch off, search; private notes (ADR 0015)
-- [ ] Next: P3 invoicing and payment
+- [x] Next: P3 invoicing and payment (done, see below)
 
 ## P3 Invoicing - P4 Cash and credit - P5 Reports - P6 Cloud and licensing - P7 QA and deployment
-Detailed task lists are added when the previous phase is done.
+
+### P3 (invoice and payment, ADR 0017)
+- [x] Invoice with continuous yearly number, frozen lines, stock taken out, in one transaction
+- [x] Payments (cash, card, bank), split payments, credit sale on a named customer's account, minimal drawer session
+- [x] Till screen, invoice history, balance on the customer screen
+- [ ] Next: cash drawer closing, counting, expenses and withdrawals (P4), then collecting a debt, backup/restore, licence screen
+
+Detailed task lists for the later phases are added when the previous phase is done.
 
 

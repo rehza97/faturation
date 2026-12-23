@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Facturation.App.Services.Client;
@@ -19,7 +20,7 @@ public class CustomersViewModelTests
     private CustomersViewModel New(string role = "Manager", params CustomerSummary[] customers)
     {
         _client.CustomersResult = ClientResult<CustomersInfo>.Success(new CustomersInfo { Customers = customers.ToList() });
-        return new CustomersViewModel(_client, role);
+        return new CustomersViewModel(_client, role, TimeSpan.Zero);
     }
 
     private static T Payload<T>(string json) => WireJson.Read<T>(json);
@@ -38,21 +39,64 @@ public class CustomersViewModelTests
     }
 
     [Fact]
-    public async Task Search_matches_name_code_or_phone_ignoring_case()
+    public async Task Typing_in_the_search_box_asks_the_service_for_the_first_page_with_those_words()
     {
-        var vm = New("Manager", C("1", "C-0001", "Karim Benali", "0550123456"), C("2", "VIP-9", "Zineb", "0661000000"));
+        var vm = New("Manager", C("1", "C-0001", "Karim"));
+        await vm.LoadAsync();
+        _client.CustomerQueries.Clear();
+
+        vm.Search = "0661";
+        await vm.PendingSearch;
+
+        var query = Assert.Single(_client.CustomerQueries);
+        Assert.Equal("0661", query.Search);
+        Assert.Equal(0, query.Offset);
+        Assert.Equal(100, query.Limit);
+    }
+
+    [Fact]
+    public async Task The_screen_shows_the_page_range_and_the_buttons_move_by_one_page()
+    {
+        var vm = New("Manager");
+        _client.CustomersHandler = q =>
+        {
+            var rows = Enumerable.Range(q.Offset, Math.Min(q.Limit, 130 - q.Offset)).Select(i => C("id" + i, "C-" + i, "Client " + i)).ToList();
+            return ClientResult<CustomersInfo>.Success(new CustomersInfo { Customers = rows, Total = 130, Offset = q.Offset });
+        };
         await vm.LoadAsync();
 
-        vm.Search = "KARIM";
-        Assert.Equal(new[] { "Karim Benali" }, vm.Customers.Select(c => c.Name).ToArray());
-        vm.Search = "vip";
-        Assert.Equal(new[] { "Zineb" }, vm.Customers.Select(c => c.Name).ToArray());
-        vm.Search = "0661";
-        Assert.Single(vm.Customers);
-        vm.Search = "zzz";
-        Assert.Empty(vm.Customers);
-        vm.Search = " ";
-        Assert.Equal(2, vm.Customers.Count);
+        Assert.Equal("1 à 100 sur 130", vm.PageText);
+        Assert.False(vm.PreviousPageCommand.CanExecute(null));
+        await vm.NextPageCommand.ExecuteAsync();
+        Assert.Equal("101 à 130 sur 130", vm.PageText);
+        Assert.Equal(30, vm.Customers.Count);
+        Assert.False(vm.NextPageCommand.CanExecute(null));
+        await vm.PreviousPageCommand.ExecuteAsync();
+        Assert.Equal("1 à 100 sur 130", vm.PageText);
+    }
+
+    [Fact]
+    public async Task The_customer_being_edited_stays_selected_when_the_search_moves_it_off_the_page_and_a_saved_customer_is_fetched_by_id()
+    {
+        var vm = New("Manager", C("1", "C-0001", "Karim"));
+        await vm.LoadAsync();
+        vm.SelectedCustomer = vm.Customers[0];
+        _client.CustomersHandler = _ => ClientResult<CustomersInfo>.Success(new CustomersInfo { Customers = { C("2", "C-0002", "Zineb") }, Total = 1 });
+        vm.Search = "zineb";
+        await vm.PendingSearch;
+        vm.SelectedCustomer = null;
+        Assert.Equal("1", vm.SelectedCustomer.Id);
+
+        vm.NewCommand.Execute(null);
+        vm.Name = "Yacine";
+        _client.CommandResults.Enqueue(ClientResult<CommandInfo>.Success(new CommandInfo { ResultRef = "y-id" }));
+        _client.CustomersHandler = q => q.Id == "y-id"
+            ? ClientResult<CustomersInfo>.Success(new CustomersInfo { Customers = { C("y-id", "C-0003", "Yacine") }, Total = 1 })
+            : ClientResult<CustomersInfo>.Success(new CustomersInfo { Customers = { C("2", "C-0002", "Zineb") }, Total = 5 });
+        await vm.SaveCommand.ExecuteAsync();
+
+        Assert.Equal("y-id", vm.SelectedCustomer.Id);
+        Assert.Equal("Fiche client", vm.FormTitle);
     }
 
     [Fact]
@@ -246,5 +290,23 @@ public class CustomersViewModelTests
         _client.CustomersResult = ClientResult<CustomersInfo>.Failure(ClientErrors.ServiceUnreachable);
         await vm.LoadAsync();
         Assert.Contains("Rien n'a été modifié", vm.Message);
+    }
+
+    [Fact]
+    public async Task Choosing_a_customer_shows_what_they_owe_and_a_new_customer_shows_nothing()
+    {
+        var vm = New("Manager", C("1", "C-0001", "Karim"));
+        await vm.LoadAsync();
+        _client.BalanceResult = ClientResult<CustomerBalanceInfo>.Success(new CustomerBalanceInfo { BalanceMinor = 60_000 });
+
+        vm.SelectedCustomer = vm.Customers[0];
+        await vm.PendingBalance;
+        Assert.Contains("doit", vm.BalanceText);
+        Assert.Contains("600,00", vm.BalanceText);
+
+        _client.BalanceResult = ClientResult<CustomerBalanceInfo>.Success(new CustomerBalanceInfo { BalanceMinor = 0 });
+        vm.SelectedCustomer = null;
+        vm.NewCommand.Execute(null);
+        Assert.Equal(string.Empty, vm.BalanceText);
     }
 }

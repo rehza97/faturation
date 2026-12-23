@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Facturation.Core.Text;
 using Facturation.Data.Unit;
 using Microsoft.Data.Sqlite;
 
@@ -18,26 +19,13 @@ public sealed class CustomerRepository
         return ReadOne(command);
     }
 
-    /// <summary>Finds a customer by code, ignoring letter case, or null.</summary>
-    public CustomerRecord FindByCode(UnitOfWork unit, string code)
+    /// <summary>Finds a customer of the shop by code, ignoring letter case, or null. The shop is part of the question so the database can use its index.</summary>
+    public CustomerRecord FindByCode(UnitOfWork unit, Guid shopId, string code)
     {
-        using var command = unit.CreateCommand("SELECT " + Columns + " FROM customer WHERE lower(customer_code)=lower(@code)");
+        using var command = unit.CreateCommand("SELECT " + Columns + " FROM customer WHERE shop_id=@shop AND lower(customer_code)=lower(@code)");
+        command.Parameters.AddWithValue("@shop", shopId.ToString());
         command.Parameters.AddWithValue("@code", code);
         return ReadOne(command);
-    }
-
-    /// <summary>Every customer code in use, for choosing the next automatic one.</summary>
-    public List<string> AllCodes(UnitOfWork unit)
-    {
-        using var command = unit.CreateCommand("SELECT customer_code FROM customer");
-        using var reader = command.ExecuteReader();
-        var codes = new List<string>();
-        while (reader.Read())
-        {
-            codes.Add(reader.GetString(0));
-        }
-
-        return codes;
     }
 
     /// <summary>Adds a customer. The caller has already checked the code is free.</summary>
@@ -63,15 +51,59 @@ public sealed class CustomerRepository
         command.ExecuteNonQuery();
     }
 
-    /// <summary>Every customer by name.</summary>
-    public List<CustomerRecord> List(UnitOfWork unit)
+    /// <summary>
+    /// One page of the customers whose name, code or phone contains <paramref name="search"/> (ignoring case and accents; empty for all),
+    /// in name order. <paramref name="total"/> is how many customers match in all.
+    /// </summary>
+    public List<CustomerRecord> Page(UnitOfWork unit, string search, int offset, int limit, out int total)
     {
-        using var command = unit.CreateCommand("SELECT " + Columns + " FROM customer ORDER BY lower(display_name), id");
+        var words = TextFolding.Fold((search ?? string.Empty).Trim());
+        if (words.Length == 0)
+        {
+            // No search words: a plain count and the name index give the page without computing anything for every row.
+            using (var count = unit.CreateCommand("SELECT count(*) FROM customer"))
+            {
+                total = Convert.ToInt32(count.ExecuteScalar());
+            }
+
+            using var all = unit.CreateCommand("SELECT " + Columns + ", 0 FROM customer ORDER BY lower(display_name), id LIMIT @limit OFFSET @offset");
+            all.Parameters.AddWithValue("@limit", limit);
+            all.Parameters.AddWithValue("@offset", offset);
+            return ReadPage(all, out _);
+        }
+
+        // With search words the table is read once: the same pass finds the matches, counts them and keeps the page.
+        const string Where = "(instr(fold(display_name),@q)>0 OR instr(fold(customer_code),@q)>0 OR instr(fold(phone),@q)>0)";
+        List<CustomerRecord> list;
+        using (var command = unit.CreateCommand(
+            "SELECT " + Columns + ", count(*) OVER () FROM customer WHERE " + Where + " ORDER BY lower(display_name), id LIMIT @limit OFFSET @offset"))
+        {
+            command.Parameters.AddWithValue("@q", words);
+            command.Parameters.AddWithValue("@limit", limit);
+            command.Parameters.AddWithValue("@offset", offset);
+            list = ReadPage(command, out total);
+        }
+
+        if (list.Count == 0 && offset > 0)
+        {
+            // A page past the last match carries no rows to read the count from.
+            using var count = unit.CreateCommand("SELECT count(*) FROM customer WHERE " + Where);
+            count.Parameters.AddWithValue("@q", words);
+            total = Convert.ToInt32(count.ExecuteScalar());
+        }
+
+        return list;
+    }
+
+    private static List<CustomerRecord> ReadPage(SqliteCommand command, out int total)
+    {
+        total = 0;
         using var reader = command.ExecuteReader();
         var list = new List<CustomerRecord>();
         while (reader.Read())
         {
             list.Add(Read(reader));
+            total = (int)reader.GetInt64(8);
         }
 
         return list;

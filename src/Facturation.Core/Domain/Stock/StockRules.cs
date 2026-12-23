@@ -10,6 +10,9 @@ public enum StockMovementKind
 
     /// <summary>A correction by a manager. Signed, never zero, always with a reason.</summary>
     Adjustment,
+
+    /// <summary>Goods handed over in a sale. Always a negative quantity, linked to the invoice.</summary>
+    Sale,
 }
 
 /// <summary>

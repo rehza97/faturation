@@ -470,3 +470,247 @@ public class CustomersOverPipeTests : IDisposable
         Assert.Equal(1, _h.Service.Count("audit_event WHERE outcome='rejected' AND action='UpdateCustomer'"));
     }
 }
+
+/// <summary>Paging and search of the lists over the real pipe (ADR 0016).</summary>
+public class ListPagingOverPipeTests : IDisposable
+{
+    private readonly RpcHarness _h = new();
+
+    public void Dispose() => _h.Dispose();
+
+    private static CommandBody Body(string name, object payload) => new() { CommandId = Guid.NewGuid().ToString(), Name = name, Payload = WireJson.Write(payload) };
+
+    private string Owner() => _h.SignInToken("boss", "owner-password-1");
+
+    private string AddProduct(string token, string label, string barcode = null)
+    {
+        var made = _h.Raw(RpcOperations.Command, Body("SaveCatalogItem", new SaveCatalogItemPayload { Label = label, Barcode = barcode, PriceMinor = 1000, TaxRateScaled = 1900, StockTracked = true, Active = true }), token);
+        Assert.True(made.Ok, made.ErrorCode);
+        return WireJson.Read<CommandInfo>(made.Body).ResultRef;
+    }
+
+    [Fact]
+    public void A_page_has_at_most_the_asked_rows_reports_the_total_and_never_more_than_the_maximum()
+    {
+        var token = Owner();
+        for (var i = 0; i < 7; i++)
+        {
+            AddProduct(token, "Produit " + i);
+        }
+
+        var first = WireJson.Read<ProductsInfo>(_h.Raw(RpcOperations.ListProducts, new ListQuery { Limit = 3 }, token).Body);
+        Assert.Equal(3, first.Products.Count);
+        Assert.Equal(7, first.Total);
+        Assert.Equal(0, first.Offset);
+
+        var last = WireJson.Read<ProductsInfo>(_h.Raw(RpcOperations.ListProducts, new ListQuery { Limit = 3, Offset = 6 }, token).Body);
+        Assert.Equal("Produit 6", Assert.Single(last.Products).Label);
+        Assert.Equal(6, last.Offset);
+
+        var huge = WireJson.Read<ProductsInfo>(_h.Raw(RpcOperations.ListProducts, new ListQuery { Limit = 1_000_000 }, token).Body);
+        Assert.Equal(7, huge.Products.Count); // cut to the maximum (200), and there are only 7
+
+        var none = WireJson.Read<ProductsInfo>(_h.Raw(RpcOperations.ListProducts, null, token).Body);
+        Assert.Equal(7, none.Products.Count); // no body = first page with the default size
+    }
+
+    [Fact]
+    public void The_service_searches_ignoring_case_and_accents_and_can_return_one_row_by_id()
+    {
+        var token = Owner();
+        var cafe = AddProduct(token, "Café noir", "6130000000011");
+        AddProduct(token, "Thé vert");
+
+        foreach (var words in new[] { "CAFE", "café", "6130000", " noir " })
+        {
+            var found = WireJson.Read<ProductsInfo>(_h.Raw(RpcOperations.ListProducts, new ListQuery { Search = words }, token).Body);
+            Assert.Equal(cafe, Assert.Single(found.Products).Id);
+            Assert.Equal(1, found.Total);
+        }
+
+        var one = WireJson.Read<ProductsInfo>(_h.Raw(RpcOperations.ListProducts, new ListQuery { Id = cafe, Search = "ignored" }, token).Body);
+        Assert.Equal("Café noir", Assert.Single(one.Products).Label);
+        var missing = WireJson.Read<ProductsInfo>(_h.Raw(RpcOperations.ListProducts, new ListQuery { Id = Guid.NewGuid().ToString() }, token).Body);
+        Assert.Empty(missing.Products);
+        Assert.Empty(WireJson.Read<ProductsInfo>(_h.Raw(RpcOperations.ListProducts, new ListQuery { Id = "junk" }, token).Body).Products);
+    }
+
+    [Fact]
+    public void Bad_page_requests_are_refused_not_crashed()
+    {
+        var token = Owner();
+        Assert.Equal(RpcErrors.BadRequest, _h.Raw(RpcOperations.ListProducts, new ListQuery { Offset = -1 }, token).ErrorCode);
+        Assert.Equal(RpcErrors.BadRequest, _h.Raw(RpcOperations.ListProducts, new ListQuery { Limit = -5 }, token).ErrorCode);
+        Assert.Equal(RpcErrors.BadRequest, _h.Raw(RpcOperations.ListProducts, new ListQuery { Search = new string('x', 101) }, token).ErrorCode);
+        Assert.Equal(RpcErrors.BadRequest, _h.Raw(RpcOperations.ListCustomers, new ListQuery { Offset = -1 }, token).ErrorCode);
+        Assert.True(_h.Raw(RpcOperations.ListProducts, new ListQuery { Search = "%'; DROP TABLE catalog_item; --" }, token).Ok);
+        Assert.True(_h.Raw(RpcOperations.ListProducts, null, token).Ok, "the table is still there");
+    }
+
+    [Fact]
+    public void Customers_page_and_search_and_the_cashier_still_never_gets_notes()
+    {
+        _h.Service.AddUser("amine", Role.Cashier, "4829");
+        var cashier = _h.SignInToken("amine", "4829");
+        for (var i = 0; i < 5; i++)
+        {
+            var made = _h.Raw(RpcOperations.Command, Body("CreateCustomer", new CreateCustomerPayload { Name = "Hélène " + i, Notes = "SECRET-" + i, Phone = "0550" + (123450 + i) }), cashier);
+            Assert.True(made.Ok, made.ErrorCode);
+        }
+
+        var page = _h.Raw(RpcOperations.ListCustomers, new ListQuery { Limit = 2, Offset = 2 }, cashier);
+        var info = WireJson.Read<CustomersInfo>(page.Body);
+        Assert.Equal(2, info.Customers.Count);
+        Assert.Equal(5, info.Total);
+        Assert.DoesNotContain("SECRET", page.Body);
+
+        var search = WireJson.Read<CustomersInfo>(_h.Raw(RpcOperations.ListCustomers, new ListQuery { Search = "HELENE 3" }, cashier).Body);
+        Assert.Equal("Hélène 3", Assert.Single(search.Customers).Name);
+        var byPhone = WireJson.Read<CustomersInfo>(_h.Raw(RpcOperations.ListCustomers, new ListQuery { Search = "0550123454" }, cashier).Body);
+        Assert.Single(byPhone.Customers);
+    }
+}
+
+
+public class InvoiceReadsOverPipeTests : IDisposable
+{
+    private readonly RpcHarness _h = new();
+
+    public void Dispose() => _h.Dispose();
+
+    private static CommandBody Body(string name, object payload) => new() { CommandId = Guid.NewGuid().ToString(), Name = name, Payload = WireJson.Write(payload) };
+
+    private string Owner() => _h.SignInToken("boss", "owner-password-1");
+
+    private string Run(string token, string name, object payload)
+    {
+        var outcome = _h.Raw(RpcOperations.Command, Body(name, payload), token);
+        Assert.True(outcome.Ok, outcome.ErrorCode);
+        return WireJson.Read<CommandInfo>(outcome.Body).ResultRef;
+    }
+
+    private string Sell(string token, string customer, string item, long qty, long price, long paid, string method = "Card") =>
+        Run(token, "IssueInvoice", new IssueInvoicePayload
+        {
+            CustomerId = customer,
+            Lines = { new IssueInvoiceLine { ItemId = item, QuantityScaled = qty, UnitPriceMinor = price } },
+            Payments = paid > 0 ? new System.Collections.Generic.List<IssueInvoicePayment> { new() { Method = method, AmountMinor = paid } } : new(),
+        });
+
+    [Fact]
+    public void Invoices_are_listed_newest_first_with_paging_search_and_the_paid_amount()
+    {
+        var token = Owner();
+        var item = Run(token, "SaveCatalogItem", new SaveCatalogItemPayload { Label = "Lait", PriceMinor = 1_000, TaxRateScaled = 0, StockTracked = false, Active = true });
+        var karim = Run(token, "CreateCustomer", new CreateCustomerPayload { Name = "Hélène Benali" });
+        for (var i = 0; i < 5; i++)
+        {
+            Sell(token, null, item, 1_000, 1_000, 1_000);
+        }
+
+        var credit = Sell(token, karim, item, 1_000, 1_000, 400);
+
+        var page = WireJson.Read<InvoicesInfo>(_h.Raw(RpcOperations.ListInvoices, new ListQuery { Limit = 4 }, token).Body);
+        Assert.Equal(6, page.Total);
+        Assert.Equal(4, page.Invoices.Count);
+        Assert.Equal("2026-000006", page.Invoices[0].Number);
+        Assert.Equal(credit, page.Invoices[0].Id);
+        Assert.Equal(400, page.Invoices[0].PaidMinor);
+        Assert.Equal(1_000, page.Invoices[0].TotalMinor);
+        Assert.Equal("2026-000003", page.Invoices[3].Number);
+
+        var search = WireJson.Read<InvoicesInfo>(_h.Raw(RpcOperations.ListInvoices, new ListQuery { Search = "helene" }, token).Body);
+        Assert.Equal("Hélène Benali", Assert.Single(search.Invoices).BuyerName);
+        Assert.Equal(1, search.Total);
+        var byNumber = WireJson.Read<InvoicesInfo>(_h.Raw(RpcOperations.ListInvoices, new ListQuery { Search = "000002" }, token).Body);
+        Assert.Equal("2026-000002", Assert.Single(byNumber.Invoices).Number);
+        var past = WireJson.Read<InvoicesInfo>(_h.Raw(RpcOperations.ListInvoices, new ListQuery { Offset = 50 }, token).Body);
+        Assert.Empty(past.Invoices);
+        Assert.Equal(6, past.Total);
+    }
+
+    [Fact]
+    public void One_invoice_comes_back_with_its_lines_and_the_customer_balance_is_readable()
+    {
+        var token = Owner();
+        var item = Run(token, "SaveCatalogItem", new SaveCatalogItemPayload { Label = "Lait", Sku = "L1", PriceMinor = 1_000, TaxRateScaled = 1900, StockTracked = false, Active = true });
+        var karim = Run(token, "CreateCustomer", new CreateCustomerPayload { Name = "Karim" });
+        var id = Sell(token, karim, item, 2_000, 1_000, 500);
+
+        var detail = WireJson.Read<InvoiceDetail>(_h.Raw(RpcOperations.GetInvoice, new GetInvoiceQuery { Id = id }, token).Body);
+        Assert.Equal("2026-000001", detail.Invoice.Number);
+        Assert.Equal("Epicerie Test", detail.SellerName);
+        var line = Assert.Single(detail.Lines);
+        Assert.Equal("Lait", line.Label);
+        Assert.Equal(2_000, line.QuantityScaled);
+        Assert.Equal(2_000, detail.Invoice.TotalMinor);
+        Assert.Equal(detail.Invoice.TotalMinor, detail.SubtotalMinor + detail.TaxMinor);
+
+        Assert.Equal(1_500, WireJson.Read<CustomerBalanceInfo>(_h.Raw(RpcOperations.GetCustomerBalance, new GetCustomerBalanceQuery { Id = karim }, token).Body).BalanceMinor);
+        Assert.Equal(RpcErrors.NotFound, _h.Raw(RpcOperations.GetInvoice, new GetInvoiceQuery { Id = Guid.NewGuid().ToString() }, token).ErrorCode);
+        Assert.Equal(RpcErrors.BadRequest, _h.Raw(RpcOperations.GetInvoice, new GetInvoiceQuery { Id = "x" }, token).ErrorCode);
+        Assert.Equal(RpcErrors.BadRequest, _h.Raw(RpcOperations.GetCustomerBalance, null, token).ErrorCode);
+    }
+
+    [Fact]
+    public void The_drawer_session_shows_as_closed_then_open_with_the_cash_received()
+    {
+        var token = Owner();
+        Assert.False(WireJson.Read<CashSessionInfo>(_h.Raw(RpcOperations.GetCashSession, null, token).Body).IsOpen);
+
+        Run(token, "OpenCashSession", new OpenCashSessionPayload { FloatMinor = 5_000 });
+        var item = Run(token, "SaveCatalogItem", new SaveCatalogItemPayload { Label = "Lait", PriceMinor = 1_000, TaxRateScaled = 0, StockTracked = false, Active = true });
+        Sell(token, null, item, 1_000, 1_000, 1_000, "Cash");
+
+        var session = WireJson.Read<CashSessionInfo>(_h.Raw(RpcOperations.GetCashSession, null, token).Body);
+        Assert.True(session.IsOpen);
+        Assert.Equal(5_000, session.OpeningFloatMinor);
+        Assert.Equal(1_000, session.CashReceivedMinor);
+    }
+
+    [Fact]
+    public void Every_invoice_read_needs_a_session_and_a_bad_query_is_refused()
+    {
+        foreach (var operation in new[] { RpcOperations.ListInvoices, RpcOperations.GetInvoice, RpcOperations.GetCashSession, RpcOperations.GetCustomerBalance })
+        {
+            Assert.Equal(RpcErrors.SessionInvalid, _h.Raw(operation, null, null).ErrorCode);
+        }
+
+        var token = Owner();
+        Assert.Equal(RpcErrors.BadRequest, _h.Raw(RpcOperations.ListInvoices, new ListQuery { Offset = -1 }, token).ErrorCode);
+        Assert.Equal(RpcErrors.BadRequest, _h.Raw(RpcOperations.ListInvoices, new ListQuery { Search = new string('x', 101) }, token).ErrorCode);
+        Assert.True(_h.Raw(RpcOperations.ListInvoices, new ListQuery { Search = "'; DROP TABLE document; --" }, token).Ok);
+    }
+
+    [Fact]
+    public void A_cashier_can_sell_and_read_invoices_but_not_open_the_drawer()
+    {
+        var owner = Owner();
+        _h.Service.AddUser("amine", Facturation.Core.Role.Cashier, "4829");
+        var cashier = _h.SignInToken("amine", "4829");
+        var item = Run(owner, "SaveCatalogItem", new SaveCatalogItemPayload { Label = "Lait", PriceMinor = 1_000, TaxRateScaled = 0, StockTracked = false, Active = true });
+
+        Sell(cashier, null, item, 1_000, 1_000, 1_000);
+
+        Assert.Equal(1, WireJson.Read<InvoicesInfo>(_h.Raw(RpcOperations.ListInvoices, null, cashier).Body).Total);
+        var open = _h.Raw(RpcOperations.Command, Body("OpenCashSession", new OpenCashSessionPayload { FloatMinor = 0 }), cashier);
+        Assert.False(open.Ok);
+        Assert.Equal(RpcErrors.PermissionDenied, open.ErrorCode);
+    }
+
+    [Fact]
+    public void A_page_of_200_invoices_is_far_below_the_message_limit()
+    {
+        var token = Owner();
+        var item = Run(token, "SaveCatalogItem", new SaveCatalogItemPayload { Label = "Lait", PriceMinor = 1_000, TaxRateScaled = 0, StockTracked = false, Active = true });
+        var karim = Run(token, "CreateCustomer", new CreateCustomerPayload { Name = new string('K', 100) });
+        for (var i = 0; i < 200; i++)
+        {
+            Sell(token, karim, item, 1_000, 1_000, 1_000);
+        }
+
+        var response = _h.Raw(RpcOperations.ListInvoices, new ListQuery { Limit = 200 }, token);
+        Assert.Equal(200, WireJson.Read<InvoicesInfo>(response.Body).Invoices.Count);
+        Assert.True(response.Body.Length < 200_000, "page size was " + response.Body.Length);
+    }
+}

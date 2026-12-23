@@ -9,6 +9,9 @@ public static class RpcErrors
     /// <summary>The screen is too old (or too new) for this service. Show the update message.</summary>
     public const string ClientIncompatible = "client_incompatible";
 
+    /// <summary>The thing asked for does not exist (an unknown invoice identifier).</summary>
+    public const string NotFound = "not_found";
+
     /// <summary>The message could not be understood.</summary>
     public const string BadRequest = "bad_request";
 

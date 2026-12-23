@@ -51,7 +51,7 @@ public class CatalogStockDatabaseTests
         Add(product);
 
         using var unit = new UnitOfWork(_h.Database, forReadingOnly: true);
-        foreach (var found in new[] { _catalog.FindById(unit, product.Id), _catalog.FindBySku(unit, "lait-1"), _catalog.FindByBarcode(unit, "6130000000011") })
+        foreach (var found in new[] { _catalog.FindById(unit, product.Id), _catalog.FindBySku(unit, _h.ShopId, "lait-1"), _catalog.FindByBarcode(unit, _h.ShopId, "6130000000011") })
         {
             Assert.Equal(product.Id, found.Id);
             Assert.Equal("Lait 1L", found.Label);
@@ -61,7 +61,7 @@ public class CatalogStockDatabaseTests
             Assert.True(found.Active);
         }
 
-        Assert.Null(_catalog.FindBySku(unit, "other"));
+        Assert.Null(_catalog.FindBySku(unit, _h.ShopId, "other"));
         Assert.Null(_catalog.FindById(unit, Guid.NewGuid()));
     }
 
@@ -199,7 +199,7 @@ public class CatalogStockDatabaseTests
         Move(milk.Id, StockMovementKind.Adjustment, -2_500, "casse");
 
         using var unit = new UnitOfWork(_h.Database, forReadingOnly: true);
-        var list = _catalog.ListWithStock(unit);
+        var list = _catalog.Page(unit, "", 0, 100, out _);
 
         Assert.Equal(new[] { "Lait", "Livraison" }, list.Select(p => p.Label).ToArray());
         Assert.Equal(7_500, list[0].OnHandScaled);
@@ -215,5 +215,102 @@ public class CatalogStockDatabaseTests
         Assert.Equal(1, _h.Count("shop"));
         Assert.Equal(1, _h.Count("app_user"));
         Assert.True(_h.Database.SchemaVersion() >= 4);
+    }
+
+    [Fact]
+    public void Page_returns_the_matching_rows_in_name_order_with_the_total_ignoring_case_and_accents()
+    {
+        foreach (var label in new[] { "Épicerie fine", "Café noir", "Cafetière", "Thé vert", "Sucre" })
+        {
+            Add(NewProduct(label, sku: "S-" + label, barcode: "BC-" + label));
+        }
+
+        using var unit = new UnitOfWork(_h.Database, forReadingOnly: true);
+        var all = _catalog.Page(unit, null, 0, 100, out var allTotal);
+        Assert.Equal(5, allTotal);
+        Assert.Equal(5, all.Count);
+
+        var cafe = _catalog.Page(unit, "CAFE", 0, 100, out var cafeTotal);
+        Assert.Equal(2, cafeTotal);
+        Assert.Equal(new[] { "Cafetière", "Café noir" }, cafe.Select(p => p.Label).OrderBy(x => x, StringComparer.Ordinal).ToArray());
+        Assert.Single(_catalog.Page(unit, "epicerie", 0, 100, out _));
+        Assert.Empty(_catalog.Page(unit, "zzz", 0, 100, out var none));
+        Assert.Equal(0, none);
+    }
+
+    [Fact]
+    public void Page_cuts_the_list_with_limit_and_offset_and_still_reports_the_full_total()
+    {
+        for (var i = 0; i < 25; i++)
+        {
+            Add(NewProduct("Produit " + i.ToString("D2")));
+        }
+
+        using var unit = new UnitOfWork(_h.Database, forReadingOnly: true);
+        var first = _catalog.Page(unit, "", 0, 10, out var total);
+        var third = _catalog.Page(unit, "", 20, 10, out var totalThird);
+
+        Assert.Equal(25, total);
+        Assert.Equal(25, totalThird);
+        Assert.Equal(10, first.Count);
+        Assert.Equal("Produit 00", first[0].Label);
+        Assert.Equal(5, third.Count);
+        Assert.Equal("Produit 24", third[4].Label);
+        Assert.Empty(_catalog.Page(unit, "", 100, 10, out _));
+    }
+
+    [Fact]
+    public void Page_matches_the_sku_and_barcode_and_FindWithStock_returns_one_row_with_its_stock()
+    {
+        var milk = NewProduct("Lait", "LAIT-1", "6130000000011");
+        Add(milk);
+        Add(NewProduct("Pain", "PAIN", null));
+        Move(milk.Id, StockMovementKind.Receipt, 4_000);
+
+        using var unit = new UnitOfWork(_h.Database, forReadingOnly: true);
+        Assert.Equal("Lait", Assert.Single(_catalog.Page(unit, "6130", 0, 100, out _)).Label);
+        Assert.Equal("Pain", Assert.Single(_catalog.Page(unit, "pain", 0, 100, out _)).Label);
+        Assert.Equal(4_000, _catalog.FindWithStock(unit, milk.Id).OnHandScaled);
+        Assert.Null(_catalog.FindWithStock(unit, Guid.NewGuid()));
+    }
+
+    [Fact]
+    public void The_lookups_are_scoped_to_the_shop_and_ignore_products_without_a_code()
+    {
+        Add(NewProduct("Sans code"));
+        Add(NewProduct("Avec", "ABC", "123"));
+
+        using var unit = new UnitOfWork(_h.Database, forReadingOnly: true);
+        Assert.NotNull(_catalog.FindBySku(unit, _h.ShopId, "abc"));
+        Assert.Null(_catalog.FindBySku(unit, Guid.NewGuid(), "abc"));
+        Assert.Null(_catalog.FindByBarcode(unit, Guid.NewGuid(), "123"));
+    }
+
+    [Fact]
+    public void E_perf_the_lookups_use_an_index_instead_of_reading_the_whole_table()
+    {
+        using var connection = _h.Database.Open();
+        foreach (var sql in new[]
+        {
+            "SELECT * FROM catalog_item WHERE shop_id=@s AND sku IS NOT NULL AND lower(sku)=lower(@c)",
+            "SELECT * FROM catalog_item WHERE shop_id=@s AND barcode IS NOT NULL AND lower(barcode)=lower(@c)",
+            "SELECT * FROM customer WHERE shop_id=@s AND lower(customer_code)=lower(@c)",
+        })
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = "EXPLAIN QUERY PLAN " + sql;
+            command.Parameters.AddWithValue("@s", "x");
+            command.Parameters.AddWithValue("@c", "y");
+            using var reader = command.ExecuteReader();
+            var plan = string.Empty;
+            while (reader.Read())
+            {
+                plan += reader.GetString(3) + "; ";
+            }
+
+            Assert.Contains("USING INDEX", plan.ToUpperInvariant());
+            Assert.DoesNotContain("SCAN catalog_item", plan);
+            Assert.DoesNotContain("SCAN customer", plan);
+        }
     }
 }

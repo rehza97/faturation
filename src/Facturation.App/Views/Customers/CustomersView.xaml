@@ -15,6 +15,7 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <TextBlock Grid.Row="0" Style="{StaticResource Title}" Text="{res:Text Customers.Title}" />
             <StackPanel Grid.Row="1" Margin="0,4,0,8">
@@ -32,6 +33,14 @@
                     </GridView>
                 </ListView.View>
             </ListView>
+            <DockPanel Grid.Row="3" Margin="0,8,0,0" LastChildFill="False">
+                <Button DockPanel.Dock="Right" Width="110" Margin="8,0,0,0" auto:AutomationProperties.AutomationId="Customers.Next"
+                        Content="{res:Text Paging.Next}" Command="{Binding NextPageCommand}" />
+                <Button DockPanel.Dock="Right" Width="110" auto:AutomationProperties.AutomationId="Customers.Previous"
+                        Content="{res:Text Paging.Previous}" Command="{Binding PreviousPageCommand}" />
+                <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Foreground="{StaticResource TextMuted}"
+                           auto:AutomationProperties.AutomationId="Customers.PageText" Text="{Binding PageText}" />
+            </DockPanel>
         </Grid>
 
         <!-- Right: one form. A cashier can fill it for a NEW customer; for an existing one it is read-only. -->
@@ -42,6 +51,7 @@
                 <Border Style="{StaticResource FormCard}" Width="Auto" Padding="20">
                     <StackPanel>
                         <TextBlock FontSize="20" FontWeight="SemiBold" auto:AutomationProperties.AutomationId="Customers.FormTitle" Text="{Binding FormTitle}" />
+                        <TextBlock FontSize="15" Foreground="{StaticResource TextMuted}" auto:AutomationProperties.AutomationId="Customers.Balance" Text="{Binding BalanceText}" />
                         <TextBlock Style="{StaticResource Label}" Margin="0,8,0,2" TextWrapping="Wrap" Text="{res:Text Customers.Code}" />
                         <TextBox auto:AutomationProperties.AutomationId="Customers.Code" IsEnabled="{Binding IsCodeEditable}" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" />
                         <TextBlock Style="{StaticResource Label}" Margin="0,8,0,2" Text="{res:Text Customers.Name}" />

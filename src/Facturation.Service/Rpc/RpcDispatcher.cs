@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using Facturation.Contracts.Rpc;
 using Facturation.Core;
 using Facturation.Core.Commands;
+using Facturation.Core.Domain.Billing;
 using Facturation.Data;
 using Facturation.Data.Keys;
 using Facturation.Data.Repositories;
@@ -40,6 +42,9 @@ public sealed class RpcDispatcher
     private readonly AuditRepository _audit = new();
     private readonly CatalogRepository _catalog = new();
     private readonly CustomerRepository _customerRecords = new();
+    private readonly DocumentRepository _documents = new();
+    private readonly CashSessionRepository _cashSessions = new();
+    private readonly CustomerAccountRepository _accounts = new();
 
     /// <summary>Creates the dispatcher from the service's parts.</summary>
     public RpcDispatcher(CommandPipeline pipeline, SignInService signIn, SessionStore sessions, FirstRunSetup firstRun, DatabaseKeyStore keys,
@@ -93,8 +98,13 @@ public sealed class RpcDispatcher
                 _sessions.SignOut(request.SessionToken);
                 return Succeeded(null);
             case RpcOperations.Command: return Command(request);
-            case RpcOperations.ListProducts: return SignedIn(request, _ => ListProducts());
-            case RpcOperations.ListCustomers: return SignedIn(request, ListCustomers);
+            case RpcOperations.ListProducts: return SignedIn(request, _ => ListProducts(request));
+            case RpcOperations.ListCustomers: return SignedIn(request, role => ListCustomers(request, role));
+            case RpcOperations.ListInvoices: return SignedInShop(request, shop => ListInvoices(request, shop));
+            case RpcOperations.PreviewInvoice: return SignedIn(request, _ => PreviewInvoice(request));
+            case RpcOperations.GetInvoice: return SignedIn(request, _ => GetInvoice(request));
+            case RpcOperations.GetCashSession: return SignedInShop(request, shop => GetCashSession(shop));
+            case RpcOperations.GetCustomerBalance: return SignedIn(request, _ => GetCustomerBalance(request));
             case RpcOperations.ListUsers: return OwnerOnly(request, RpcOperations.ListUsers, _ => ListUsers());
             case RpcOperations.GetRecoveryCode: return OwnerOnly(request, RpcOperations.GetRecoveryCode, _ => GetRecoveryCode());
             case RpcOperations.ConfirmRecoverySaved: return OwnerOnly(request, RpcOperations.ConfirmRecoverySaved, _ => ConfirmRecoverySaved());
@@ -174,12 +184,171 @@ public sealed class RpcDispatcher
         return session.Ok ? action(session.Actor.Role) : Refused(session.ErrorCode);
     }
 
-    /// <summary>Lists customers. The private notes are filled only for a manager or the owner: a cashier's answer never contains them.</summary>
-    private RpcResponse ListCustomers(Role role)
+    /// <summary>Like <see cref="SignedIn"/> for reads that need to know which shop the signed-in person belongs to.</summary>
+    private RpcResponse SignedInShop(RpcRequest request, Func<Guid, RpcResponse> action)
     {
+        var session = _sessions.ActorFor(request.SessionToken);
+        return session.Ok ? action(session.ShopId) : Refused(session.ErrorCode);
+    }
+
+    /// <summary>Reads the page request. No body means the first page of everything; a body that is not valid, too long or negative is a bad request (null).</summary>
+    private static ListQuery ReadQuery(RpcRequest request)
+    {
+        var query = string.IsNullOrEmpty(request.Body) ? new ListQuery() : ParseBody<ListQuery>(request.Body);
+        if (query == null || query.Offset < 0 || query.Limit < 0 || (query.Search != null && query.Search.Length > ListQuery.MaxSearchLength))
+        {
+            return null;
+        }
+
+        query.Search = query.Search?.Trim() ?? string.Empty;
+        query.Limit = query.Limit == 0 ? ListQuery.DefaultLimit : Math.Min(query.Limit, ListQuery.MaxLimit);
+        return query;
+    }
+
+    /// <summary>Lists invoices one page at a time, newest first. Any signed-in person may read them (a cashier reprints a receipt for a customer).</summary>
+    private RpcResponse ListInvoices(RpcRequest request, Guid shopId)
+    {
+        var query = ReadQuery(request);
+        if (query == null)
+        {
+            return Refused(RpcErrors.BadRequest);
+        }
+
+        using var unit = new UnitOfWork(_database, forReadingOnly: true);
+        var rows = _documents.Page(unit, shopId, query.Search, query.Offset, query.Limit, out var total);
+        return Succeeded(new InvoicesInfo { Invoices = rows.Select(Summary).ToList(), Total = total, Offset = query.Offset });
+    }
+
+    /// <summary>Works out what a basket comes to with the same arithmetic the sale will use, and writes nothing.</summary>
+    private RpcResponse PreviewInvoice(RpcRequest request)
+    {
+        var body = ParseBody<IssueInvoicePayload>(request.Body);
+        if (body == null || body.Lines == null)
+        {
+            return Refused(RpcErrors.BadRequest);
+        }
+
+        var lines = new List<InvoiceLineInput>();
+        using (var unit = new UnitOfWork(_database, forReadingOnly: true))
+        {
+            foreach (var line in body.Lines)
+            {
+                var product = Guid.TryParse(line?.ItemId, out var id) ? _catalog.FindById(unit, id) : null;
+                if (product == null)
+                {
+                    return Refused("product_not_found");
+                }
+
+                lines.Add(new InvoiceLineInput { ItemId = product.Id, QuantityScaled = line.QuantityScaled, UnitPriceMinor = line.UnitPriceMinor, TaxRateScaled = product.TaxRateScaled });
+            }
+        }
+
+        var totals = InvoiceCalculator.Calculate(lines, out var problem);
+        return problem != null
+            ? Refused(problem)
+            : Succeeded(new InvoicePreview { TotalMinor = totals.TotalMinor, TaxMinor = totals.TaxMinor, LineTotalsMinor = totals.Lines.Select(l => l.TotalMinor).ToList() });
+    }
+
+    /// <summary>One invoice with its lines.</summary>
+    private RpcResponse GetInvoice(RpcRequest request)
+    {
+        var body = ParseBody<GetInvoiceQuery>(request.Body);
+        if (body == null || !Guid.TryParse(body.Id, out var id))
+        {
+            return Refused(RpcErrors.BadRequest);
+        }
+
+        using var unit = new UnitOfWork(_database, forReadingOnly: true);
+        var document = _documents.FindWithLines(unit, id);
+        if (document == null)
+        {
+            return Refused(RpcErrors.NotFound);
+        }
+
+        return Succeeded(new InvoiceDetail
+        {
+            Invoice = Summary(document),
+            SellerName = document.SellerName,
+            SubtotalMinor = document.SubtotalMinor,
+            TaxMinor = document.TaxMinor,
+            Lines = document.Lines.Select(l => new InvoiceLineInfo
+            {
+                Label = l.Label,
+                Sku = l.Sku,
+                QuantityScaled = l.QuantityScaled,
+                UnitPriceMinor = l.UnitPriceMinor,
+                TaxRateScaled = l.TaxRateScaled,
+                TotalMinor = l.TotalMinor,
+            }).ToList(),
+        });
+    }
+
+    /// <summary>The open cash drawer session, if any.</summary>
+    private RpcResponse GetCashSession(Guid shopId)
+    {
+        using var unit = new UnitOfWork(_database, forReadingOnly: true);
+        var session = _cashSessions.FindOpen(unit, shopId);
+        return Succeeded(session == null
+            ? new CashSessionInfo()
+            : new CashSessionInfo
+            {
+                IsOpen = true,
+                Id = session.Id.ToString(),
+                OpenedAt = session.OpenedAt.ToString("o"),
+                OpeningFloatMinor = session.OpeningFloatMinor,
+                CashReceivedMinor = session.CashReceivedMinor,
+            });
+    }
+
+    /// <summary>What one customer owes the shop.</summary>
+    private RpcResponse GetCustomerBalance(RpcRequest request)
+    {
+        var body = ParseBody<GetCustomerBalanceQuery>(request.Body);
+        if (body == null || !Guid.TryParse(body.Id, out var id))
+        {
+            return Refused(RpcErrors.BadRequest);
+        }
+
+        using var unit = new UnitOfWork(_database, forReadingOnly: true);
+        return Succeeded(new CustomerBalanceInfo { BalanceMinor = _accounts.Balance(unit, id) });
+    }
+
+    private static InvoiceSummary Summary(DocumentRecord d) => new()
+    {
+        Id = d.Id.ToString(),
+        Number = d.NumberText,
+        Date = d.BusinessDate,
+        BuyerName = d.BuyerName,
+        BuyerCode = d.BuyerCode,
+        TotalMinor = d.TotalMinor,
+        PaidMinor = d.PaidMinor,
+    };
+
+    /// <summary>Lists customers one page at a time. The private notes are filled only for a manager or the owner: a cashier's answer never contains them.</summary>
+    private RpcResponse ListCustomers(RpcRequest request, Role role)
+    {
+        var query = ReadQuery(request);
+        if (query == null)
+        {
+            return Refused(RpcErrors.BadRequest);
+        }
+
         var mayReadNotes = role == Role.Manager || role == Role.Owner;
         using var unit = new UnitOfWork(_database, forReadingOnly: true);
-        var customers = _customerRecords.List(unit).Select(c => new CustomerSummary
+        int total;
+        List<CustomerRecord> rows;
+        if (query.Id != null)
+        {
+            var one = Guid.TryParse(query.Id, out var id) ? _customerRecords.FindById(unit, id) : null;
+            rows = one == null ? new List<CustomerRecord>() : new List<CustomerRecord> { one };
+            total = rows.Count;
+        }
+        else
+        {
+            rows = _customerRecords.Page(unit, query.Search, query.Offset, query.Limit, out total);
+        }
+
+        var customers = rows.Select(c => new CustomerSummary
         {
             Id = c.Id.ToString(),
             Code = c.Code,
@@ -189,13 +358,33 @@ public sealed class RpcDispatcher
             Notes = mayReadNotes ? c.Notes : null,
             Active = c.Active,
         }).ToList();
-        return Succeeded(new CustomersInfo { Customers = customers });
+        return Succeeded(new CustomersInfo { Customers = customers, Total = total, Offset = query.Id != null ? 0 : query.Offset });
     }
 
-    private RpcResponse ListProducts()
+    /// <summary>Lists products one page at a time, with stock on hand.</summary>
+    private RpcResponse ListProducts(RpcRequest request)
     {
+        var query = ReadQuery(request);
+        if (query == null)
+        {
+            return Refused(RpcErrors.BadRequest);
+        }
+
         using var unit = new UnitOfWork(_database, forReadingOnly: true);
-        var products = _catalog.ListWithStock(unit).Select(p => new ProductSummary
+        int total;
+        List<ProductRecord> rows;
+        if (query.Id != null)
+        {
+            var one = Guid.TryParse(query.Id, out var id) ? _catalog.FindWithStock(unit, id) : null;
+            rows = one == null ? new List<ProductRecord>() : new List<ProductRecord> { one };
+            total = rows.Count;
+        }
+        else
+        {
+            rows = _catalog.Page(unit, query.Search, query.Offset, query.Limit, out total);
+        }
+
+        var products = rows.Select(p => new ProductSummary
         {
             Id = p.Id.ToString(),
             Label = p.Label,
@@ -207,7 +396,7 @@ public sealed class RpcDispatcher
             Active = p.Active,
             OnHandScaled = p.OnHandScaled,
         }).ToList();
-        return Succeeded(new ProductsInfo { Products = products });
+        return Succeeded(new ProductsInfo { Products = products, Total = total, Offset = query.Id != null ? 0 : query.Offset });
     }
 
     /// <summary>Runs an owner-only read or action. A refused attempt is written to the audit trail (test E03).</summary>

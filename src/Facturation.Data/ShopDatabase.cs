@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using Facturation.Core.Text;
 using Microsoft.Data.Sqlite;
 
 namespace Facturation.Data;
@@ -44,6 +45,8 @@ public sealed class ShopDatabase
         {
             connection.Open();
             Execute(connection, "PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;");
+            // fold(text): lower case without accents, used by searches (see TextFolding).
+            connection.CreateFunction("fold", (string text) => TextFolding.Fold(text), isDeterministic: true);
             return connection;
         }
         catch

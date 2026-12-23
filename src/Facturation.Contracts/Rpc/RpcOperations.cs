@@ -32,4 +32,19 @@ public static class RpcOperations
 
     /// <summary>Lists the customers. Any signed-in role; the private notes are filled only for a manager or the owner.</summary>
     public const string ListCustomers = "ListCustomers";
+
+    /// <summary>One page of invoices, newest first. Body: <see cref="ListQuery"/>. Answer: <see cref="InvoicesInfo"/>.</summary>
+    public const string ListInvoices = "ListInvoices";
+
+    /// <summary>What a basket would come to, without saving anything. Body: <see cref="IssueInvoicePayload"/> (lines only). Answer: <see cref="InvoicePreview"/>.</summary>
+    public const string PreviewInvoice = "PreviewInvoice";
+
+    /// <summary>One invoice with its lines. Body: <see cref="GetInvoiceQuery"/>. Answer: <see cref="InvoiceDetail"/>.</summary>
+    public const string GetInvoice = "GetInvoice";
+
+    /// <summary>The open cash drawer session, if any. No body. Answer: <see cref="CashSessionInfo"/>.</summary>
+    public const string GetCashSession = "GetCashSession";
+
+    /// <summary>What a customer owes. Body: <see cref="GetCustomerBalanceQuery"/>. Answer: <see cref="CustomerBalanceInfo"/>.</summary>
+    public const string GetCustomerBalance = "GetCustomerBalance";
 }

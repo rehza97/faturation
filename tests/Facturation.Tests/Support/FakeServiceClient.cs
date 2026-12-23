@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Facturation.App.Services.Client;
 using Facturation.Contracts.Rpc;
@@ -100,11 +101,72 @@ public sealed class FakeServiceClient : IServiceClient
 
     public ClientResult<ProductsInfo> ProductsResult { get; set; } = ClientResult<ProductsInfo>.Success(new ProductsInfo());
 
-    public Task<ClientResult<ProductsInfo>> ListProductsAsync() => Task.FromResult(ProductsResult);
+    public List<ListQuery> ProductQueries { get; } = new();
+
+    /// <summary>When set, answers each product query itself (to imitate the service's paging and search); otherwise <see cref="ProductsResult"/> is returned.</summary>
+    public Func<ListQuery, ClientResult<ProductsInfo>> ProductsHandler { get; set; }
+
+    public Task<ClientResult<ProductsInfo>> ListProductsAsync(ListQuery query)
+    {
+        ProductQueries.Add(query);
+        return Task.FromResult(ProductsHandler != null ? ProductsHandler(query) : ProductsResult);
+    }
 
     public ClientResult<CustomersInfo> CustomersResult { get; set; } = ClientResult<CustomersInfo>.Success(new CustomersInfo());
 
-    public Task<ClientResult<CustomersInfo>> ListCustomersAsync() => Task.FromResult(CustomersResult);
+    public List<ListQuery> CustomerQueries { get; } = new();
+
+    /// <summary>When set, answers each customer query itself; otherwise <see cref="CustomersResult"/> is returned.</summary>
+    public Func<ListQuery, ClientResult<CustomersInfo>> CustomersHandler { get; set; }
+
+    public Task<ClientResult<CustomersInfo>> ListCustomersAsync(ListQuery query)
+    {
+        CustomerQueries.Add(query);
+        return Task.FromResult(CustomersHandler != null ? CustomersHandler(query) : CustomersResult);
+    }
+
+    public ClientResult<InvoicesInfo> InvoicesResult { get; set; } = ClientResult<InvoicesInfo>.Success(new InvoicesInfo());
+
+    public List<ListQuery> InvoiceQueries { get; } = new();
+
+    public Task<ClientResult<InvoicesInfo>> ListInvoicesAsync(ListQuery query)
+    {
+        InvoiceQueries.Add(query);
+        return Task.FromResult(InvoicesResult);
+    }
+
+    public Func<string, ClientResult<InvoiceDetail>> InvoiceHandler { get; set; } = id => ClientResult<InvoiceDetail>.Failure("not_found");
+
+    public List<string> InvoiceReads { get; } = new();
+
+    public Task<ClientResult<InvoiceDetail>> GetInvoiceAsync(string id)
+    {
+        InvoiceReads.Add(id);
+        return Task.FromResult(InvoiceHandler(id));
+    }
+
+    /// <summary>Answers each preview. By default adds up price x quantity / 1000 with no tax, which is enough for screen tests.</summary>
+    public Func<IssueInvoicePayload, ClientResult<InvoicePreview>> PreviewHandler { get; set; } = basket =>
+    {
+        var lines = basket.Lines.ConvertAll(l => l.UnitPriceMinor * l.QuantityScaled / 1000);
+        return ClientResult<InvoicePreview>.Success(new InvoicePreview { LineTotalsMinor = lines, TotalMinor = lines.Sum() });
+    };
+
+    public List<IssueInvoicePayload> Previews { get; } = new();
+
+    public Task<ClientResult<InvoicePreview>> PreviewInvoiceAsync(IssueInvoicePayload basket)
+    {
+        Previews.Add(basket);
+        return Task.FromResult(PreviewHandler(basket));
+    }
+
+    public ClientResult<CashSessionInfo> CashSessionResult { get; set; } = ClientResult<CashSessionInfo>.Success(new CashSessionInfo());
+
+    public Task<ClientResult<CashSessionInfo>> GetCashSessionAsync() => Task.FromResult(CashSessionResult);
+
+    public ClientResult<CustomerBalanceInfo> BalanceResult { get; set; } = ClientResult<CustomerBalanceInfo>.Success(new CustomerBalanceInfo());
+
+    public Task<ClientResult<CustomerBalanceInfo>> GetCustomerBalanceAsync(string customerId) => Task.FromResult(BalanceResult);
 
     public Task<ClientResult<UsersInfo>> ListUsersAsync() => Task.FromResult(UsersResult);
 

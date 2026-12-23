@@ -39,16 +39,26 @@ Left over from users and sign-in (ADR 0012). Nothing here is broken today; each 
 - [ ] **IMPORTANT** The "update needed" screen only tells the person to update; there is no updater yet.
 
 **Left over from products and stock (ADR 0014), marked by the owner on 2026-12-23**
-- [ ] **IMPORTANT** Real catalogue size not tried: the screen was seen with 2 products and the tests with 150 random movements; the list loads everything at once.
+- [ ] **IMPORTANT** Product list speed was measured with up to 500 000 products on the development PC (ADR 0016: first page 0.8 s, text search 4.8 s at 500 000, till scan 0.13 ms); not measured on a cheap shop PC or a slow disk, and the screen was only seen with a few products. Text search follow-ups are scheduled in the invoicing step.
 - [ ] **IMPORTANT** No touch or small screen, no real barcode scanner, no label printing, and no person has used the products screen.
 - [ ] **IMPORTANT** The 19 % default tax and the rounding rule (6a, 6b) are only proposals until the accountant confirms them.
 - [ ] **IMPORTANT** The negative-stock policy can only be changed in code (`StockSettings`); no screen for it yet.
 
 **Left over from customers (ADR 0015), marked by the owner on 2026-12-23**
-- [ ] **IMPORTANT** Real customer list size not tried (4 customers seen on screen); the list loads everything at once.
+- [ ] **IMPORTANT** Customer list speed was measured with up to 500 000 customers on the development PC (ADR 0016); the screen was only seen with 4. Creating a customer reads every code (553 ms at 500 000): moves to a counter in the invoicing step.
 - [ ] **IMPORTANT** Accented and Arabic names were not typed on a real keyboard; no touch or small screen; no person has used the customers screen.
-- [ ] **IMPORTANT** Customer balance, statement and purchase history do not exist yet (they need invoices and payments).
-- [ ] **IMPORTANT** Buyer fields for formal invoices (national ID, tax number) must be confirmed with the accountant before invoices are issued (blueprint 7B).
+- [ ] **IMPORTANT** Customer statement and purchase history do not exist yet. The balance now exists (ADR 0017) and shows on the customers screen, but a customer cannot pay a debt later yet ("collect a payment" is the first thing after the cash drawer).
+- [ ] **IMPORTANT** Buyer fields for formal invoices (national ID, tax number) must be confirmed with the accountant before invoices are issued (blueprint 7B). Invoices ARE issued now (ADR 0017) with the customer's name and code only.
+
+**Left over from invoicing and payment (ADR 0017), 2026-12-23**
+- [ ] **IMPORTANT** Stamp duty (droit de timbre) is NOT charged. The owner chose to leave it out of Beta 0.1. The rule and the rate must be confirmed with the accountant; it must be added before the first real cash invoice in a shop where the law requires it.
+- [ ] **IMPORTANT** Tax: prices are tax-inclusive (TTC) and the tax of each line is cut out of the price and rounded half-up to the centime (the invoice total is the sum of the rounded lines). The 19 % default and this rounding rule (6a, 6b) are NOT confirmed by an accountant.
+- [ ] **IMPORTANT** Nothing prints. No receipt, no A4 invoice, no reprint (E21), no PDF. The history screen shows an invoice but cannot print it. Nothing was tried with a real printer or a real barcode scanner.
+- [ ] **IMPORTANT** No person has used the till. The sale screen is crowded at 1100 x 720 (the right side scrolls) and was never seen on a small or touch screen. It was driven by UI Automation only.
+- [ ] **IMPORTANT** The starting value of the customer-code counter for a database that already had customers is set by SQL in migration 007; only the fallback loop that skips taken codes is tested, not the migration SQL itself.
+- [ ] **IMPORTANT** The business date of an invoice is the Windows local date, with no shop timezone setting; a clock moved back inside the same year is not detected (only a move to an earlier YEAR is refused, E22).
+- [ ] **IMPORTANT** Overpayment is refused and change is only displayed for cash: nothing records change given or a customer credit.
+- [ ] **IMPORTANT** Invoice speed was measured with 100 000 invoices (ADR 0017), not 500 000. Text search over 100 000 rows takes about 0.5 s (the 300 ms goal was missed) and invoice search by number about 1 s: add a fast path for numbers and cheaper folding.
 
 ---
 
@@ -89,7 +99,7 @@ records are **kept forever**; **existing licences keep their sold terms** when a
 - [ ] Run end to end on a clean Windows 10/11 VM (E64 E65 E66 E111 E112)
 - [ ] Silent install, code signing, dedicated service account (today LocalSystem), upgrade test
 ### Business phases (not started)
-- [ ] Tax settings screen, yearly invoice counter inside the issue transaction, stamp-duty rule (ADR 0009) - part of P2/P3
+- [ ] Tax settings screen and stamp-duty rule (ADR 0009). The yearly invoice counter inside the issue transaction is built (ADR 0017).
 - [x] P2 products and stock (ADR 0014) - done 2026-12-23: products and services, receive stock, correct stock with a reason, append-only history, negative stock allowed with a warning, search by name, code or barcode, cashier read-only. Left (all v1 unless noted):
   - [ ] Stocktake (count the shop, review differences, approved adjustment)
   - [ ] Per-product movement history screen (the data is stored; no screen reads it)
@@ -98,7 +108,7 @@ records are **kept forever**; **existing licences keep their sold terms** when a
   - [ ] Barcode scanner input test with a real scanner; label printing
   - [ ] Screen to change the negative-stock policy (`StockSettings` is code-only today)
   - [ ] Real tax rates and the rounding rule (6a, 6b) with the accountant; the 19 % default is only a proposal
-  - [ ] Paging for a very large catalogue (the list loads everything)
+  - [x] Paging and server-side search for products and customers (ADR 0016), found and fixed by the load test on 2026-12-23
   - [ ] Stock deduction by sales, returns, damaged goods, several locations (P3 and later)
 - [x] P2 customers (ADR 0015) - done 2026-12-23: create (cashier too), change and switch off (manager/owner), automatic or typed code, search by name/code/phone, private notes hidden from cashiers. Left (all v1 unless noted):
   - [ ] Customer balance, statement, purchase history and payments tabs (need invoices and payments)
@@ -106,8 +116,21 @@ records are **kept forever**; **existing licences keep their sold terms** when a
   - [ ] Per-customer credit limit
   - [ ] Log who read the private notes
   - [ ] National ID / tax number fields for formal invoices (confirm the buyer fields with the accountant, blueprint 7B)
-  - [ ] Refuse a switched-off customer on a new sale (done in the invoice step)
-- [ ] P3 invoicing - P4 cash drawer and customer credit - P5 reporting - P7 QA and deployment (148 acceptance tests E01-E148)
+  - [x] Refuse a switched-off customer on a new sale (done in the invoice step, ADR 0017)
+- [x] P3 invoice and payment (ADR 0017) - done 2026-12-23: one `IssueInvoice` command (lines, payments and customer in one transaction), continuous number per year, frozen lines, stock taken out, split payments cash/card/bank, credit sale on a named customer's account, minimal drawer session, history screen, balance on the customer screen. Left (all v1 unless noted):
+  - [ ] Collect a later payment on an unpaid invoice (oldest first) and a customer statement - first item after the cash drawer
+  - [ ] Credit notes, returns and cancelling a sale (an issued invoice can never be edited; corrections will be credit notes)
+  - [ ] Discounts (per line and per invoice)
+  - [ ] Overpayment, change given and customer credit
+  - [ ] Parked (saved) baskets; quotes
+  - [ ] Printing: thermal receipt, A4 invoice, PDF, reprint (E21)
+  - [ ] Search invoices by date range; filter paid/unpaid
+  - [ ] Stamp duty; tax settings screen
+  - [ ] Financial-event MAC chain and sync outbox rows for the new money events (table exists since migration 001, nothing writes to it yet)
+  - [ ] Show the invoice number and the user who issued it in the history detail; list the payments of an invoice
+  - [ ] Invoice quick integrity check takes 9.5 s at 500 000 products: run it off-peak, not at start
+  - [ ] Full-text search if text search must stay fast beyond 500 000 rows
+- [ ] P4 cash drawer (closing, counting, expenses, withdrawals, discrepancy; Thursday) and customer credit collection - P5 reporting - P7 QA and deployment (148 acceptance tests E01-E148)
 
 ## C. Deferred to v2 (multi-PC)
 - [ ] TLS LAN server beside the named pipe; authenticated typed RPC
@@ -121,6 +144,7 @@ records are **kept forever**; **existing licences keep their sold terms** when a
 - verify - Admin panel pages (Plans, Customers, Licenses, Devices, Login/2FA, Releases, Errors, Security, Audit) compile but were **never opened in a browser**
 - verify - Installer script compiles; never executed (service registration, ACLs, installation id)
 - verify - The WPF window WAS launched and driven by UI Automation on 2026-12-23 (screenshots read), on the development PC only, against a console Service on a scratch folder; not by a human, not on a touch or small screen. The Service DID run as a real Windows service on 2026-12-23 (register, start, stop, start again, delete; as LocalSystem, DPAPI key created and reused, database opened, clean stop). Not covered by that run: the installer's folder permissions, running under a dedicated service account, and a Windows restart
+- verify - Invoice and payment (2026-12-23): 678 tests pass; the real App was driven by UI Automation against a real console Service (47 checks, 0 failures: scan and Enter, total from the service, cash refused with the drawer closed, open drawer, cash sale with change, credit sale to a named customer, anonymous unpaid blocked, history search and detail, balance 140,00 DA, stock fell to 97, cashier sells but cannot open the drawer, restart keeps invoices and continues at 2026-000004, no secret or customer name in log files). Not proven: a human at a till, printing, a scanner, a small or touch screen, more than 100 000 invoices
 - verify - Pipeline under a real process kill (2026-12-23): 40 hard kills of a saving process + 10 deaths inside a transaction, then integrity check, no partial save, every acknowledged command present, replay after restart. NOT proven: an OS-level power loss or a dying disk (a process kill does not test disk flushing; the setting is synchronous=FULL). The kill harness is a scratch tool, not part of the test suite
 - verify - Sign-in over the real pipe and screen works (2026-12-23). Equal timing for unknown vs known names holds by construction (one hash each), it was not measured. Hash speed measured on the development PC only (100 000 rounds = about 0.27 s); a cheap shop PC may be 2 to 4 times slower
 - verify - Customers (2026-12-23): 31 UI Automation checks on the development PC (add with automatic and typed code, duplicate code, bad phone, edit, switch off, search by phone and code, cashier read-only without notes, cashier adds, restart keeps all). NOT proven: a real customer list size (4 customers seen), accented or Arabic names typed on a real keyboard, a touch or small screen, a human using it

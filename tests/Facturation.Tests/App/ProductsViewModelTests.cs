@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Facturation.App.Services.Client;
@@ -19,7 +20,7 @@ public class ProductsViewModelTests
     private ProductsViewModel New(string role = "Manager", params ProductSummary[] products)
     {
         _client.ProductsResult = ClientResult<ProductsInfo>.Success(new ProductsInfo { Products = products.ToList() });
-        return new ProductsViewModel(_client, role);
+        return new ProductsViewModel(_client, role, TimeSpan.Zero);
     }
 
     private static T Payload<T>(string json) => WireJson.Read<T>(json);
@@ -45,21 +46,113 @@ public class ProductsViewModelTests
     }
 
     [Fact]
-    public async Task Search_matches_name_code_or_barcode_ignoring_case_and_clearing_it_shows_everything()
+    public async Task Typing_in_the_search_box_asks_the_service_for_the_first_page_with_those_words()
     {
-        var vm = New("Manager", P("1", "Lait demi-écrémé", "LAIT-1", "6130000000011"), P("2", "Pain", "PAIN", "222"));
+        var vm = New("Manager", P("1", "Lait"));
+        await vm.LoadAsync();
+        _client.ProductQueries.Clear();
+
+        vm.Search = "6130";
+        await vm.PendingSearch;
+
+        var query = Assert.Single(_client.ProductQueries);
+        Assert.Equal("6130", query.Search);
+        Assert.Equal(0, query.Offset);
+        Assert.Equal(100, query.Limit);
+    }
+
+    [Fact]
+    public async Task Keystrokes_typed_within_the_delay_send_only_the_last_search()
+    {
+        _client.ProductsResult = ClientResult<ProductsInfo>.Success(new ProductsInfo());
+        var vm = new ProductsViewModel(_client, "Manager", TimeSpan.FromMilliseconds(80));
+
+        vm.Search = "l";
+        var first = vm.PendingSearch;
+        vm.Search = "la";
+        vm.Search = "lait";
+        await vm.PendingSearch;
+        await first;
+
+        Assert.Equal(new[] { "lait" }, _client.ProductQueries.Select(q => q.Search).ToArray());
+    }
+
+    [Fact]
+    public async Task The_screen_shows_the_page_range_and_the_buttons_move_by_one_page_and_stop_at_the_ends()
+    {
+        var vm = New("Manager");
+        _client.ProductsHandler = q =>
+        {
+            var rows = Enumerable.Range(q.Offset, Math.Min(q.Limit, 250 - q.Offset)).Select(i => P("id" + i, "Produit " + i)).ToList();
+            return ClientResult<ProductsInfo>.Success(new ProductsInfo { Products = rows, Total = 250, Offset = q.Offset });
+        };
         await vm.LoadAsync();
 
-        vm.Search = "LAIT";
-        Assert.Equal(new[] { "Lait demi-écrémé" }, vm.Products.Select(p => p.Label).ToArray());
-        vm.Search = "222";
-        Assert.Equal(new[] { "Pain" }, vm.Products.Select(p => p.Label).ToArray());
-        vm.Search = "6130";
-        Assert.Single(vm.Products);
-        vm.Search = "zzz";
-        Assert.Empty(vm.Products);
-        vm.Search = "  ";
-        Assert.Equal(2, vm.Products.Count);
+        Assert.Equal("1 à 100 sur 250", vm.PageText);
+        Assert.False(vm.PreviousPageCommand.CanExecute(null));
+        Assert.True(vm.NextPageCommand.CanExecute(null));
+
+        await vm.NextPageCommand.ExecuteAsync();
+        Assert.Equal("101 à 200 sur 250", vm.PageText);
+        Assert.Equal("Produit 100", vm.Products[0].Label);
+        await vm.NextPageCommand.ExecuteAsync();
+        Assert.Equal("201 à 250 sur 250", vm.PageText);
+        Assert.Equal(50, vm.Products.Count);
+        Assert.False(vm.NextPageCommand.CanExecute(null));
+
+        await vm.PreviousPageCommand.ExecuteAsync();
+        Assert.Equal("101 à 200 sur 250", vm.PageText);
+
+        vm.Search = "x";
+        await vm.PendingSearch;
+        Assert.Equal(0, _client.ProductQueries.Last().Offset); // a new search starts on the first page
+    }
+
+    [Fact]
+    public async Task An_empty_result_says_so()
+    {
+        var vm = New("Manager");
+        await vm.LoadAsync();
+        Assert.Equal("Aucun produit pour le moment.", vm.PageText);
+    }
+
+    [Fact]
+    public async Task The_product_being_edited_stays_selected_with_its_typed_text_when_the_search_moves_it_off_the_page()
+    {
+        var vm = New("Manager", P("1", "Lait", price: 12050));
+        await vm.LoadAsync();
+        vm.SelectedProduct = vm.Products[0];
+        vm.Price = "99";
+        _client.ProductsHandler = _ => ClientResult<ProductsInfo>.Success(new ProductsInfo { Products = { P("2", "Pain") }, Total = 1 });
+
+        vm.Search = "pain";
+        await vm.PendingSearch;
+        vm.SelectedProduct = null; // what the list control does when the page changes
+
+        Assert.Equal("1", vm.SelectedProduct.Id);
+        Assert.True(vm.HasSelection);
+        Assert.Equal("Modifier le produit", vm.FormTitle);
+        Assert.Equal("99", vm.Price);
+    }
+
+    [Fact]
+    public async Task After_a_save_the_saved_product_is_fetched_by_its_id_even_when_it_is_not_on_the_page()
+    {
+        var vm = New("Manager");
+        await vm.LoadAsync();
+        vm.Label = "Zèbre";
+        vm.Price = "10";
+        _client.CommandResults.Enqueue(ClientResult<CommandInfo>.Success(new CommandInfo { ResultRef = "z-id" }));
+        _client.ProductsHandler = q => q.Id == "z-id"
+            ? ClientResult<ProductsInfo>.Success(new ProductsInfo { Products = { P("z-id", "Zèbre", price: 1000) }, Total = 1 })
+            : ClientResult<ProductsInfo>.Success(new ProductsInfo { Products = { P("a", "Autre") }, Total = 300 });
+
+        await vm.SaveCommand.ExecuteAsync();
+
+        Assert.Equal("z-id", vm.SelectedProduct.Id);
+        Assert.Equal("Modifier le produit", vm.FormTitle);
+        Assert.Equal("Autre", Assert.Single(vm.Products).Label);
+        Assert.Contains(_client.ProductQueries, q => q.Id == "z-id");
     }
 
     [Fact]

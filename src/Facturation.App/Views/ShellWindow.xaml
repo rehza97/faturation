@@ -8,6 +8,9 @@
         xmlns:settings="clr-namespace:Facturation.App.Views.Settings"
         xmlns:stock="clr-namespace:Facturation.App.Views.Stock"
         xmlns:customers="clr-namespace:Facturation.App.Views.Customers"
+        xmlns:pos="clr-namespace:Facturation.App.Views.Pos"
+        xmlns:invoices="clr-namespace:Facturation.App.Views.Invoices"
+        xmlns:cash="clr-namespace:Facturation.App.Views.Cash"
         xmlns:auto="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
         Title="{res:Text App.Title}" Width="1100" Height="720" MinWidth="900" MinHeight="600"
         WindowStartupLocation="CenterScreen" Background="{StaticResource Surface}">
@@ -23,34 +26,45 @@
         <DataTemplate DataType="{x:Type vm:UsersViewModel}"><settings:UsersView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:ProductsViewModel}"><stock:ProductsView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:CustomersViewModel}"><customers:CustomersView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SaleViewModel}"><pos:SaleView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:InvoicesViewModel}"><invoices:InvoicesView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:CashSessionViewModel}"><cash:CashSessionView /></DataTemplate>
     </Window.Resources>
     <DockPanel>
         <!-- Top bar: who is signed in and the menu. Hidden until someone signs in. -->
         <Border DockPanel.Dock="Top" Background="{StaticResource Brand}" Padding="16,8"
                 Visibility="{Binding IsSignedIn, Converter={StaticResource BoolToVisibility}}">
             <DockPanel LastChildFill="False">
-                <TextBlock DockPanel.Dock="Left" Foreground="White" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"
+                <TextBlock DockPanel.Dock="Left" Foreground="White" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="NoWrap" Margin="0,0,8,0"
                            Text="{res:Text App.Title}" />
                 <Button DockPanel.Dock="Right" Style="{StaticResource MenuButton}" auto:AutomationProperties.AutomationId="Nav.SignOut"
                         Margin="8,0,0,0" Content="{res:Text Nav.SignOut}" Command="{Binding SignOutCommand}" />
                 <Button DockPanel.Dock="Right" Style="{StaticResource MenuButton}" auto:AutomationProperties.AutomationId="Nav.Users"
                         Content="{res:Text Nav.Users}" Command="{Binding ShowUsersCommand}"
                         Visibility="{Binding CanManageUsers, Converter={StaticResource BoolToVisibility}}" />
+                <Button DockPanel.Dock="Right" Style="{StaticResource MenuButton}" auto:AutomationProperties.AutomationId="Nav.Cash"
+                        Content="{res:Text Nav.Cash}" Command="{Binding ShowCashCommand}" />
+                <Button DockPanel.Dock="Right" Style="{StaticResource MenuButton}" auto:AutomationProperties.AutomationId="Nav.Invoices"
+                        Content="{res:Text Nav.Invoices}" Command="{Binding ShowInvoicesCommand}" />
                 <Button DockPanel.Dock="Right" Style="{StaticResource MenuButton}" auto:AutomationProperties.AutomationId="Nav.Customers"
                         Content="{res:Text Nav.Customers}" Command="{Binding ShowCustomersCommand}" />
                 <Button DockPanel.Dock="Right" Style="{StaticResource MenuButton}" auto:AutomationProperties.AutomationId="Nav.Products"
                         Content="{res:Text Nav.Products}" Command="{Binding ShowProductsCommand}" />
+                <Button DockPanel.Dock="Right" Style="{StaticResource MenuButton}" auto:AutomationProperties.AutomationId="Nav.Sale"
+                        Content="{res:Text Nav.Sale}" Command="{Binding ShowSaleCommand}" />
                 <Button DockPanel.Dock="Right" Style="{StaticResource MenuButton}" auto:AutomationProperties.AutomationId="Nav.Home"
                         Content="{res:Text Nav.Home}" Command="{Binding ShowHomeCommand}" />
-                <TextBlock DockPanel.Dock="Right" Foreground="White" VerticalAlignment="Center" Margin="0,0,16,0"
-                           auto:AutomationProperties.AutomationId="Shell.User" Text="{Binding UserText}" />
             </DockPanel>
         </Border>
 
         <!-- Bottom bar: the link to the service, always visible. -->
         <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0" Padding="16,6">
-            <TextBlock FontSize="13" Foreground="{StaticResource TextMuted}" auto:AutomationProperties.AutomationId="Shell.Status"
-                       Text="{Binding StatusText}" />
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" FontSize="13" Foreground="{StaticResource TextDark}" TextWrapping="NoWrap"
+                           auto:AutomationProperties.AutomationId="Shell.User" Text="{Binding UserText}" />
+                <TextBlock FontSize="13" Foreground="{StaticResource TextMuted}" auto:AutomationProperties.AutomationId="Shell.Status"
+                           Text="{Binding StatusText}" />
+            </DockPanel>
         </Border>
 
         <ContentControl auto:AutomationProperties.AutomationId="Shell.Content" Content="{Binding Content}" />

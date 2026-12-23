@@ -155,7 +155,9 @@ internal sealed class ServiceHost : IDisposable
         .Allow(ReceiveStockHandler.CommandName, Role.Manager)
         .Allow(AdjustStockHandler.CommandName, Role.Manager)
         .Allow(CreateCustomerHandler.CommandName, Role.Cashier)
-        .Allow(UpdateCustomerHandler.CommandName, Role.Manager);
+        .Allow(UpdateCustomerHandler.CommandName, Role.Manager)
+        .Allow(IssueInvoiceHandler.CommandName, Role.Cashier)
+        .Allow(OpenCashSessionHandler.CommandName, Role.Manager);
 
     private static ICommandHandler[] Handlers(PasswordHasher hasher, IClock clock, SecuritySettings settings) => new ICommandHandler[]
     {
@@ -167,6 +169,8 @@ internal sealed class ServiceHost : IDisposable
         new AdjustStockHandler(new StockPoster(clock, StockSettings.Default)),
         new CreateCustomerHandler(clock),
         new UpdateCustomerHandler(clock),
+        new IssueInvoiceHandler(clock, StockSettings.Default),
+        new OpenCashSessionHandler(clock),
     };
 
     /// <summary>

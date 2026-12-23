@@ -37,6 +37,9 @@ public sealed class ShellViewModel : ViewModelBase
         ShowUsersCommand = new AsyncRelayCommand(_ => ShowUsersAsync(), _ => CanManageUsers);
         ShowProductsCommand = new AsyncRelayCommand(_ => ShowProductsAsync(), _ => IsSignedIn);
         ShowCustomersCommand = new AsyncRelayCommand(_ => ShowCustomersAsync(), _ => IsSignedIn);
+        ShowSaleCommand = new AsyncRelayCommand(_ => ShowSaleAsync(), _ => IsSignedIn);
+        ShowInvoicesCommand = new AsyncRelayCommand(_ => ShowInvoicesAsync(), _ => IsSignedIn);
+        ShowCashCommand = new AsyncRelayCommand(_ => ShowCashAsync(), _ => IsSignedIn);
         SignOutCommand = new AsyncRelayCommand(_ => SignOutAsync(), _ => IsSignedIn);
         client.StateChanged += () => _post(() => StatusText = StatusFor(client.State));
         client.SessionLost += code => _post(() => OnSessionLost(code));
@@ -73,6 +76,15 @@ public sealed class ShellViewModel : ViewModelBase
 
     /// <summary>The "Clients" menu button (every signed-in role).</summary>
     public AsyncRelayCommand ShowCustomersCommand { get; }
+
+    /// <summary>The "Vente" menu button (every signed-in role).</summary>
+    public AsyncRelayCommand ShowSaleCommand { get; }
+
+    /// <summary>The "Factures" menu button (every signed-in role).</summary>
+    public AsyncRelayCommand ShowInvoicesCommand { get; }
+
+    /// <summary>The "Caisse" menu button (every signed-in role; only a manager or the owner can open the drawer).</summary>
+    public AsyncRelayCommand ShowCashCommand { get; }
 
     /// <summary>The "Utilisateurs" menu button.</summary>
     public AsyncRelayCommand ShowUsersCommand { get; }
@@ -159,6 +171,27 @@ public sealed class ShellViewModel : ViewModelBase
         await customers.LoadAsync();
     }
 
+    private async Task ShowSaleAsync()
+    {
+        var sale = new SaleViewModel(_client);
+        Content = sale;
+        await sale.LoadAsync();
+    }
+
+    private async Task ShowInvoicesAsync()
+    {
+        var invoices = new InvoicesViewModel(_client);
+        Content = invoices;
+        await invoices.LoadAsync();
+    }
+
+    private async Task ShowCashAsync()
+    {
+        var cash = new CashSessionViewModel(_client, _user.Role);
+        Content = cash;
+        await cash.LoadAsync();
+    }
+
     private async Task SignOutAsync()
     {
         await _client.SignOutAsync();
@@ -192,6 +225,9 @@ public sealed class ShellViewModel : ViewModelBase
         ShowUsersCommand.Refresh();
         ShowProductsCommand.Refresh();
         ShowCustomersCommand.Refresh();
+        ShowSaleCommand.Refresh();
+        ShowInvoicesCommand.Refresh();
+        ShowCashCommand.Refresh();
         SignOutCommand.Refresh();
     }
 

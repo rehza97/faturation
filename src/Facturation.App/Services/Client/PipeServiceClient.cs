@@ -83,10 +83,28 @@ public sealed class PipeServiceClient : IServiceClient, IDisposable
         CallAsync<CommandInfo>(RpcOperations.Command, new CommandBody { CommandId = commandId.ToString(), Name = name, Payload = payload, Secret = secret }, useSession: true, isChange: true);
 
     /// <inheritdoc />
-    public Task<ClientResult<ProductsInfo>> ListProductsAsync() => CallAsync<ProductsInfo>(RpcOperations.ListProducts, null, useSession: true);
+    public Task<ClientResult<ProductsInfo>> ListProductsAsync(ListQuery query) => CallAsync<ProductsInfo>(RpcOperations.ListProducts, query, useSession: true);
 
     /// <inheritdoc />
-    public Task<ClientResult<CustomersInfo>> ListCustomersAsync() => CallAsync<CustomersInfo>(RpcOperations.ListCustomers, null, useSession: true);
+    public Task<ClientResult<CustomersInfo>> ListCustomersAsync(ListQuery query) => CallAsync<CustomersInfo>(RpcOperations.ListCustomers, query, useSession: true);
+
+    /// <inheritdoc />
+    public Task<ClientResult<InvoicesInfo>> ListInvoicesAsync(ListQuery query) => CallAsync<InvoicesInfo>(RpcOperations.ListInvoices, query, useSession: true);
+
+    /// <inheritdoc />
+    public Task<ClientResult<InvoiceDetail>> GetInvoiceAsync(string id) =>
+        CallAsync<InvoiceDetail>(RpcOperations.GetInvoice, new GetInvoiceQuery { Id = id }, useSession: true);
+
+    /// <inheritdoc />
+    public Task<ClientResult<InvoicePreview>> PreviewInvoiceAsync(IssueInvoicePayload basket) =>
+        CallAsync<InvoicePreview>(RpcOperations.PreviewInvoice, basket, useSession: true);
+
+    /// <inheritdoc />
+    public Task<ClientResult<CashSessionInfo>> GetCashSessionAsync() => CallAsync<CashSessionInfo>(RpcOperations.GetCashSession, null, useSession: true);
+
+    /// <inheritdoc />
+    public Task<ClientResult<CustomerBalanceInfo>> GetCustomerBalanceAsync(string customerId) =>
+        CallAsync<CustomerBalanceInfo>(RpcOperations.GetCustomerBalance, new GetCustomerBalanceQuery { Id = customerId }, useSession: true);
 
     /// <inheritdoc />
     public Task<ClientResult<UsersInfo>> ListUsersAsync() => CallAsync<UsersInfo>(RpcOperations.ListUsers, null, useSession: true);

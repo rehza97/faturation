@@ -54,11 +54,11 @@ public sealed class StockRepository
 
     /// <summary>Writes one ledger row and moves the balance by the same amount. The caller has already checked the new balance with <see cref="StockRules.Apply"/>.</summary>
     public void Post(UnitOfWork unit, Guid shopId, Guid itemId, Guid locationId, Guid actorId, StockMovementKind kind, long signedQuantityScaled,
-        string reason, Guid commandId, DateTimeOffset now)
+        string reason, Guid commandId, DateTimeOffset now, Guid? documentId = null)
     {
         using (var movement = unit.CreateCommand(
-            "INSERT INTO stock_movement(id, shop_id, item_id, location_id, actor_id, kind, condition, signed_qty_scaled, reason, recorded_at, command_id) "
-            + "VALUES(@id, @shop, @item, @loc, @actor, @kind, @cond, @qty, @reason, @now, @cmd)"))
+            "INSERT INTO stock_movement(id, shop_id, item_id, location_id, actor_id, kind, condition, signed_qty_scaled, reason, recorded_at, command_id, document_id) "
+            + "VALUES(@id, @shop, @item, @loc, @actor, @kind, @cond, @qty, @reason, @now, @cmd, @doc)"))
         {
             movement.Parameters.AddWithValue("@id", Guid.NewGuid().ToString());
             movement.Parameters.AddWithValue("@shop", shopId.ToString());
@@ -71,6 +71,7 @@ public sealed class StockRepository
             movement.Parameters.AddWithValue("@reason", (object)reason ?? DBNull.Value);
             movement.Parameters.AddWithValue("@now", now.ToString("o"));
             movement.Parameters.AddWithValue("@cmd", commandId.ToString());
+            movement.Parameters.AddWithValue("@doc", documentId.HasValue ? documentId.Value.ToString() : DBNull.Value);
             movement.ExecuteNonQuery();
         }
 

@@ -49,6 +49,8 @@ public class TextKeyTests
             RpcErrors.AccountLocked, RpcErrors.AccountDisabled, RpcErrors.PermissionDenied, RpcErrors.AlreadySetUp, "service_unreachable", "outcome_unknown",
             "shop_name_required", "invalid_username", "password_too_short", "pin_must_be_4_to_6_digits", "pin_too_easy", "passwords_mismatch",
             "username_taken", "invalid_role", "user_not_found", "last_owner",
+            "invalid_lines", "total_overflow", "payment_invalid", "overpaid", "unpaid_needs_customer", "price_changed", "customer_inactive", "clock_rollback",
+            "no_open_session", "session_already_open", "invalid_float", "not_found", "bad_request", "invalid_quantity", "invalid_price", "customer_not_found",
         };
         var declared = KeysDeclared().ToHashSet();
         Assert.All(codes, code => Assert.Contains("Err." + code, declared));

@@ -21,6 +21,7 @@ public sealed class CreateCustomerHandler : ICommandHandler
 
     private readonly IClock _clock;
     private readonly CustomerRepository _customers = new();
+    private readonly NumberSeriesRepository _numbers = new();
 
     /// <summary>Creates the handler.</summary>
     public CreateCustomerHandler(IClock clock)
@@ -51,10 +52,28 @@ public sealed class CreateCustomerHandler : ICommandHandler
             return HandlerResult.Refuse(problem);
         }
 
-        code ??= CustomerRules.NextCode(_customers.AllCodes(unit));
-        if (_customers.FindByCode(unit, code) != null)
+        if (code == null)
         {
-            return HandlerResult.Refuse(CodeTaken);
+            // The next number comes from a counter, not from reading every customer (that took half a second at 500 000 customers).
+            // The loop only repeats if a code of that form already exists from before the counter was seeded.
+            do
+            {
+                code = CustomerRules.FormatCode(_numbers.Allocate(unit, request.ShopId, NumberSeriesRepository.CustomerKind, string.Empty));
+            }
+            while (_customers.FindByCode(unit, request.ShopId, code) != null);
+        }
+        else
+        {
+            if (_customers.FindByCode(unit, request.ShopId, code) != null)
+            {
+                return HandlerResult.Refuse(CodeTaken);
+            }
+
+            var typedNumber = CustomerRules.NumberOf(code);
+            if (typedNumber != null)
+            {
+                _numbers.RaiseTo(unit, request.ShopId, NumberSeriesRepository.CustomerKind, string.Empty, typedNumber.Value + 1);
+            }
         }
 
         var customer = new CustomerRecord

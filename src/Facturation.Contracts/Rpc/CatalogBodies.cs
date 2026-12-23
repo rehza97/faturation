@@ -80,6 +80,12 @@ public sealed class ProductSummary
 /// <summary>Answer to <see cref="RpcOperations.ListProducts"/>.</summary>
 public sealed class ProductsInfo
 {
-    /// <summary>All products, by name.</summary>
+    /// <summary>One page of the matching products, by name.</summary>
     public List<ProductSummary> Products { get; set; } = new();
+
+    /// <summary>How many products match in all (not only this page).</summary>
+    public int Total { get; set; }
+
+    /// <summary>The position of the first product of this page among the matching ones.</summary>
+    public int Offset { get; set; }
 }

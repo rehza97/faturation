@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -20,7 +19,8 @@ public sealed class CustomersViewModel : ViewModelBase
 {
     private readonly IServiceClient _client;
     private readonly SafeCommandSender _sender;
-    private List<CustomerRow> _all = new();
+    private readonly TimeSpan _searchDelay;
+    private readonly PageState _page = new();
     private CustomerRow _selected;
     private string _search = string.Empty;
     private string _code = string.Empty;
@@ -29,22 +29,29 @@ public sealed class CustomersViewModel : ViewModelBase
     private string _address = string.Empty;
     private string _notes = string.Empty;
     private bool _active = true;
+    private string _balanceText = string.Empty;
     private string _message;
     private bool _messageIsError = true;
     private bool _busy;
     private Func<Task> _resend;
 
-    /// <summary>Creates the screen. <paramref name="role"/> is the signed-in person's role (Owner, Manager or Cashier).</summary>
-    public CustomersViewModel(IServiceClient client, string role)
+    /// <summary>
+    /// Creates the screen. <paramref name="role"/> is the signed-in person's role (Owner, Manager or Cashier).
+    /// <paramref name="searchDelay"/> is how long to wait after a keystroke before asking the service (default 250 ms; tests pass zero).
+    /// </summary>
+    public CustomersViewModel(IServiceClient client, string role, TimeSpan? searchDelay = null)
     {
         _client = client;
+        _searchDelay = searchDelay ?? TimeSpan.FromMilliseconds(250);
+        PreviousPageCommand = new AsyncRelayCommand(_ => ChangePageAsync(next: false), _ => _page.HasPrevious);
+        NextPageCommand = new AsyncRelayCommand(_ => ChangePageAsync(next: true), _ => _page.HasNext);
         _sender = new SafeCommandSender(client);
         CanChangeExisting = role == "Owner" || role == "Manager";
         NewCommand = new RelayCommand(_ => StartNew());
         SaveCommand = new AsyncRelayCommand(_ => SaveAsync(), _ => !_busy && (IsUnresolved || (IsFormEditable && Name.Trim().Length > 0)));
     }
 
-    /// <summary>The customers shown (after the search filter).</summary>
+    /// <summary>The customers on the current page (the service has already applied the search).</summary>
     public ObservableCollection<CustomerRow> Customers { get; } = new();
 
     /// <summary>True for a manager or the owner: they may change existing customers and read the notes.</summary>
@@ -53,7 +60,7 @@ public sealed class CustomersViewModel : ViewModelBase
     /// <summary>The explanation shown to a cashier.</summary>
     public string ReadOnlyNotice => CanChangeExisting ? string.Empty : Texts.Get("Customers.ReadOnly");
 
-    /// <summary>The words typed in the search box. Matches the name, the code or the phone, ignoring letter case.</summary>
+    /// <summary>The words typed in the search box. The service looks in the name, the code and the phone, ignoring letter case and accents.</summary>
     public string Search
     {
         get => _search;
@@ -61,25 +68,37 @@ public sealed class CustomersViewModel : ViewModelBase
         {
             if (Set(ref _search, value ?? string.Empty))
             {
-                ApplyFilter();
+                _page.Reset();
+                var version = _page.Begin();
+                PendingSearch = SearchAfterDelayAsync(version);
             }
         }
     }
 
-    /// <summary>The selected line, or null. Selecting fills the form with that customer.</summary>
+    /// <summary>The search in progress (waiting out the typing delay, or asking the service). Tests await it.</summary>
+    public Task PendingSearch { get; private set; } = Task.CompletedTask;
+
+    /// <summary>"1 à 100 sur 4 321", or "Aucun client".</summary>
+    public string PageText => _page.Describe("Customers.Empty", "Customers.PageText");
+
+    /// <summary>The "Précédent" button.</summary>
+    public AsyncRelayCommand PreviousPageCommand { get; }
+
+    /// <summary>The "Suivant" button.</summary>
+    public AsyncRelayCommand NextPageCommand { get; }
+
+    /// <summary>
+    /// The selected line. Choosing a line fills the form with that customer. The list control reports "nothing selected" whenever the page changes;
+    /// that is ignored on purpose, so the customer being edited stays selected while the person searches or turns pages. "Nouveau client" is the only way to clear it.
+    /// </summary>
     public CustomerRow SelectedCustomer
     {
         get => _selected;
         set
         {
-            if (Set(ref _selected, value))
+            if (value != null)
             {
-                if (value != null)
-                {
-                    FillForm(value);
-                }
-
-                RefreshForm();
+                Select(value, refillForm: true);
             }
         }
     }
@@ -163,24 +182,79 @@ public sealed class CustomersViewModel : ViewModelBase
     /// <summary>The "Enregistrer" (or "Vérifier") button.</summary>
     public AsyncRelayCommand SaveCommand { get; }
 
-    /// <summary>Loads the list from the service and keeps the selection.</summary>
-    public async Task LoadAsync()
+    /// <summary>Loads the current page (for the current search words) from the service.</summary>
+    public Task LoadAsync() => LoadPageAsync(_page.Begin());
+
+    private async Task SearchAfterDelayAsync(int version)
     {
-        var result = await _client.ListCustomersAsync();
+        if (_searchDelay > TimeSpan.Zero)
+        {
+            await Task.Delay(_searchDelay);
+        }
+
+        if (_page.IsCurrent(version))
+        {
+            await LoadPageAsync(version);
+        }
+    }
+
+    private async Task LoadPageAsync(int version)
+    {
+        var result = await _client.ListCustomersAsync(new ListQuery { Search = Search, Offset = _page.Offset, Limit = PageState.PageSize });
+        if (!_page.IsCurrent(version))
+        {
+            return; // a newer search is already on its way; this answer is old
+        }
+
         if (!result.Ok)
         {
             Say(ErrorTexts.For(result), true);
             return;
         }
 
-        var selectedId = _selected?.Id;
-        _all = result.Value.Customers.Select(c => new CustomerRow(c)).ToList();
-        ApplyFilter();
-        if (selectedId != null)
+        _page.Received(result.Value.Total, result.Value.Offset);
+        Customers.Clear();
+        foreach (var customer in result.Value.Customers)
         {
-            _selected = null; // force the setter to refill the form from fresh data
-            SelectedCustomer = _all.FirstOrDefault(r => r.Id == selectedId);
+            Customers.Add(new CustomerRow(customer));
         }
+
+        var again = _selected == null ? null : Customers.FirstOrDefault(r => r.Id == _selected.Id);
+        if (again != null)
+        {
+            Select(again, refillForm: false);
+        }
+
+        Raise(nameof(PageText));
+        PreviousPageCommand.Refresh();
+        NextPageCommand.Refresh();
+    }
+
+    private Task ChangePageAsync(bool next)
+    {
+        if (next)
+        {
+            _page.Next();
+        }
+        else
+        {
+            _page.Previous();
+        }
+
+        return LoadPageAsync(_page.Begin());
+    }
+
+    private void Select(CustomerRow row, bool refillForm)
+    {
+        _selected = row;
+        if (refillForm)
+        {
+            FillForm(row);
+            PendingBalance = ShowBalanceAsync(row);
+        }
+
+        Raise(nameof(SelectedCustomer));
+        RefreshForm();
     }
 
     private void Change(ref string field, string value, [CallerMemberName] string name = null)
@@ -202,20 +276,24 @@ public sealed class CustomersViewModel : ViewModelBase
         SaveCommand.Refresh();
     }
 
-    private void ApplyFilter()
+    /// <summary>"Solde : doit 600,00 DA", "Solde : 0,00 DA" or empty for a new customer.</summary>
+    public string BalanceText
     {
-        var words = Search.Trim();
-        Customers.Clear();
-        foreach (var row in _all.Where(r => words.Length == 0 || Matches(r, words)))
-        {
-            Customers.Add(row);
-        }
+        get => _balanceText;
+        private set => Set(ref _balanceText, value);
     }
 
-    private static bool Matches(CustomerRow row, string words)
+    /// <summary>The balance being read for the selected customer. Tests await it.</summary>
+    public Task PendingBalance { get; private set; } = Task.CompletedTask;
+
+    private async Task ShowBalanceAsync(CustomerRow row)
     {
-        const StringComparison Ignore = StringComparison.CurrentCultureIgnoreCase;
-        return row.Name.IndexOf(words, Ignore) >= 0 || row.Code.IndexOf(words, Ignore) >= 0 || row.Phone.IndexOf(words, Ignore) >= 0;
+        BalanceText = string.Empty;
+        var balance = await _client.GetCustomerBalanceAsync(row.Id);
+        if (balance.Ok && ReferenceEquals(_selected, row))
+        {
+            BalanceText = Texts.Format(balance.Value.BalanceMinor > 0 ? "Customers.BalanceOwes" : "Customers.BalanceClear", Facturation.Platform.Formatting.DinarFormatter.Format(Math.Abs(balance.Value.BalanceMinor)));
+        }
     }
 
     private void FillForm(CustomerRow row)
@@ -231,7 +309,9 @@ public sealed class CustomersViewModel : ViewModelBase
 
     private void StartNew()
     {
-        SelectedCustomer = null;
+        _selected = null;
+        BalanceText = string.Empty;
+        Raise(nameof(SelectedCustomer));
         Code = string.Empty;
         Name = string.Empty;
         Phone = string.Empty;
@@ -281,9 +361,14 @@ public sealed class CustomersViewModel : ViewModelBase
 
         _resend = null;
         var savedId = result.Value.ResultRef;
+        // The saved customer may not be on the current page: ask for that one row by its id.
+        var fresh = await _client.ListCustomersAsync(new ListQuery { Id = savedId });
+        if (fresh.Ok && fresh.Value.Customers.Count == 1)
+        {
+            Select(new CustomerRow(fresh.Value.Customers[0]), refillForm: true);
+        }
+
         await LoadAsync();
-        _selected = null;
-        SelectedCustomer = _all.FirstOrDefault(r => r.Id == savedId);
         Say(Texts.Format("Customers.Saved", customerName), false);
     }
 

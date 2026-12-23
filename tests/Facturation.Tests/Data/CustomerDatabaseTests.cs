@@ -39,7 +39,7 @@ public class CustomerDatabaseTests
         Add(customer);
 
         using var unit = new UnitOfWork(_h.Database, forReadingOnly: true);
-        foreach (var found in new[] { _customers.FindById(unit, customer.Id), _customers.FindByCode(unit, "c-0001") })
+        foreach (var found in new[] { _customers.FindById(unit, customer.Id), _customers.FindByCode(unit, _h.ShopId, "c-0001") })
         {
             Assert.Equal(customer.Id, found.Id);
             Assert.Equal("C-0001", found.Code);
@@ -50,7 +50,7 @@ public class CustomerDatabaseTests
             Assert.True(found.Active);
         }
 
-        Assert.Null(_customers.FindByCode(unit, "C-9999"));
+        Assert.Null(_customers.FindByCode(unit, _h.ShopId, "C-9999"));
         Assert.Null(_customers.FindById(unit, Guid.NewGuid()));
     }
 
@@ -88,7 +88,7 @@ public class CustomerDatabaseTests
         Assert.Equal("Karim Benali", found.Name);
         Assert.Equal("C-0001", found.Code);
         Assert.False(found.Active);
-        Assert.Single(_customers.List(read));
+        Assert.Single(_customers.Page(read, "", 0, 100, out _));
     }
 
     [Fact]
@@ -101,15 +101,14 @@ public class CustomerDatabaseTests
     }
 
     [Fact]
-    public void List_is_by_name_ignoring_case_and_AllCodes_returns_every_code()
+    public void List_is_by_name_ignoring_case()
     {
         Add(New("C-0001", "zineb"));
         Add(New("C-0002", "Amine"));
         Add(New("X", "bachir"));
 
         using var unit = new UnitOfWork(_h.Database, forReadingOnly: true);
-        Assert.Equal(new[] { "Amine", "bachir", "zineb" }, _customers.List(unit).ConvertAll(c => c.Name).ToArray());
-        Assert.Equal(3, _customers.AllCodes(unit).Count);
+        Assert.Equal(new[] { "Amine", "bachir", "zineb" }, _customers.Page(unit, "", 0, 100, out _).ConvertAll(c => c.Name).ToArray());
     }
 
     [Fact]
@@ -121,5 +120,25 @@ public class CustomerDatabaseTests
         }
 
         Assert.Equal(0, _h.Count("customer"));
+    }
+
+    [Fact]
+    public void Page_searches_name_code_and_phone_ignoring_case_and_accents_and_pages_with_a_total()
+    {
+        Add(New("C-0001", "Hélène Benali"));
+        Add(New("VIP-9", "Karim"));
+        for (var i = 0; i < 12; i++)
+        {
+            Add(New("Z-" + i, "Zz " + i.ToString("D2")));
+        }
+
+        using var unit = new UnitOfWork(_h.Database, forReadingOnly: true);
+        Assert.Equal("Hélène Benali", Assert.Single(_customers.Page(unit, "HELENE", 0, 100, out _)).Name);
+        Assert.Equal("Karim", Assert.Single(_customers.Page(unit, "vip", 0, 100, out _)).Name);
+        Assert.Equal(14, _customers.Page(unit, "0550123456", 0, 100, out var phoneTotal).Count); // every test customer has this phone
+        Assert.Equal(14, phoneTotal);
+        var second = _customers.Page(unit, "", 10, 10, out var total);
+        Assert.Equal(14, total);
+        Assert.Equal(4, second.Count);
     }
 }

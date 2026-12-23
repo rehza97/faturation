@@ -60,6 +60,33 @@ public class CustomerCommandTests
     }
 
     [Fact]
+    public void The_automatic_code_comes_from_a_counter_so_creating_does_not_read_every_customer()
+    {
+        AddCustomer("a", "C-0050");
+        using (var connection = _h.Database.Open())
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE customer SET customer_code='ZZ' WHERE customer_code='C-0050'"; // the counter, not the table, decides the next number
+            command.ExecuteNonQuery();
+        }
+
+        AddCustomer("b");
+
+        Assert.Equal(1, _h.Count("customer WHERE customer_code='C-0051' AND display_name='b'"));
+        Assert.Equal(52, Convert.ToInt32(_h.Scalar("SELECT next_number FROM number_series WHERE kind='customer'")));
+    }
+
+    [Fact]
+    public void A_refused_create_does_not_use_up_a_number()
+    {
+        AddCustomer("a");
+        Assert.Equal("invalid_phone", Make(Create("b", null, "x")).ErrorCode);
+        AddCustomer("c");
+
+        Assert.Equal(1, _h.Count("customer WHERE customer_code='C-0002' AND display_name='c'"));
+    }
+
+    [Fact]
     public void A_blank_code_phone_address_or_notes_means_not_given()
     {
         var id = Make(Create("x", "  ", " ", "", "  ")).ResultRef;

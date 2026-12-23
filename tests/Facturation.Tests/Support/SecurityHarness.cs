@@ -82,7 +82,9 @@ public sealed class SecurityHarness
             .Allow(ReceiveStockHandler.CommandName, Role.Manager)
             .Allow(AdjustStockHandler.CommandName, Role.Manager)
             .Allow(CreateCustomerHandler.CommandName, Role.Cashier)
-            .Allow(UpdateCustomerHandler.CommandName, Role.Manager);
+            .Allow(UpdateCustomerHandler.CommandName, Role.Manager)
+            .Allow(IssueInvoiceHandler.CommandName, Role.Cashier)
+            .Allow(OpenCashSessionHandler.CommandName, Role.Manager);
         var handlers = new ICommandHandler[]
         {
             new CreateUserHandler(Hasher, Clock, Settings),
@@ -93,6 +95,8 @@ public sealed class SecurityHarness
             new AdjustStockHandler(new StockPoster(Clock, StockSettings)),
             new CreateCustomerHandler(Clock),
             new UpdateCustomerHandler(Clock),
+            new IssueInvoiceHandler(Clock, StockSettings),
+            new OpenCashSessionHandler(Clock),
         };
         Pipeline = new CommandPipeline(Database, permissions, handlers, Clock, reporter);
     }

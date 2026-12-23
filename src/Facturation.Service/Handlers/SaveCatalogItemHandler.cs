@@ -79,12 +79,12 @@ public sealed class SaveCatalogItemHandler : ICommandHandler
             product = new ProductRecord { Id = Guid.NewGuid(), ShopId = request.ShopId };
         }
 
-        if (sku != null && _catalog.FindBySku(unit, sku) is { } sameSku && sameSku.Id != product.Id)
+        if (sku != null && _catalog.FindBySku(unit, request.ShopId, sku) is { } sameSku && sameSku.Id != product.Id)
         {
             return HandlerResult.Refuse(SkuTaken);
         }
 
-        if (barcode != null && _catalog.FindByBarcode(unit, barcode) is { } sameBarcode && sameBarcode.Id != product.Id)
+        if (barcode != null && _catalog.FindByBarcode(unit, request.ShopId, barcode) is { } sameBarcode && sameBarcode.Id != product.Id)
         {
             return HandlerResult.Refuse(BarcodeTaken);
         }

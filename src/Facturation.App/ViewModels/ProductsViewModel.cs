@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -21,7 +20,8 @@ public sealed class ProductsViewModel : ViewModelBase
 {
     private readonly IServiceClient _client;
     private readonly SafeCommandSender _sender;
-    private List<ProductRow> _all = new();
+    private readonly TimeSpan _searchDelay;
+    private readonly PageState _page = new();
     private ProductRow _selected;
     private string _search = string.Empty;
     private string _label = string.Empty;
@@ -38,10 +38,16 @@ public sealed class ProductsViewModel : ViewModelBase
     private bool _busy;
     private Func<Task> _resend;
 
-    /// <summary>Creates the screen. <paramref name="role"/> is the signed-in person's role (Owner, Manager or Cashier).</summary>
-    public ProductsViewModel(IServiceClient client, string role)
+    /// <summary>
+    /// Creates the screen. <paramref name="role"/> is the signed-in person's role (Owner, Manager or Cashier).
+    /// <paramref name="searchDelay"/> is how long to wait after a keystroke before asking the service (default 250 ms; tests pass zero).
+    /// </summary>
+    public ProductsViewModel(IServiceClient client, string role, TimeSpan? searchDelay = null)
     {
         _client = client;
+        _searchDelay = searchDelay ?? TimeSpan.FromMilliseconds(250);
+        PreviousPageCommand = new AsyncRelayCommand(_ => ChangePageAsync(next: false), _ => _page.HasPrevious);
+        NextPageCommand = new AsyncRelayCommand(_ => ChangePageAsync(next: true), _ => _page.HasNext);
         _sender = new SafeCommandSender(client);
         CanEdit = role == "Owner" || role == "Manager";
         NewCommand = new RelayCommand(_ => StartNew());
@@ -50,7 +56,7 @@ public sealed class ProductsViewModel : ViewModelBase
         CorrectCommand = new AsyncRelayCommand(_ => StockAsync(receipt: false), _ => CanStock());
     }
 
-    /// <summary>The products shown (after the search filter).</summary>
+    /// <summary>The products on the current page (the service has already applied the search).</summary>
     public ObservableCollection<ProductRow> Products { get; } = new();
 
     /// <summary>True for a manager or the owner. Cashiers see the list only.</summary>
@@ -59,7 +65,7 @@ public sealed class ProductsViewModel : ViewModelBase
     /// <summary>The explanation shown to a cashier.</summary>
     public string ReadOnlyNotice => CanEdit ? string.Empty : Texts.Get("Products.ReadOnly");
 
-    /// <summary>The words typed in the search box. Matches the name, the code or the barcode, ignoring letter case.</summary>
+    /// <summary>The words typed in the search box. The service looks in the name, the code and the barcode, ignoring letter case and accents.</summary>
     public string Search
     {
         get => _search;
@@ -67,27 +73,37 @@ public sealed class ProductsViewModel : ViewModelBase
         {
             if (Set(ref _search, value ?? string.Empty))
             {
-                ApplyFilter();
+                _page.Reset();
+                var version = _page.Begin();
+                PendingSearch = SearchAfterDelayAsync(version);
             }
         }
     }
 
-    /// <summary>The selected line, or null. Selecting fills the form with that product.</summary>
+    /// <summary>The search in progress (waiting out the typing delay, or asking the service). Tests await it.</summary>
+    public Task PendingSearch { get; private set; } = Task.CompletedTask;
+
+    /// <summary>"1 à 100 sur 4 321", or "Aucun produit".</summary>
+    public string PageText => _page.Describe("Products.Empty", "Products.PageText");
+
+    /// <summary>The "Précédent" button.</summary>
+    public AsyncRelayCommand PreviousPageCommand { get; }
+
+    /// <summary>The "Suivant" button.</summary>
+    public AsyncRelayCommand NextPageCommand { get; }
+
+    /// <summary>
+    /// The selected line. Choosing a line fills the form with that product. The list control reports "nothing selected" whenever the page changes;
+    /// that is ignored on purpose, so the product being edited stays selected while the person searches or turns pages. "Nouveau produit" is the only way to clear it.
+    /// </summary>
     public ProductRow SelectedProduct
     {
         get => _selected;
         set
         {
-            if (Set(ref _selected, value))
+            if (value != null)
             {
-                if (value != null)
-                {
-                    FillForm(value);
-                }
-
-                Raise(nameof(FormTitle));
-                Raise(nameof(HasSelection));
-                RefreshCommands();
+                Select(value, refillForm: true);
             }
         }
     }
@@ -192,25 +208,81 @@ public sealed class ProductsViewModel : ViewModelBase
     /// <summary>The "Corriger" button.</summary>
     public AsyncRelayCommand CorrectCommand { get; }
 
-    /// <summary>Loads the list from the service and keeps the selection.</summary>
-    public async Task LoadAsync()
+    /// <summary>Loads the current page (for the current search words) from the service.</summary>
+    public Task LoadAsync() => LoadPageAsync(_page.Begin());
+
+    private async Task SearchAfterDelayAsync(int version)
     {
-        var result = await _client.ListProductsAsync();
+        if (_searchDelay > TimeSpan.Zero)
+        {
+            await Task.Delay(_searchDelay);
+        }
+
+        if (_page.IsCurrent(version))
+        {
+            await LoadPageAsync(version);
+        }
+    }
+
+    private async Task LoadPageAsync(int version)
+    {
+        var result = await _client.ListProductsAsync(new ListQuery { Search = Search, Offset = _page.Offset, Limit = PageState.PageSize });
+        if (!_page.IsCurrent(version))
+        {
+            return; // a newer search is already on its way; this answer is old
+        }
+
         if (!result.Ok)
         {
             Say(ErrorTexts.For(result), true);
             return;
         }
 
-        var selectedId = _selected?.Id;
-        _all = result.Value.Products.Select(p => new ProductRow(p)).ToList();
-        ApplyFilter();
-        if (selectedId != null)
+        _page.Received(result.Value.Total, result.Value.Offset);
+        Products.Clear();
+        foreach (var product in result.Value.Products)
         {
-            var again = _all.FirstOrDefault(r => r.Id == selectedId);
-            _selected = null; // force the setter to refill the form from fresh data
-            SelectedProduct = again;
+            Products.Add(new ProductRow(product));
         }
+
+        // Keep the person's selection (and what they typed). If it is on this page, point at the fresh row so it is highlighted.
+        var again = _selected == null ? null : Products.FirstOrDefault(r => r.Id == _selected.Id);
+        if (again != null)
+        {
+            Select(again, refillForm: false);
+        }
+
+        Raise(nameof(PageText));
+        PreviousPageCommand.Refresh();
+        NextPageCommand.Refresh();
+    }
+
+    private Task ChangePageAsync(bool next)
+    {
+        if (next)
+        {
+            _page.Next();
+        }
+        else
+        {
+            _page.Previous();
+        }
+
+        return LoadPageAsync(_page.Begin());
+    }
+
+    private void Select(ProductRow row, bool refillForm)
+    {
+        _selected = row;
+        if (refillForm)
+        {
+            FillForm(row);
+        }
+
+        Raise(nameof(SelectedProduct));
+        Raise(nameof(FormTitle));
+        Raise(nameof(HasSelection));
+        RefreshCommands();
     }
 
     private bool CanStock() =>
@@ -222,22 +294,6 @@ public sealed class ProductsViewModel : ViewModelBase
         {
             RefreshCommands();
         }
-    }
-
-    private void ApplyFilter()
-    {
-        var words = Search.Trim();
-        Products.Clear();
-        foreach (var row in _all.Where(r => words.Length == 0 || Matches(r, words)))
-        {
-            Products.Add(row);
-        }
-    }
-
-    private static bool Matches(ProductRow row, string words)
-    {
-        const StringComparison Ignore = StringComparison.CurrentCultureIgnoreCase;
-        return row.Label.IndexOf(words, Ignore) >= 0 || row.Sku.IndexOf(words, Ignore) >= 0 || row.Barcode.IndexOf(words, Ignore) >= 0;
     }
 
     private void FillForm(ProductRow row)
@@ -256,7 +312,10 @@ public sealed class ProductsViewModel : ViewModelBase
 
     private void StartNew()
     {
-        SelectedProduct = null;
+        _selected = null;
+        Raise(nameof(SelectedProduct));
+        Raise(nameof(FormTitle));
+        Raise(nameof(HasSelection));
         Label = string.Empty;
         Sku = string.Empty;
         Barcode = string.Empty;
@@ -353,13 +412,17 @@ public sealed class ProductsViewModel : ViewModelBase
 
         _resend = null;
         var savedId = name == "SaveCatalogItem" ? result.Value.ResultRef : _selected?.Id;
-        await LoadAsync();
         if (reselect && savedId != null)
         {
-            _selected = null;
-            SelectedProduct = _all.FirstOrDefault(r => r.Id == savedId);
+            // The saved product may not be on the current page (a new name sorts anywhere): ask for that one row by its id.
+            var fresh = await _client.ListProductsAsync(new ListQuery { Id = savedId });
+            if (fresh.Ok && fresh.Value.Products.Count == 1)
+            {
+                Select(new ProductRow(fresh.Value.Products[0]), refillForm: true);
+            }
         }
 
+        await LoadAsync();
         Say(success(result.Value.ResultRef), false);
     }
 

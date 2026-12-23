@@ -122,7 +122,7 @@
   <data name="Err.stock_would_go_negative" xml:space="preserve"><value>Le stock ne peut pas descendre sous zéro.</value></data>
   <data name="Err.item_not_tracked" xml:space="preserve"><value>Ce produit est un service : il n'a pas de stock.</value></data>
   <data name="Err.product_not_found" xml:space="preserve"><value>Ce produit n'existe pas.</value></data>
-  <data name="Err.product_inactive" xml:space="preserve"><value>Ce produit est désactivé : réactivez-le avant de modifier son stock.</value></data>
+  <data name="Err.product_inactive" xml:space="preserve"><value>Ce produit est désactivé : réactivez-le avant de le vendre ou de modifier son stock.</value></data>
   <data name="Err.sku_taken" xml:space="preserve"><value>Ce code interne est déjà utilisé par un autre produit.</value></data>
   <data name="Err.barcode_taken" xml:space="preserve"><value>Ce code-barres est déjà utilisé par un autre produit.</value></data>
   <data name="Err.tracking_locked" xml:space="preserve"><value>Ce produit a déjà des mouvements de stock : on ne peut plus changer « suivre le stock ».</value></data>
@@ -154,4 +154,77 @@
   <data name="Err.invalid_notes" xml:space="preserve"><value>Les notes sont trop longues (500 caractères au plus).</value></data>
   <data name="Err.code_taken" xml:space="preserve"><value>Ce code client est déjà utilisé par un autre client.</value></data>
   <data name="Err.customer_not_found" xml:space="preserve"><value>Ce client n'existe pas.</value></data>
+  <data name="Err.invalid_lines" xml:space="preserve"><value>Ajoutez au moins un article (200 au plus) avant d'encaisser.</value></data>
+  <data name="Err.total_overflow" xml:space="preserve"><value>Le montant dépasse la limite autorisée.</value></data>
+  <data name="Err.payment_invalid" xml:space="preserve"><value>Un paiement n'est pas valide : choisissez un mode et un montant supérieur à zéro.</value></data>
+  <data name="Err.overpaid" xml:space="preserve"><value>Les paiements dépassent le total. Rendez la monnaie : seul le montant dû est enregistré.</value></data>
+  <data name="Err.unpaid_needs_customer" xml:space="preserve"><value>Sans client, la vente doit être payée en totalité. Choisissez un client pour laisser un reste à payer.</value></data>
+  <data name="Err.price_changed" xml:space="preserve"><value>Le prix d'un article a changé depuis son ajout. Retirez-le puis ajoutez-le de nouveau.</value></data>
+  <data name="Err.customer_inactive" xml:space="preserve"><value>Ce client est désactivé : réactivez-le ou choisissez-en un autre.</value></data>
+  <data name="Err.clock_rollback" xml:space="preserve"><value>L'horloge de l'ordinateur indique une année antérieure à la dernière facture. Corrigez la date de Windows.</value></data>
+  <data name="Err.no_open_session" xml:space="preserve"><value>Aucune caisse n'est ouverte : un responsable doit l'ouvrir avant de prendre des espèces.</value></data>
+  <data name="Err.session_already_open" xml:space="preserve"><value>Une caisse est déjà ouverte.</value></data>
+  <data name="Err.invalid_float" xml:space="preserve"><value>Entrez un fond de caisse valide (0 ou plus, jusqu'à 10 000 000).</value></data>
+  <data name="Err.not_found" xml:space="preserve"><value>Élément introuvable.</value></data>
+  <data name="Err.bad_request" xml:space="preserve"><value>La demande n'est pas valide.</value></data>
+  <data name="Paging.Previous" xml:space="preserve"><value>Précédent</value></data>
+  <data name="Paging.Next" xml:space="preserve"><value>Suivant</value></data>
+  <data name="Products.PageText" xml:space="preserve"><value>{0} à {1} sur {2}</value></data>
+  <data name="Customers.PageText" xml:space="preserve"><value>{0} à {1} sur {2}</value></data>
+  <data name="Nav.Sale" xml:space="preserve"><value>Vente</value></data>
+  <data name="Nav.Invoices" xml:space="preserve"><value>Factures</value></data>
+  <data name="Nav.Cash" xml:space="preserve"><value>Caisse</value></data>
+  <data name="Sale.Title" xml:space="preserve"><value>Vente</value></data>
+  <data name="Sale.Search" xml:space="preserve"><value>Produit (nom, code ou code-barres, puis Entrée)</value></data>
+  <data name="Sale.Add" xml:space="preserve"><value>Ajouter au panier</value></data>
+  <data name="Sale.Basket" xml:space="preserve"><value>Panier</value></data>
+  <data name="Sale.ColQuantity" xml:space="preserve"><value>Qté</value></data>
+  <data name="Sale.ColTotal" xml:space="preserve"><value>Total</value></data>
+  <data name="Sale.Remove" xml:space="preserve"><value>Retirer</value></data>
+  <data name="Sale.Total" xml:space="preserve"><value>Total :</value></data>
+  <data name="Sale.Customer" xml:space="preserve"><value>Client</value></data>
+  <data name="Sale.Anonymous" xml:space="preserve"><value>Client anonyme (la vente doit être payée en totalité)</value></data>
+  <data name="Sale.AnonymousButton" xml:space="preserve"><value>Client anonyme</value></data>
+  <data name="Sale.CustomerNamed" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Sale.CustomerOwes" xml:space="preserve"><value>{0} ({1}) – doit déjà {2}</value></data>
+  <data name="Sale.Payments" xml:space="preserve"><value>Paiements</value></data>
+  <data name="Sale.Method.Cash" xml:space="preserve"><value>Espèces</value></data>
+  <data name="Sale.Method.Card" xml:space="preserve"><value>Carte</value></data>
+  <data name="Sale.Method.Bank" xml:space="preserve"><value>Virement</value></data>
+  <data name="Sale.PayRemaining" xml:space="preserve"><value>Tout le reste</value></data>
+  <data name="Sale.AddPayment" xml:space="preserve"><value>Ajouter le paiement</value></data>
+  <data name="Sale.Paid" xml:space="preserve"><value>Payé :</value></data>
+  <data name="Sale.Remaining" xml:space="preserve"><value>Reste :</value></data>
+  <data name="Sale.ChangeDue" xml:space="preserve"><value>Monnaie à rendre : {0}</value></data>
+  <data name="Sale.LowStock" xml:space="preserve"><value>Stock insuffisant (la vente reste possible)</value></data>
+  <data name="Sale.DrawerOpen" xml:space="preserve"><value>Caisse ouverte.</value></data>
+  <data name="Sale.DrawerClosed" xml:space="preserve"><value>Caisse fermée : un gérant doit l'ouvrir pour prendre des espèces.</value></data>
+  <data name="Sale.Issue" xml:space="preserve"><value>Encaisser</value></data>
+  <data name="Sale.Verify" xml:space="preserve"><value>Vérifier</value></data>
+  <data name="Sale.Issued" xml:space="preserve"><value>Facture {0} enregistrée : {1}</value></data>
+  <data name="Invoices.Title" xml:space="preserve"><value>Factures</value></data>
+  <data name="Invoices.Search" xml:space="preserve"><value>Rechercher (numéro ou client)</value></data>
+  <data name="Invoices.ColNumber" xml:space="preserve"><value>Numéro</value></data>
+  <data name="Invoices.ColDate" xml:space="preserve"><value>Date</value></data>
+  <data name="Invoices.ColBuyer" xml:space="preserve"><value>Client</value></data>
+  <data name="Invoices.ColTotal" xml:space="preserve"><value>Total</value></data>
+  <data name="Invoices.ColStatus" xml:space="preserve"><value>État</value></data>
+  <data name="Invoices.Paid" xml:space="preserve"><value>Payée</value></data>
+  <data name="Invoices.Partial" xml:space="preserve"><value>Partielle</value></data>
+  <data name="Invoices.Unpaid" xml:space="preserve"><value>Non payée</value></data>
+  <data name="Invoices.Empty" xml:space="preserve"><value>Aucune facture pour le moment.</value></data>
+  <data name="Invoices.PageText" xml:space="preserve"><value>{0} à {1} sur {2}</value></data>
+  <data name="Invoices.DetailTitle" xml:space="preserve"><value>Facture {0} du {1} – {2}</value></data>
+  <data name="Invoices.DetailTotals" xml:space="preserve"><value>Total {0} dont TVA {1} – payé {2}</value></data>
+  <data name="Cash.Title" xml:space="preserve"><value>Caisse</value></data>
+  <data name="Cash.StatusOpen" xml:space="preserve"><value>Caisse ouverte</value></data>
+  <data name="Cash.StatusClosed" xml:space="preserve"><value>Caisse fermée</value></data>
+  <data name="Cash.Details" xml:space="preserve"><value>Ouverte à {0} avec un fond de {1}. Espèces reçues : {2}.</value></data>
+  <data name="Cash.Float" xml:space="preserve"><value>Fond de caisse (DA)</value></data>
+  <data name="Cash.Open" xml:space="preserve"><value>Ouvrir la caisse</value></data>
+  <data name="Cash.Verify" xml:space="preserve"><value>Vérifier</value></data>
+  <data name="Cash.Opened" xml:space="preserve"><value>Caisse ouverte.</value></data>
+  <data name="Cash.ReadOnly" xml:space="preserve"><value>Seuls un gérant ou le propriétaire peuvent ouvrir la caisse.</value></data>
+  <data name="Customers.BalanceOwes" xml:space="preserve"><value>Solde : doit {0}</value></data>
+  <data name="Customers.BalanceClear" xml:space="preserve"><value>Solde : {0}</value></data>
 </root>

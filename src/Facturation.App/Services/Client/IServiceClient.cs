@@ -37,11 +37,26 @@ public interface IServiceClient
     /// </summary>
     Task<ClientResult<CommandInfo>> SendCommandAsync(Guid commandId, string name, string payload, string secret = null);
 
-    /// <summary>Lists the products with their stock on hand (any signed-in role).</summary>
-    Task<ClientResult<ProductsInfo>> ListProductsAsync();
+    /// <summary>Lists one page of the products matching the search, with their stock on hand (any signed-in role).</summary>
+    Task<ClientResult<ProductsInfo>> ListProductsAsync(ListQuery query);
 
-    /// <summary>Lists the customers (any signed-in role; the private notes come back only for a manager or the owner).</summary>
-    Task<ClientResult<CustomersInfo>> ListCustomersAsync();
+    /// <summary>Lists one page of the customers matching the search (any signed-in role; the private notes come back only for a manager or the owner).</summary>
+    Task<ClientResult<CustomersInfo>> ListCustomersAsync(ListQuery query);
+
+    /// <summary>Lists one page of invoices, newest first (any signed-in role).</summary>
+    Task<ClientResult<InvoicesInfo>> ListInvoicesAsync(ListQuery query);
+
+    /// <summary>Reads one invoice with its lines (any signed-in role).</summary>
+    Task<ClientResult<InvoiceDetail>> GetInvoiceAsync(string id);
+
+    /// <summary>Asks what a basket would come to. Nothing is saved (any signed-in role).</summary>
+    Task<ClientResult<InvoicePreview>> PreviewInvoiceAsync(IssueInvoicePayload basket);
+
+    /// <summary>Reads the open cash drawer session, if there is one (any signed-in role).</summary>
+    Task<ClientResult<CashSessionInfo>> GetCashSessionAsync();
+
+    /// <summary>Reads what a customer owes the shop (any signed-in role).</summary>
+    Task<ClientResult<CustomerBalanceInfo>> GetCustomerBalanceAsync(string customerId);
 
     /// <summary>Lists the shop's users (owner only).</summary>
     Task<ClientResult<UsersInfo>> ListUsersAsync();
