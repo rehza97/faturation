@@ -7,7 +7,7 @@ finished, and say honestly what is built but not verified. The per-phase task li
 Tags: **v1** = needed before the first shop uses it - **v2** = multi-PC / later - **verify** = built but not proven yet.
 Scope decision: v1 is local, one PC (`docs/adr/0008-v1-single-pc-scope.md`).
 
-*Last updated: 2026-12-21 (after the licence-terms snapshot fix)*
+*Last updated: 2026-12-23 (after the command pipeline)*
 
 Status report: `docs/report/status-report.pdf` (LaTeX, 6 pages: 1 plain-words page + 5 technical; rebuild steps in `docs/report/README.md`). Its hand-written tables
 (all sections) must be reviewed whenever this file changes meaningfully.
@@ -29,8 +29,8 @@ records are **kept forever**; **existing licences keep their sold terms** when a
 
 ## B. v1 - not built yet
 ### Desktop foundation (see FOUNDATION_CHECKLIST.md for tests/IDs)
-- [ ] DPAPI-protected database key + recovery key (E01 E02 E58 E59)
-- [ ] Command pipeline: command id, receipt, one transaction, audit, permissions (E16 E18 E19 E29 E42 E122)
+- [x] DPAPI-protected database key + recovery key (E01 E02 E58 E59) - done 2026-12-23, ADR 0010. Left: first-run screen that shows the recovery code and calls `ConfirmRecoveryCodeSaved`; key rotation
+- [x] Command pipeline: command id, receipt, one transaction, audit, permissions (E16 E18 E19 E29 E42 E122) - done 2026-12-23, ADR 0011. Left: chained integrity MAC on audit lines; sync outbox row inside the transaction; the App must send each command's content in one stable text form
 - [ ] Version handshake app / pipe protocol / schema (E63 E128 E129); connection state incl. "outcome unknown" (E121 E122)
 - [ ] Users, roles, password hashing, lockout, session timeout (E05 E09); first-run setup shop + owner (E111)
 - [ ] Licence client: activate, DPAPI-stored entitlement, offline verify, `LicenseState` (warn_only / block_selling / read_only), offline-grace counter (E47 E76-E79)
@@ -65,6 +65,9 @@ records are **kept forever**; **existing licences keep their sold terms** when a
 - verify - Admin panel pages (Plans, Customers, Licenses, Devices, Login/2FA, Releases, Errors, Security, Audit) compile but were **never opened in a browser**
 - verify - Installer script compiles; never executed (service registration, ACLs, installation id)
 - verify - Service has never run as a real Windows service; WPF window never launched by me
+- verify - Pipeline: a power cut is simulated with exceptions and a dropped table, not by killing the process; no real business handler exists yet
+- verify - Data-folder permissions (SYSTEM/Administrators only) that protect `db.key` come from the installer, which never ran; E01 is proven for the key file contents, not for the folder ACL
+- verify - Recovery on a really different PC (E59) is tested by imitating another PC with a different DPAPI purpose text, not on a second machine
 - verify - Redis/Celery beat jobs ran for minutes only; no long-run test
 - verify - Seat cap race tested with 8 parallel activations on Postgres, not with the lock removed as a control
 - verify - Admin portal "Apply plan terms" button (calls `apply-plan-terms`): the endpoint is tested, the button builds but was not clicked through

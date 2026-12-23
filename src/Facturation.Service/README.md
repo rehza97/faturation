@@ -8,7 +8,7 @@
 | Folder | Job |
 |---|---|
 | `Rpc/` | named pipe (this PC) and TLS LAN server (other PCs); authenticates the caller |
-| `Handlers/` | one handler per command; opens the transaction, calls Core, saves through Data |
+| `Handlers/` | `CommandPipeline` (the one gate: rights, retry safety, one transaction, audit, receipt) and one `ICommandHandler` per command (ADR 0011) |
 | `Security/` | sign-in, sessions, DPAPI key protection, device pairing |
 | `Sync/` | outbox uploader to the cloud |
 | `Backup/` | daily snapshot and upload |

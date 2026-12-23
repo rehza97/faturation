@@ -45,11 +45,18 @@ public class ShopDatabaseTests
     {
         var database = new ShopDatabase(NewTempDatabasePath(), "key");
         database.Migrate();
+        var afterFirst = CountAppliedScripts(database);
         database.Migrate();
 
+        Assert.True(afterFirst >= 2, "001_init and 002_audit must both be applied");
+        Assert.Equal(afterFirst, CountAppliedScripts(database));
+    }
+
+    private static long CountAppliedScripts(ShopDatabase database)
+    {
         using var connection = database.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT COUNT(*) FROM schema_version";
-        Assert.Equal(1L, command.ExecuteScalar());
+        return (long)command.ExecuteScalar();
     }
 }

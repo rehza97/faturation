@@ -3,12 +3,15 @@ using System.Net.Http;
 using System.Reflection;
 using System.ServiceProcess;
 using System.Threading;
+using Facturation.Core.Security;
 using Facturation.Data;
+using Facturation.Data.Keys;
 using Facturation.Platform.Logging;
 using Facturation.Platform.Paths;
 using Facturation.Platform.Reporting;
 using Facturation.Platform.Settings;
 using Facturation.Platform.Time;
+using Facturation.Service.Handlers;
 
 namespace Facturation.Service;
 
@@ -20,7 +23,7 @@ internal static class Program
         if (Environment.UserInteractive)
         {
             Console.WriteLine("Facturation service (console mode). Press Enter to stop.");
-            using var host = new ServiceHost();
+            using var host = new ServiceHost(ConsolePaths());
             host.Start();
             Console.ReadLine();
             host.Stop();
@@ -30,12 +33,22 @@ internal static class Program
             ServiceBase.Run(new FacturationWindowsService());
         }
     }
+
+    /// <summary>
+    /// Console mode only: a developer may point the service at a scratch folder with FACTURATION_DATA_ROOT so a test run never touches real shop data.
+    /// The real Windows service ignores this setting and always uses the machine folder.
+    /// </summary>
+    private static AppPaths ConsolePaths()
+    {
+        var root = Environment.GetEnvironmentVariable("FACTURATION_DATA_ROOT");
+        return string.IsNullOrWhiteSpace(root) ? AppPaths.ForMachine() : new AppPaths(root);
+    }
 }
 
 /// <summary>The thin Windows-service wrapper. All real work is in <see cref="ServiceHost"/>.</summary>
 internal sealed class FacturationWindowsService : ServiceBase
 {
-    private readonly ServiceHost _host = new();
+    private readonly ServiceHost _host = new(AppPaths.ForMachine());
 
     public FacturationWindowsService()
     {
@@ -65,18 +78,33 @@ internal sealed class ServiceHost : IDisposable
 {
     private readonly CancellationTokenSource _stop = new();
     private ILog _log = NullLog.Instance;
+    private readonly AppPaths _paths;
+
+    /// <summary>The single gate for every change to shop data. Null until <see cref="Start"/> has run.</summary>
+    public CommandPipeline Pipeline { get; private set; }
+
     private ErrorReporter _reporter;
+
+    public ServiceHost(AppPaths paths)
+    {
+        _paths = paths;
+    }
 
     public void Start()
     {
-        var paths = AppPaths.ForMachine();
+        var paths = _paths;
         paths.EnsureCreated();
         StartDiagnostics(paths);
         try
         {
-            // TODO(P1): replace this development key with a key protected by Windows DPAPI.
-            var key = Environment.GetEnvironmentVariable("FACTURATION_DEV_KEY") ?? "dev-only-key";
-            new ShopDatabase(paths.DatabaseFile, key).Migrate();
+            var keys = new DatabaseKeyStore(paths.DataFolder, paths.DatabaseFile);
+            var key = keys.LoadOrCreate();
+            var database = new ShopDatabase(paths.DatabaseFile, key.Key);
+            database.Migrate();
+
+            // No business handlers yet: they are added as each feature is built (products, customers, invoices, payments...).
+            Pipeline = new CommandPipeline(database, new CommandPermissions(), Array.Empty<ICommandHandler>(), new SystemClock(), _reporter);
+            AnnounceRecoveryCode(keys, key);
             _log.Info("Service started.");
         }
         catch (Exception ex)
@@ -84,6 +112,23 @@ internal sealed class ServiceHost : IDisposable
             // Record why the service could not start, then let the failure stop it (Windows shows it as failed).
             _reporter.Report(ex, "service");
             throw;
+        }
+    }
+
+    /// <summary>
+    /// Tells whoever started the service that a recovery code is waiting. The code itself goes only to the console
+    /// of a developer run, never to the log. In the real service the first-run screen shows it later.
+    /// </summary>
+    private void AnnounceRecoveryCode(DatabaseKeyStore keys, KeyResult key)
+    {
+        if (key.WasCreated && Environment.UserInteractive)
+        {
+            Console.WriteLine("New shop database created. RECOVERY CODE (write it down, it is shown only once): " + key.NewRecoveryCode);
+        }
+
+        if (keys.HasPendingRecoveryCode)
+        {
+            _log.Warn("The recovery code has not been confirmed as saved yet.");
         }
     }
 

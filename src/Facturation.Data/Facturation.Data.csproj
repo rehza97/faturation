@@ -7,5 +7,6 @@
     <PackageReference Include="Dapper" Version="2.1.35" />
     <ProjectReference Include="..\Facturation.Core\Facturation.Core.csproj" />
   </ItemGroup>
+  <ItemGroup><Reference Include="System.Security" /></ItemGroup>
   <ItemGroup><EmbeddedResource Include="Migrations\*.sql" /></ItemGroup>
 </Project>

@@ -32,8 +32,8 @@ Legend: **D** = desktop, **C** = cloud, **T** = acceptance tests from the bluepr
 - [x] T report survives restart while offline; secret never present in a report; accepted by the real cloud (`LiveCloudTests`)
 
 ## 3. Keys and the command pipeline
-- [ ] D Database key protected by DPAPI; separate recovery key (T E01 E02 E58 E59)
-- [ ] D Command pipeline: command ID, receipt, one transaction, audit, permission check (T E16 E18 E19 E29 E42 E122)
+- [x] D Database key protected by DPAPI; separate recovery key (T E01 E02 E58 E59)  _(ADR 0010; first-run screen to show the code is step 4)_
+- [x] D Command pipeline: command ID, receipt, one transaction, audit, permission check (T E16 E18 E19 E29 E42 E122)  _(ADR 0011; no business handler yet)_
 - [ ] D Version handshake: app, RPC and schema versions on every connection (T E63 E128 E129)
 - [ ] D Connection state: connected / disconnected / outcome-unknown (T E121 E122)
 

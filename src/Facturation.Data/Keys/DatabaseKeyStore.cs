@@ -1,0 +1,169 @@
+using System;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace Facturation.Data.Keys;
+
+/// <summary>
+/// Keeps the database key. Three files live in the data folder:
+/// <list type="bullet">
+/// <item><c>db.key</c> - the key locked for this PC (DPAPI). Its presence means "this shop was set up".</item>
+/// <item><c>recovery.wrap</c> - the same key locked with the recovery code, so another PC can take over.</item>
+/// <item><c>recovery-pending.dat</c> - the recovery code, locked for this PC, until the owner confirms it was written down.</item>
+/// </list>
+/// Rule (test E02): if the database exists but its key cannot be read, we stop. We never create a new key or a new database over it.
+/// </summary>
+public sealed class DatabaseKeyStore
+{
+    private const string KeyFileName = "db.key";
+    private const string WrapFileName = "recovery.wrap";
+    private const string PendingFileName = "recovery-pending.dat";
+
+    private readonly string _keyFile;
+    private readonly string _wrapFile;
+    private readonly string _pendingFile;
+    private readonly string _databaseFile;
+    private readonly IKeyProtector _protector;
+
+    /// <summary>Uses the real Windows protection. <paramref name="dataFolder"/> holds the key files, <paramref name="databaseFile"/> is the shop database.</summary>
+    public DatabaseKeyStore(string dataFolder, string databaseFile)
+        : this(dataFolder, databaseFile, new DpapiKeyProtector())
+    {
+    }
+
+    /// <summary>Same, with a chosen protector (tests pass one that imitates another PC).</summary>
+    public DatabaseKeyStore(string dataFolder, string databaseFile, IKeyProtector protector)
+    {
+        _keyFile = Path.Combine(dataFolder, KeyFileName);
+        _wrapFile = Path.Combine(dataFolder, WrapFileName);
+        _pendingFile = Path.Combine(dataFolder, PendingFileName);
+        _databaseFile = databaseFile;
+        _protector = protector;
+        Directory.CreateDirectory(dataFolder);
+    }
+
+    /// <summary>True while the owner has not yet confirmed that the recovery code was written down.</summary>
+    public bool HasPendingRecoveryCode => File.Exists(_pendingFile);
+
+    /// <summary>
+    /// Returns the key. On the very first start of a new shop it creates the key and the recovery code
+    /// (<see cref="KeyResult.NewRecoveryCode"/> is then set, once). Throws <see cref="KeyUnavailableException"/> and changes nothing
+    /// when the key cannot be read.
+    /// </summary>
+    public KeyResult LoadOrCreate()
+    {
+        if (File.Exists(_keyFile))
+        {
+            return new KeyResult(ReadKey(), null);
+        }
+
+        if (File.Exists(_databaseFile))
+        {
+            throw new KeyUnavailableException(
+                "The shop database exists but its key file is missing. Nothing was changed. Restore the key with the recovery code.");
+        }
+
+        return CreateNewKey();
+    }
+
+    /// <summary>
+    /// For a replacement PC: checks the typed recovery code against <c>recovery.wrap</c> and, if right, locks the key for this PC.
+    /// A wrong or mistyped code throws <see cref="KeyUnavailableException"/> and writes nothing.
+    /// </summary>
+    public void RestoreFromRecoveryCode(string typedCode)
+    {
+        if (!RecoveryCode.TryParse(typedCode, out var secret))
+        {
+            throw new KeyUnavailableException("The recovery code is not valid. Check it for typing mistakes.");
+        }
+
+        if (!File.Exists(_wrapFile))
+        {
+            throw new KeyUnavailableException("The recovery file (recovery.wrap) was not found next to the database.");
+        }
+
+        byte[] key;
+        try
+        {
+            key = RecoveryWrap.Unwrap(File.ReadAllBytes(_wrapFile), secret);
+        }
+        catch (CryptographicException ex)
+        {
+            throw new KeyUnavailableException("The recovery code does not match this database.", ex);
+        }
+
+        WriteAtomically(_keyFile, _protector.Protect(key));
+    }
+
+    /// <summary>The first-run screen shows the code, then calls this once the owner confirms it is written down. The stored copy is deleted.</summary>
+    public void ConfirmRecoveryCodeSaved()
+    {
+        File.Delete(_pendingFile);
+    }
+
+    /// <summary>The recovery code still waiting to be shown to the owner, or null when there is none.</summary>
+    public string ReadPendingRecoveryCode()
+    {
+        if (!File.Exists(_pendingFile))
+        {
+            return null;
+        }
+
+        try
+        {
+            return Encoding.UTF8.GetString(_protector.Unprotect(File.ReadAllBytes(_pendingFile)));
+        }
+        catch (CryptographicException ex)
+        {
+            throw new KeyUnavailableException("The pending recovery code cannot be read on this PC.", ex);
+        }
+    }
+
+    private string ReadKey()
+    {
+        try
+        {
+            return Convert.ToBase64String(_protector.Unprotect(File.ReadAllBytes(_keyFile)));
+        }
+        catch (CryptographicException ex)
+        {
+            throw new KeyUnavailableException(
+                "The key file cannot be read on this PC (damaged, or copied from another PC). Nothing was changed. Restore the key with the recovery code.", ex);
+        }
+    }
+
+    private KeyResult CreateNewKey()
+    {
+        var key = new byte[32];
+        using (var random = RandomNumberGenerator.Create())
+        {
+            random.GetBytes(key);
+        }
+
+        var secret = RecoveryCode.NewSecret();
+        var code = RecoveryCode.Format(secret);
+
+        // db.key is written last: its presence means "set up", so a crash half-way simply starts over.
+        WriteAtomically(_wrapFile, RecoveryWrap.Wrap(key, secret));
+        WriteAtomically(_pendingFile, _protector.Protect(Encoding.UTF8.GetBytes(code)));
+        WriteAtomically(_keyFile, _protector.Protect(key));
+
+        return new KeyResult(Convert.ToBase64String(key), code);
+    }
+
+    /// <summary>Writes to a temporary file then renames it, so a power cut never leaves a half-written key file.</summary>
+    private static void WriteAtomically(string path, byte[] content)
+    {
+        var temporary = path + ".tmp";
+        File.WriteAllBytes(temporary, content);
+        if (File.Exists(path))
+        {
+            File.Replace(temporary, path, null);
+        }
+        else
+        {
+            File.Move(temporary, path);
+        }
+    }
+}

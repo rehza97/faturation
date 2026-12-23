@@ -12,6 +12,7 @@
     <ProjectReference Include="..\..\src\Facturation.Data\Facturation.Data.csproj" />
     <ProjectReference Include="..\..\src\Facturation.Platform\Facturation.Platform.csproj" />
     <ProjectReference Include="..\..\src\Facturation.App\Facturation.App.csproj" />
+    <ProjectReference Include="..\..\src\Facturation.Service\Facturation.Service.csproj" />
   </ItemGroup>
   <ItemGroup><Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
 </Project>
