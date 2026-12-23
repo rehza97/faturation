@@ -12,7 +12,7 @@ namespace Facturation.Core.Commands;
 public sealed class CommandRequest
 {
     /// <summary>Creates a request.</summary>
-    public CommandRequest(Guid commandId, Guid shopId, Guid originDeviceId, ActorContext actor, string name, string payload)
+    public CommandRequest(Guid commandId, Guid shopId, Guid originDeviceId, ActorContext actor, string name, string payload, string secret = null)
     {
         CommandId = commandId;
         ShopId = shopId;
@@ -20,6 +20,7 @@ public sealed class CommandRequest
         Actor = actor ?? throw new ArgumentNullException(nameof(actor));
         Name = name ?? throw new ArgumentNullException(nameof(name));
         Payload = payload ?? string.Empty;
+        Secret = secret;
     }
 
     /// <summary>Identifies this one intention. A retry carries the same value.</summary>
@@ -39,6 +40,14 @@ public sealed class CommandRequest
 
     /// <summary>The command's data as text. The sender must write it in one stable form so the same request always has the same text.</summary>
     public string Payload { get; }
+
+    /// <summary>
+    /// A password or PIN that travels with the command (for example the new PIN of a new cashier). It is NOT part of the fingerprint and is
+    /// never stored, audited or reported: otherwise the retry receipt would keep a fast hash of the secret, which is easy to guess against.
+    /// The pipeline treats it as opaque text; its meaning belongs to the handler. Consequence: a retry with the same id but another
+    /// secret is not noticed as a changed request.
+    /// </summary>
+    public string Secret { get; }
 
     /// <summary>A fingerprint of the name and data. The same id with a different fingerprint is a mistake or an attack and is refused (E18).</summary>
     public string RequestHash()

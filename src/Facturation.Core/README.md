@@ -17,7 +17,7 @@
 | `Domain/Integrity` | financial events, chained MAC, audit | 09 |
 | `Domain/Licensing` | entitlement checks done offline | 3A |
 | `Commands/` | what can be requested (verbs) | 14 |
-| `Security/` | roles and permission table | 4 |
+| `Security/` | permission table (`CommandPermissions`), sign-in rules (`CredentialPolicy`, `LockoutPolicy`, `SecuritySettings`) | 4 |
 
 ## Never
 - Reference a database, file, network, clock or screen. If a rule needs "now", it receives the time as a parameter (so tests are exact).

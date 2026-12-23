@@ -38,11 +38,11 @@ Legend: **D** = desktop, **C** = cloud, **T** = acceptance tests from the bluepr
 - [ ] D Connection state: connected / disconnected / outcome-unknown (T E121 E122)
 
 ## 4. Sign-in and terminal pairing
-- [ ] D Users, roles, salted password hashing, deactivate keeps history (T E09)
-- [ ] D Lockout and rate limit after repeated failures; no secrets in logs (T E05)
-- [ ] D Session timeout and sign-out
+- [x] D Users, roles, salted password hashing, deactivate keeps history (T E09)  _(ADR 0012; users are created by an owner through the pipeline)_
+- [x] D Lockout and rate limit after repeated failures; no secrets in logs (T E05)  _(per account; a per-PC throttle is in BACKLOG)_
+- [x] D Session timeout and sign-out  _(30 min idle, 12 h absolute)_
 - [ ] **[v2]** D Terminal pairing: short-lived single-use invite, fingerprint check, per-device credential (T E112-E118)
-- [ ] D First-run setup: shop + owner (T E111)
+- [x] D First-run setup: shop + owner (T E111)  _(service side done; the screen is step 4)_
 
 ## 5. Licence plans, activation and offline entitlement
 - [x] C `license_plans` table + admin pages (name, seats, term, expiry mode, grace days, offline grace days, update entitlement)

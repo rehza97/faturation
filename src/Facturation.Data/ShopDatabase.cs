@@ -13,6 +13,8 @@ namespace Facturation.Data;
 /// </summary>
 public sealed class ShopDatabase
 {
+    private const int BusyWaitSeconds = 5;
+
     private readonly string _connectionString;
 
     /// <summary>Prepares access to the database file at <paramref name="path"/>, encrypted with <paramref name="key"/>.</summary>
@@ -24,20 +26,31 @@ public sealed class ShopDatabase
             DataSource = path,
             Password = key,
             Mode = SqliteOpenMode.ReadWriteCreate,
+
+            // The provider applies this wait to every command and overrides any busy_timeout pragma, so it is the one that counts.
+            DefaultTimeout = BusyWaitSeconds,
         }.ToString();
     }
 
     /// <summary>
     /// Opens a connection with write-ahead logging (readers do not block the writer),
-    /// foreign keys enforced, and a 5 second wait when the database is busy.
+    /// foreign keys enforced, and a 5 second wait when the database is busy (then it throws instead of freezing the caller).
     /// The caller must dispose the connection.
     /// </summary>
     public SqliteConnection Open()
     {
         var connection = new SqliteConnection(_connectionString);
-        connection.Open();
-        Execute(connection, "PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;");
-        return connection;
+        try
+        {
+            connection.Open();
+            Execute(connection, "PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;");
+            return connection;
+        }
+        catch
+        {
+            connection.Dispose();
+            throw;
+        }
     }
 
     /// <summary>Creates or upgrades the database structure. Safe to call on every start: finished scripts are skipped.</summary>

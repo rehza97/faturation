@@ -14,11 +14,29 @@ public sealed class UnitOfWork : IDisposable
     private readonly SqliteTransaction _transaction;
     private bool _finished;
 
-    /// <summary>Opens a connection to <paramref name="database"/> and starts the transaction.</summary>
+    /// <summary>Opens a connection to <paramref name="database"/> and starts the transaction (taking the write lock at once).</summary>
     public UnitOfWork(ShopDatabase database)
+        : this(database, forReadingOnly: false)
+    {
+    }
+
+    /// <summary>
+    /// Same, but with <paramref name="forReadingOnly"/> set it does not take the write lock, so reading (for example checking a signed-in
+    /// user on every request) never blocks a writer. Do not write through a reading unit.
+    /// </summary>
+    public UnitOfWork(ShopDatabase database, bool forReadingOnly)
     {
         _connection = database.Open();
-        _transaction = _connection.BeginTransaction(deferred: false);
+        try
+        {
+            _transaction = _connection.BeginTransaction(deferred: forReadingOnly);
+        }
+        catch
+        {
+            // The database is busy or broken: do not leave the file held open by a connection nobody owns.
+            _connection.Dispose();
+            throw;
+        }
     }
 
     /// <summary>Makes a command that runs inside this transaction. The caller disposes it.</summary>
@@ -40,12 +58,22 @@ public sealed class UnitOfWork : IDisposable
     /// <summary>Undoes everything that was not committed, then closes the connection.</summary>
     public void Dispose()
     {
-        if (!_finished)
+        try
         {
-            _transaction.Rollback();
+            if (!_finished)
+            {
+                _transaction.Rollback();
+            }
         }
-
-        _transaction.Dispose();
-        _connection.Dispose();
+        catch (Exception ex) when (ex is SqliteException || ex is InvalidOperationException)
+        {
+            // The connection is already broken. Closing it below discards the open transaction anyway, and a second
+            // error here must not hide the first one that made us get here.
+        }
+        finally
+        {
+            _transaction.Dispose();
+            _connection.Dispose();
+        }
     }
 }

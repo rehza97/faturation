@@ -21,4 +21,8 @@ The command's content must be sent in one stable text form (same request, same t
 ## Consequences
 - Handlers stay small: they never commit, never write receipts or audit lines.
 - Audit lines carry who, what and which command, never the data (it can hold personal values).
-- Not done yet: the chained integrity MAC on audit lines and financial events; the sync outbox row (it will be written inside step 4 of the transaction); a true power-cut test that kills the process (today a failure is simulated with exceptions).
+- Not done yet: the chained integrity MAC on audit lines and financial events; the sync outbox row (it will be written inside step 4 of the transaction); a power-loss test on real hardware (a hard process kill was tested; see BACKLOG).
+
+## Found while testing (2026-12-23)
+- `UnitOfWork` left its connection open (file locked) when starting the transaction failed; fixed, with a test.
+- The 5-second "database busy" wait set by pragma was really 30 seconds (the SQLite provider overrides it per command); it is now set in the connection string.

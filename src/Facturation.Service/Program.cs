@@ -3,6 +3,7 @@ using System.Net.Http;
 using System.Reflection;
 using System.ServiceProcess;
 using System.Threading;
+using Facturation.Core;
 using Facturation.Core.Security;
 using Facturation.Data;
 using Facturation.Data.Keys;
@@ -12,6 +13,7 @@ using Facturation.Platform.Reporting;
 using Facturation.Platform.Settings;
 using Facturation.Platform.Time;
 using Facturation.Service.Handlers;
+using Facturation.Service.Security;
 
 namespace Facturation.Service;
 
@@ -83,6 +85,15 @@ internal sealed class ServiceHost : IDisposable
     /// <summary>The single gate for every change to shop data. Null until <see cref="Start"/> has run.</summary>
     public CommandPipeline Pipeline { get; private set; }
 
+    /// <summary>Checks a name and secret and opens a session. Null until <see cref="Start"/> has run.</summary>
+    public SignInService SignIn { get; private set; }
+
+    /// <summary>The signed-in people. Null until <see cref="Start"/> has run.</summary>
+    public SessionStore Sessions { get; private set; }
+
+    /// <summary>Creates the shop and its owner on the very first start. Null until <see cref="Start"/> has run.</summary>
+    public FirstRunSetup FirstRun { get; private set; }
+
     private ErrorReporter _reporter;
 
     public ServiceHost(AppPaths paths)
@@ -102,8 +113,13 @@ internal sealed class ServiceHost : IDisposable
             var database = new ShopDatabase(paths.DatabaseFile, key.Key);
             database.Migrate();
 
-            // No business handlers yet: they are added as each feature is built (products, customers, invoices, payments...).
-            Pipeline = new CommandPipeline(database, new CommandPermissions(), Array.Empty<ICommandHandler>(), new SystemClock(), _reporter);
+            var clock = new SystemClock();
+            var settings = SecuritySettings.Default;
+            var hasher = new PasswordHasher();
+            Sessions = new SessionStore(database, clock, settings);
+            SignIn = new SignInService(database, hasher, Sessions, clock, settings);
+            FirstRun = new FirstRunSetup(database, hasher, clock, settings);
+            Pipeline = new CommandPipeline(database, Permissions(), Handlers(hasher, clock, settings), clock, _reporter);
             AnnounceRecoveryCode(keys, key);
             _log.Info("Service started.");
         }
@@ -114,6 +130,19 @@ internal sealed class ServiceHost : IDisposable
             throw;
         }
     }
+
+    /// <summary>Who may run which command. New commands are listed here when their handler is added.</summary>
+    private static CommandPermissions Permissions() => new CommandPermissions()
+        .Allow(CreateUserHandler.CommandName, Role.Owner)
+        .Allow(DeactivateUserHandler.CommandName, Role.Owner)
+        .Allow(ChangePasswordHandler.CommandName, Role.Cashier);
+
+    private static ICommandHandler[] Handlers(PasswordHasher hasher, IClock clock, SecuritySettings settings) => new ICommandHandler[]
+    {
+        new CreateUserHandler(hasher, clock, settings),
+        new DeactivateUserHandler(clock),
+        new ChangePasswordHandler(hasher, settings),
+    };
 
     /// <summary>
     /// Tells whoever started the service that a recovery code is waiting. The code itself goes only to the console

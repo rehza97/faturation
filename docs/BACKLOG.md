@@ -4,13 +4,33 @@
 finished, and say honestly what is built but not verified. The per-phase task lists are in `ROADMAP.md` and
 `FOUNDATION_CHECKLIST.md`; this file also holds the loose ends that do not fit there.
 
-Tags: **v1** = needed before the first shop uses it - **v2** = multi-PC / later - **verify** = built but not proven yet.
+Tags: **v1** = needed before the first shop uses it - **v2** = multi-PC / later - **verify** = built but not proven yet - **IMPORTANT** = the owner asked to come back to this later (listed first, in section 0).
 Scope decision: v1 is local, one PC (`docs/adr/0008-v1-single-pc-scope.md`).
 
-*Last updated: 2026-12-23 (after the command pipeline)*
+*Last updated: 2026-12-23 (after users and sign-in)*
 
 Status report: `docs/report/status-report.pdf` (LaTeX, 6 pages: 1 plain-words page + 5 technical; rebuild steps in `docs/report/README.md`). Its hand-written tables
 (all sections) must be reviewed whenever this file changes meaningfully.
+
+---
+
+## 0. IMPORTANT - come back to these (marked by the owner on 2026-12-23)
+Left over from users and sign-in (ADR 0012). Nothing here is broken today; each item is a gap or an unproven point to close before the first shop uses the software.
+
+**Missing features (all v1)**
+- [ ] **IMPORTANT** Owner can unlock a locked account (today a lock only ends when its time runs out).
+- [ ] **IMPORTANT** Owner can reset another user's password or PIN.
+- [ ] **IMPORTANT** "Forgot the owner password" path. Today the recovery code (ADR 0010) is the only way back; decide the safe procedure.
+- [ ] **IMPORTANT** Per-PC limit against guessing many different names (today the lockout is per account only).
+- [ ] **IMPORTANT** Re-make old password hashes at sign-in when the rounds change (`PasswordHasher.NeedsRehash` exists, nothing calls it yet).
+- [ ] **IMPORTANT** Force a new user to change the first PIN or password at their first sign-in.
+- [ ] **IMPORTANT** Count wrong current-secret attempts in `ChangePassword` toward the lockout (today the refused command is rolled back, so they are not counted).
+
+**Built but not proven (verify)**
+- [ ] **IMPORTANT** No screen and no link between the App and the Service yet: sign-in is exercised only by tests (step 4).
+- [ ] **IMPORTANT** Equal answer time for unknown names versus wrong secrets holds by construction (one hash each) but was never measured.
+- [ ] **IMPORTANT** Real Windows service test (`service-test.ps1`, run as administrator) not re-run after the sign-in step.
+- [ ] **IMPORTANT** Hash speed measured on the development PC only; a cheap shop PC may be 2 to 4 times slower. The owner chose to KEEP 100 000 rounds (about 0.27 s here) on 2026-12-23: do not change it unless a real shop PC makes sign-in feel slow.
 
 ---
 
@@ -32,7 +52,7 @@ records are **kept forever**; **existing licences keep their sold terms** when a
 - [x] DPAPI-protected database key + recovery key (E01 E02 E58 E59) - done 2026-12-23, ADR 0010. Left: first-run screen that shows the recovery code and calls `ConfirmRecoveryCodeSaved`; key rotation
 - [x] Command pipeline: command id, receipt, one transaction, audit, permissions (E16 E18 E19 E29 E42 E122) - done 2026-12-23, ADR 0011. Left: chained integrity MAC on audit lines; sync outbox row inside the transaction; the App must send each command's content in one stable text form
 - [ ] Version handshake app / pipe protocol / schema (E63 E128 E129); connection state incl. "outcome unknown" (E121 E122)
-- [ ] Users, roles, password hashing, lockout, session timeout (E05 E09); first-run setup shop + owner (E111)
+- [x] Users, roles, password hashing, lockout, session timeout (E05 E09); first-run setup shop + owner (E111) - service side done 2026-12-23, ADR 0012. Left (all v1): owner unlocks a locked account; owner resets another user's password; "forgot the owner password" path (the recovery code is the only way back today); per-PC throttle against guessing many names; re-make old hashes at sign-in (`NeedsRehash` exists, nothing calls it); force a new user to change the first PIN; count wrong `ChangePassword` attempts toward the lockout; sign-in, first-run and user screens (step 4); tune hash rounds on the slowest shop PC (100 000 now)
 - [ ] Licence client: activate, DPAPI-stored entitlement, offline verify, `LicenseState` (warn_only / block_selling / read_only), offline-grace counter (E47 E76-E79)
 - [ ] Updater: check at start, owner approval, signature + installer hash, never mid-session / open drawer, backup before migration, mandatory-release postponement (7 days), report update events (E63 E129)
 - [ ] Local backup + verified restore; sync outbox in the same transaction; uploader; daily snapshot; "last backup" visible (E42 E47-E54 E58 E59 E70 E110)
@@ -64,8 +84,10 @@ records are **kept forever**; **existing licences keep their sold terms** when a
 ## D. Built but NOT verified (be honest about these)
 - verify - Admin panel pages (Plans, Customers, Licenses, Devices, Login/2FA, Releases, Errors, Security, Audit) compile but were **never opened in a browser**
 - verify - Installer script compiles; never executed (service registration, ACLs, installation id)
-- verify - Service has never run as a real Windows service; WPF window never launched by me
-- verify - Pipeline: a power cut is simulated with exceptions and a dropped table, not by killing the process; no real business handler exists yet
+- verify - WPF window never launched by me. The Service DID run as a real Windows service on 2026-12-23 (register, start, stop, start again, delete; as LocalSystem, DPAPI key created and reused, database opened, clean stop). Not covered by that run: the installer's folder permissions, running under a dedicated service account, and a Windows restart
+- verify - Pipeline under a real process kill (2026-12-23): 40 hard kills of a saving process + 10 deaths inside a transaction, then integrity check, no partial save, every acknowledged command present, replay after restart. NOT proven: an OS-level power loss or a dying disk (a process kill does not test disk flushing; the setting is synchronous=FULL). The kill harness is a scratch tool, not part of the test suite
+- verify - Sign-in code is exercised only by tests: no screen or pipe yet. Equal timing for unknown vs known names holds by construction (one hash each), it was not measured. Hash speed measured on the development PC only (100 000 rounds = about 0.27 s); a cheap shop PC may be 2 to 4 times slower
+- verify - Pipeline: no real business handler for shop data exists yet (only user commands)
 - verify - Data-folder permissions (SYSTEM/Administrators only) that protect `db.key` come from the installer, which never ran; E01 is proven for the key file contents, not for the folder ACL
 - verify - Recovery on a really different PC (E59) is tested by imitating another PC with a different DPAPI purpose text, not on a second machine
 - verify - Redis/Celery beat jobs ran for minutes only; no long-run test
