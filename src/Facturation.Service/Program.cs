@@ -4,6 +4,7 @@ using System.Reflection;
 using System.ServiceProcess;
 using System.Threading;
 using Facturation.Core;
+using Facturation.Core.Domain.Stock;
 using Facturation.Core.Security;
 using Facturation.Data;
 using Facturation.Data.Keys;
@@ -149,13 +150,23 @@ internal sealed class ServiceHost : IDisposable
     private static CommandPermissions Permissions() => new CommandPermissions()
         .Allow(CreateUserHandler.CommandName, Role.Owner)
         .Allow(DeactivateUserHandler.CommandName, Role.Owner)
-        .Allow(ChangePasswordHandler.CommandName, Role.Cashier);
+        .Allow(ChangePasswordHandler.CommandName, Role.Cashier)
+        .Allow(SaveCatalogItemHandler.CommandName, Role.Manager)
+        .Allow(ReceiveStockHandler.CommandName, Role.Manager)
+        .Allow(AdjustStockHandler.CommandName, Role.Manager)
+        .Allow(CreateCustomerHandler.CommandName, Role.Cashier)
+        .Allow(UpdateCustomerHandler.CommandName, Role.Manager);
 
     private static ICommandHandler[] Handlers(PasswordHasher hasher, IClock clock, SecuritySettings settings) => new ICommandHandler[]
     {
         new CreateUserHandler(hasher, clock, settings),
         new DeactivateUserHandler(clock),
         new ChangePasswordHandler(hasher, settings),
+        new SaveCatalogItemHandler(clock),
+        new ReceiveStockHandler(new StockPoster(clock, StockSettings.Default)),
+        new AdjustStockHandler(new StockPoster(clock, StockSettings.Default)),
+        new CreateCustomerHandler(clock),
+        new UpdateCustomerHandler(clock),
     };
 
     /// <summary>

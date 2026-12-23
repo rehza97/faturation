@@ -6,6 +6,8 @@
         xmlns:shared="clr-namespace:Facturation.App.Views.Shared"
         xmlns:setup="clr-namespace:Facturation.App.Views.Setup"
         xmlns:settings="clr-namespace:Facturation.App.Views.Settings"
+        xmlns:stock="clr-namespace:Facturation.App.Views.Stock"
+        xmlns:customers="clr-namespace:Facturation.App.Views.Customers"
         xmlns:auto="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
         Title="{res:Text App.Title}" Width="1100" Height="720" MinWidth="900" MinHeight="600"
         WindowStartupLocation="CenterScreen" Background="{StaticResource Surface}">
@@ -19,6 +21,8 @@
         <DataTemplate DataType="{x:Type vm:SignInViewModel}"><shared:SignInView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:HomeViewModel}"><shared:HomeView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:UsersViewModel}"><settings:UsersView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ProductsViewModel}"><stock:ProductsView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:CustomersViewModel}"><customers:CustomersView /></DataTemplate>
     </Window.Resources>
     <DockPanel>
         <!-- Top bar: who is signed in and the menu. Hidden until someone signs in. -->
@@ -32,6 +36,10 @@
                 <Button DockPanel.Dock="Right" Style="{StaticResource MenuButton}" auto:AutomationProperties.AutomationId="Nav.Users"
                         Content="{res:Text Nav.Users}" Command="{Binding ShowUsersCommand}"
                         Visibility="{Binding CanManageUsers, Converter={StaticResource BoolToVisibility}}" />
+                <Button DockPanel.Dock="Right" Style="{StaticResource MenuButton}" auto:AutomationProperties.AutomationId="Nav.Customers"
+                        Content="{res:Text Nav.Customers}" Command="{Binding ShowCustomersCommand}" />
+                <Button DockPanel.Dock="Right" Style="{StaticResource MenuButton}" auto:AutomationProperties.AutomationId="Nav.Products"
+                        Content="{res:Text Nav.Products}" Command="{Binding ShowProductsCommand}" />
                 <Button DockPanel.Dock="Right" Style="{StaticResource MenuButton}" auto:AutomationProperties.AutomationId="Nav.Home"
                         Content="{res:Text Nav.Home}" Command="{Binding ShowHomeCommand}" />
                 <TextBlock DockPanel.Dock="Right" Foreground="White" VerticalAlignment="Center" Margin="0,0,16,0"

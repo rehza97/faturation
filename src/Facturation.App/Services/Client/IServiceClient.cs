@@ -37,6 +37,12 @@ public interface IServiceClient
     /// </summary>
     Task<ClientResult<CommandInfo>> SendCommandAsync(Guid commandId, string name, string payload, string secret = null);
 
+    /// <summary>Lists the products with their stock on hand (any signed-in role).</summary>
+    Task<ClientResult<ProductsInfo>> ListProductsAsync();
+
+    /// <summary>Lists the customers (any signed-in role; the private notes come back only for a manager or the owner).</summary>
+    Task<ClientResult<CustomersInfo>> ListCustomersAsync();
+
     /// <summary>Lists the shop's users (owner only).</summary>
     Task<ClientResult<UsersInfo>> ListUsersAsync();
 

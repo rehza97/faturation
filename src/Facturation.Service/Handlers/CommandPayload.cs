@@ -1,3 +1,4 @@
+using System;
 using System.Text.Json;
 
 namespace Facturation.Service.Handlers;
@@ -34,5 +35,39 @@ public sealed class CommandPayload
 
     /// <summary>The text value of <paramref name="name"/>, or null when it is absent or not text.</summary>
     public string Text(string name) =>
-        _document.RootElement.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+        Find(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    /// <summary>The whole-number value of <paramref name="name"/>, or null when it is absent or not a whole number (a fraction is not accepted).</summary>
+    public long? Integer(string name) =>
+        Find(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var number) ? number : null;
+
+    /// <summary>The true/false value of <paramref name="name"/>, or null when it is absent or not true/false.</summary>
+    public bool? Bool(string name)
+    {
+        if (!Find(name, out var value))
+        {
+            return null;
+        }
+
+        return value.ValueKind == JsonValueKind.True ? true : value.ValueKind == JsonValueKind.False ? false : null;
+    }
+
+    /// <summary>The identifier in <paramref name="name"/>, or null when it is absent or not a valid identifier.</summary>
+    public Guid? Id(string name) => System.Guid.TryParse(Text(name), out var id) ? id : null;
+
+    /// <summary>Looks a field up ignoring letter case, so <c>label</c> and <c>Label</c> are the same field.</summary>
+    private bool Find(string name, out JsonElement value)
+    {
+        foreach (var property in _document.RootElement.EnumerateObject())
+        {
+            if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
+            {
+                value = property.Value;
+                return true;
+            }
+        }
+
+        value = default;
+        return false;
+    }
 }

@@ -79,4 +79,79 @@
   <data name="Err.user_not_found" xml:space="preserve"><value>Cet utilisateur n'existe pas.</value></data>
   <data name="Err.last_owner" xml:space="preserve"><value>Impossible : c'est le dernier propriétaire actif.</value></data>
   <data name="Err.Unknown" xml:space="preserve"><value>Une erreur est survenue. Si elle se répète, utilisez « Signaler un problème » ou appelez le support.</value></data>
+  <data name="Nav.Products" xml:space="preserve"><value>Produits</value></data>
+  <data name="Products.Title" xml:space="preserve"><value>Produits et stock</value></data>
+  <data name="Products.Search" xml:space="preserve"><value>Rechercher (nom, code, code-barres)</value></data>
+  <data name="Products.ColLabel" xml:space="preserve"><value>Produit</value></data>
+  <data name="Products.ColPrice" xml:space="preserve"><value>Prix</value></data>
+  <data name="Products.ColTax" xml:space="preserve"><value>TVA</value></data>
+  <data name="Products.ColStock" xml:space="preserve"><value>Stock</value></data>
+  <data name="Products.ColStatus" xml:space="preserve"><value>État</value></data>
+  <data name="Products.NoStock" xml:space="preserve"><value>Service</value></data>
+  <data name="Products.NegativeStock" xml:space="preserve"><value>Stock négatif</value></data>
+  <data name="Products.TaxText" xml:space="preserve"><value>{0} %</value></data>
+  <data name="Products.Empty" xml:space="preserve"><value>Aucun produit pour le moment.</value></data>
+  <data name="Products.New" xml:space="preserve"><value>Nouveau produit</value></data>
+  <data name="Products.FormTitleNew" xml:space="preserve"><value>Nouveau produit</value></data>
+  <data name="Products.FormTitleEdit" xml:space="preserve"><value>Modifier le produit</value></data>
+  <data name="Products.Label" xml:space="preserve"><value>Nom du produit</value></data>
+  <data name="Products.Sku" xml:space="preserve"><value>Code interne (facultatif)</value></data>
+  <data name="Products.Barcode" xml:space="preserve"><value>Code-barres (facultatif)</value></data>
+  <data name="Products.Price" xml:space="preserve"><value>Prix de vente (DA)</value></data>
+  <data name="Products.Tax" xml:space="preserve"><value>TVA (%)</value></data>
+  <data name="Products.Tracked" xml:space="preserve"><value>Suivre le stock (décocher pour un service)</value></data>
+  <data name="Products.Active" xml:space="preserve"><value>Produit actif</value></data>
+  <data name="Products.Save" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="Products.Verify" xml:space="preserve"><value>Vérifier</value></data>
+  <data name="Products.Saved" xml:space="preserve"><value>Produit enregistré : {0}</value></data>
+  <data name="Products.StockTitle" xml:space="preserve"><value>Stock du produit sélectionné</value></data>
+  <data name="Products.Quantity" xml:space="preserve"><value>Quantité (ex. 2,5)</value></data>
+  <data name="Products.Note" xml:space="preserve"><value>Bon de livraison ou motif</value></data>
+  <data name="Products.Receive" xml:space="preserve"><value>Réceptionner</value></data>
+  <data name="Products.Correct" xml:space="preserve"><value>Corriger (− pour retirer)</value></data>
+  <data name="Products.StockUpdated" xml:space="preserve"><value>Stock mis à jour : {0}</value></data>
+  <data name="Products.ReadOnly" xml:space="preserve"><value>Vous pouvez consulter les produits. Seuls un gérant ou le propriétaire peuvent les modifier.</value></data>
+  <data name="Err.invalid_label" xml:space="preserve"><value>Entrez le nom du produit (120 caractères au plus).</value></data>
+  <data name="Err.invalid_sku" xml:space="preserve"><value>Le code interne est trop long ou contient des caractères interdits.</value></data>
+  <data name="Err.invalid_barcode" xml:space="preserve"><value>Le code-barres est trop long ou contient des caractères interdits.</value></data>
+  <data name="Err.invalid_price" xml:space="preserve"><value>Entrez un prix valide, par exemple 1 250,50.</value></data>
+  <data name="Err.invalid_tax_rate" xml:space="preserve"><value>Entrez une TVA entre 0 et 100 %.</value></data>
+  <data name="Err.invalid_quantity" xml:space="preserve"><value>Entrez une quantité valide (jusqu'à 3 décimales, pas zéro).</value></data>
+  <data name="Err.reason_required" xml:space="preserve"><value>Indiquez le motif de la correction.</value></data>
+  <data name="Err.quantity_overflow" xml:space="preserve"><value>Cette quantité dépasse la limite autorisée.</value></data>
+  <data name="Err.stock_would_go_negative" xml:space="preserve"><value>Le stock ne peut pas descendre sous zéro.</value></data>
+  <data name="Err.item_not_tracked" xml:space="preserve"><value>Ce produit est un service : il n'a pas de stock.</value></data>
+  <data name="Err.product_not_found" xml:space="preserve"><value>Ce produit n'existe pas.</value></data>
+  <data name="Err.product_inactive" xml:space="preserve"><value>Ce produit est désactivé : réactivez-le avant de modifier son stock.</value></data>
+  <data name="Err.sku_taken" xml:space="preserve"><value>Ce code interne est déjà utilisé par un autre produit.</value></data>
+  <data name="Err.barcode_taken" xml:space="preserve"><value>Ce code-barres est déjà utilisé par un autre produit.</value></data>
+  <data name="Err.tracking_locked" xml:space="preserve"><value>Ce produit a déjà des mouvements de stock : on ne peut plus changer « suivre le stock ».</value></data>
+  <data name="Nav.Customers" xml:space="preserve"><value>Clients</value></data>
+  <data name="Customers.Title" xml:space="preserve"><value>Clients</value></data>
+  <data name="Customers.Search" xml:space="preserve"><value>Rechercher (nom, code, téléphone)</value></data>
+  <data name="Customers.ColCode" xml:space="preserve"><value>Code</value></data>
+  <data name="Customers.ColName" xml:space="preserve"><value>Nom</value></data>
+  <data name="Customers.ColPhone" xml:space="preserve"><value>Téléphone</value></data>
+  <data name="Customers.ColStatus" xml:space="preserve"><value>État</value></data>
+  <data name="Customers.New" xml:space="preserve"><value>Nouveau client</value></data>
+  <data name="Customers.FormTitleNew" xml:space="preserve"><value>Nouveau client</value></data>
+  <data name="Customers.FormTitleEdit" xml:space="preserve"><value>Fiche client</value></data>
+  <data name="Customers.Code" xml:space="preserve"><value>Code client (laisser vide pour un code automatique)</value></data>
+  <data name="Customers.Name" xml:space="preserve"><value>Nom du client</value></data>
+  <data name="Customers.Phone" xml:space="preserve"><value>Téléphone (facultatif)</value></data>
+  <data name="Customers.Address" xml:space="preserve"><value>Adresse (facultatif)</value></data>
+  <data name="Customers.Notes" xml:space="preserve"><value>Notes privées (gérant seulement)</value></data>
+  <data name="Customers.Active" xml:space="preserve"><value>Client actif</value></data>
+  <data name="Customers.Save" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="Customers.Verify" xml:space="preserve"><value>Vérifier</value></data>
+  <data name="Customers.Saved" xml:space="preserve"><value>Client enregistré : {0}</value></data>
+  <data name="Customers.ReadOnly" xml:space="preserve"><value>Seul un gérant ou le propriétaire peut modifier une fiche existante. Vous pouvez ajouter un nouveau client.</value></data>
+  <data name="Customers.Empty" xml:space="preserve"><value>Aucun client pour le moment.</value></data>
+  <data name="Err.invalid_name" xml:space="preserve"><value>Entrez le nom du client (120 caractères au plus).</value></data>
+  <data name="Err.invalid_code" xml:space="preserve"><value>Le code client ne peut contenir que des lettres, des chiffres, « - » et « _ » (32 caractères au plus).</value></data>
+  <data name="Err.invalid_phone" xml:space="preserve"><value>Entrez un numéro de téléphone valide (6 à 20 caractères : chiffres, espaces, + - ( ) .).</value></data>
+  <data name="Err.invalid_address" xml:space="preserve"><value>L'adresse est trop longue (200 caractères au plus).</value></data>
+  <data name="Err.invalid_notes" xml:space="preserve"><value>Les notes sont trop longues (500 caractères au plus).</value></data>
+  <data name="Err.code_taken" xml:space="preserve"><value>Ce code client est déjà utilisé par un autre client.</value></data>
+  <data name="Err.customer_not_found" xml:space="preserve"><value>Ce client n'existe pas.</value></data>
 </root>

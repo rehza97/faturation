@@ -356,3 +356,117 @@ public class PipeServerTests : IDisposable
         Assert.Equal(Facturation.Service.Security.SignInResult.AccountDisabled, RpcErrors.AccountDisabled);
     }
 }
+
+/// <summary>Products and stock over the real pipe.</summary>
+public class ProductsOverPipeTests : IDisposable
+{
+    private readonly RpcHarness _h = new();
+
+    public void Dispose() => _h.Dispose();
+
+    private static CommandBody Body(string name, object payload) => new() { CommandId = Guid.NewGuid().ToString(), Name = name, Payload = WireJson.Write(payload) };
+
+    [Fact]
+    public void Listing_products_needs_a_session()
+    {
+        Assert.Equal(RpcErrors.SessionInvalid, _h.Raw(RpcOperations.ListProducts).ErrorCode);
+        Assert.Equal(RpcErrors.SessionInvalid, _h.Raw(RpcOperations.ListProducts, token: "fake").ErrorCode);
+    }
+
+    [Fact]
+    public void A_manager_saves_receives_and_corrects_and_every_role_can_list_with_the_stock()
+    {
+        _h.Service.AddUser("manon", Role.Manager, "manager-pass-1");
+        _h.Service.AddUser("amine", Role.Cashier, "4829");
+        var manager = _h.SignInToken("manon", "manager-pass-1");
+
+        var saved = _h.Raw(RpcOperations.Command, Body("SaveCatalogItem", new SaveCatalogItemPayload { Label = "Lait", Sku = "L1", PriceMinor = 12050, TaxRateScaled = 1900, StockTracked = true, Active = true }), manager);
+        Assert.True(saved.Ok, saved.ErrorCode);
+        var id = WireJson.Read<CommandInfo>(saved.Body).ResultRef;
+        Assert.True(_h.Raw(RpcOperations.Command, Body("ReceiveStock", new StockEntryPayload { ItemId = id, QuantityScaled = 10_000, Note = "bon 1" }), manager).Ok);
+        Assert.True(_h.Raw(RpcOperations.Command, Body("AdjustStock", new StockEntryPayload { ItemId = id, QuantityScaled = -2_500, Note = "casse" }), manager).Ok);
+
+        foreach (var token in new[] { manager, _h.SignInToken("amine", "4829") })
+        {
+            var list = WireJson.Read<ProductsInfo>(_h.Raw(RpcOperations.ListProducts, token: token).Body).Products;
+            var milk = Assert.Single(list);
+            Assert.Equal(id, milk.Id);
+            Assert.Equal("Lait", milk.Label);
+            Assert.Equal(12050, milk.PriceMinor);
+            Assert.Equal(1900, milk.TaxRateScaled);
+            Assert.Equal(7_500, milk.OnHandScaled);
+            Assert.True(milk.Active && milk.StockTracked);
+        }
+    }
+
+    [Fact]
+    public void E03_a_cashier_asking_to_change_the_catalogue_over_the_pipe_is_refused_and_audited()
+    {
+        _h.Service.AddUser("amine", Role.Cashier, "4829");
+        var cashier = _h.SignInToken("amine", "4829");
+
+        var refused = _h.Raw(RpcOperations.Command, Body("SaveCatalogItem", new SaveCatalogItemPayload { Label = "X", Active = true, StockTracked = true }), cashier);
+
+        Assert.Equal(RpcErrors.PermissionDenied, refused.ErrorCode);
+        Assert.Equal(0, _h.Service.Count("catalog_item"));
+        Assert.Equal(1, _h.Service.Count("audit_event WHERE outcome='rejected' AND action='SaveCatalogItem'"));
+    }
+}
+
+/// <summary>Customers over the real pipe.</summary>
+public class CustomersOverPipeTests : IDisposable
+{
+    private readonly RpcHarness _h = new();
+
+    public void Dispose() => _h.Dispose();
+
+    private static CommandBody Body(string name, object payload) => new() { CommandId = Guid.NewGuid().ToString(), Name = name, Payload = WireJson.Write(payload) };
+
+    [Fact]
+    public void Listing_customers_needs_a_session()
+    {
+        Assert.Equal(RpcErrors.SessionInvalid, _h.Raw(RpcOperations.ListCustomers).ErrorCode);
+        Assert.Equal(RpcErrors.SessionInvalid, _h.Raw(RpcOperations.ListCustomers, token: "fake").ErrorCode);
+    }
+
+    [Fact]
+    public void A_cashier_creates_and_lists_but_never_receives_the_private_notes_on_the_wire_while_a_manager_does()
+    {
+        _h.Service.AddUser("manon", Role.Manager, "manager-pass-1");
+        _h.Service.AddUser("amine", Role.Cashier, "4829");
+        var cashier = _h.SignInToken("amine", "4829");
+        var manager = _h.SignInToken("manon", "manager-pass-1");
+
+        var created = _h.Raw(RpcOperations.Command, Body("CreateCustomer", new CreateCustomerPayload { Name = "Karim", Phone = "0550123456", Address = "Alger", Notes = "SECRET-NOTE-42" }), cashier);
+        Assert.True(created.Ok, created.ErrorCode);
+        var id = WireJson.Read<CommandInfo>(created.Body).ResultRef;
+
+        var cashierAnswer = _h.Raw(RpcOperations.ListCustomers, token: cashier);
+        Assert.DoesNotContain("SECRET-NOTE-42", cashierAnswer.Body);
+        var cashierList = WireJson.Read<CustomersInfo>(cashierAnswer.Body).Customers;
+        var seen = Assert.Single(cashierList);
+        Assert.Equal(id, seen.Id);
+        Assert.Equal("C-0001", seen.Code);
+        Assert.Equal("Alger", seen.Address);
+        Assert.Null(seen.Notes);
+
+        var managerList = WireJson.Read<CustomersInfo>(_h.Raw(RpcOperations.ListCustomers, token: manager).Body).Customers;
+        Assert.Equal("SECRET-NOTE-42", Assert.Single(managerList).Notes);
+        var ownerList = WireJson.Read<CustomersInfo>(_h.Raw(RpcOperations.ListCustomers, token: _h.SignInToken("boss", "owner-password-1")).Body).Customers;
+        Assert.Equal("SECRET-NOTE-42", Assert.Single(ownerList).Notes);
+    }
+
+    [Fact]
+    public void E03_a_cashier_updating_a_customer_over_the_pipe_is_refused_and_audited()
+    {
+        _h.Service.AddUser("amine", Role.Cashier, "4829");
+        var cashier = _h.SignInToken("amine", "4829");
+        var id = WireJson.Read<CommandInfo>(_h.Raw(RpcOperations.Command, Body("CreateCustomer", new CreateCustomerPayload { Name = "Karim" }), cashier).Body).ResultRef;
+
+        var refused = _h.Raw(RpcOperations.Command, Body("UpdateCustomer", new UpdateCustomerPayload { Id = id, Name = "Changé", Active = false }), cashier);
+
+        Assert.Equal(RpcErrors.PermissionDenied, refused.ErrorCode);
+        Assert.Equal(1, _h.Service.Count("customer WHERE display_name='Karim' AND active=1"));
+        Assert.Equal(1, _h.Service.Count("audit_event WHERE outcome='rejected' AND action='UpdateCustomer'"));
+    }
+}

@@ -35,6 +35,8 @@ public sealed class ShellViewModel : ViewModelBase
         _statusText = StatusFor(client.State);
         ShowHomeCommand = new AsyncRelayCommand(_ => ShowHomeAsync(), _ => IsSignedIn);
         ShowUsersCommand = new AsyncRelayCommand(_ => ShowUsersAsync(), _ => CanManageUsers);
+        ShowProductsCommand = new AsyncRelayCommand(_ => ShowProductsAsync(), _ => IsSignedIn);
+        ShowCustomersCommand = new AsyncRelayCommand(_ => ShowCustomersAsync(), _ => IsSignedIn);
         SignOutCommand = new AsyncRelayCommand(_ => SignOutAsync(), _ => IsSignedIn);
         client.StateChanged += () => _post(() => StatusText = StatusFor(client.State));
         client.SessionLost += code => _post(() => OnSessionLost(code));
@@ -65,6 +67,12 @@ public sealed class ShellViewModel : ViewModelBase
 
     /// <summary>The "Accueil" menu button.</summary>
     public AsyncRelayCommand ShowHomeCommand { get; }
+
+    /// <summary>The "Produits" menu button (every signed-in role).</summary>
+    public AsyncRelayCommand ShowProductsCommand { get; }
+
+    /// <summary>The "Clients" menu button (every signed-in role).</summary>
+    public AsyncRelayCommand ShowCustomersCommand { get; }
 
     /// <summary>The "Utilisateurs" menu button.</summary>
     public AsyncRelayCommand ShowUsersCommand { get; }
@@ -137,6 +145,20 @@ public sealed class ShellViewModel : ViewModelBase
         await users.LoadAsync();
     }
 
+    private async Task ShowProductsAsync()
+    {
+        var products = new ProductsViewModel(_client, _user.Role);
+        Content = products;
+        await products.LoadAsync();
+    }
+
+    private async Task ShowCustomersAsync()
+    {
+        var customers = new CustomersViewModel(_client, _user.Role);
+        Content = customers;
+        await customers.LoadAsync();
+    }
+
     private async Task SignOutAsync()
     {
         await _client.SignOutAsync();
@@ -168,6 +190,8 @@ public sealed class ShellViewModel : ViewModelBase
         Raise(nameof(CanManageUsers));
         ShowHomeCommand.Refresh();
         ShowUsersCommand.Refresh();
+        ShowProductsCommand.Refresh();
+        ShowCustomersCommand.Refresh();
         SignOutCommand.Refresh();
     }
 

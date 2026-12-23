@@ -85,11 +85,26 @@ public sealed class FakeServiceClient : IServiceClient
         return Task.CompletedTask;
     }
 
-    public Task<ClientResult<CommandInfo>> SendCommandAsync(Guid commandId, string name, string payload, string secret = null)
+    public TaskCompletionSource<bool> HoldCommand { get; set; }
+
+    public async Task<ClientResult<CommandInfo>> SendCommandAsync(Guid commandId, string name, string payload, string secret = null)
     {
         Commands.Add((commandId, name, payload, secret));
-        return Task.FromResult(CommandResults.Count > 0 ? CommandResults.Dequeue() : ClientResult<CommandInfo>.Success(new CommandInfo { ResultRef = "r" }));
+        if (HoldCommand != null)
+        {
+            await HoldCommand.Task;
+        }
+
+        return CommandResults.Count > 0 ? CommandResults.Dequeue() : ClientResult<CommandInfo>.Success(new CommandInfo { ResultRef = "r" });
     }
+
+    public ClientResult<ProductsInfo> ProductsResult { get; set; } = ClientResult<ProductsInfo>.Success(new ProductsInfo());
+
+    public Task<ClientResult<ProductsInfo>> ListProductsAsync() => Task.FromResult(ProductsResult);
+
+    public ClientResult<CustomersInfo> CustomersResult { get; set; } = ClientResult<CustomersInfo>.Success(new CustomersInfo());
+
+    public Task<ClientResult<CustomersInfo>> ListCustomersAsync() => Task.FromResult(CustomersResult);
 
     public Task<ClientResult<UsersInfo>> ListUsersAsync() => Task.FromResult(UsersResult);
 

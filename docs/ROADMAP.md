@@ -32,7 +32,14 @@ The cross-cutting must-haves (error reporting, sign-in, licensing, updates, back
 - [x] WPF shell: sign-in, main window, navigation (French) - sign-in, first-run, recovery code, home, users; navigation grows with each feature
 - [x] First-run setup (shop + owner)
 
-## P2 Reference data and stock - P3 Invoicing - P4 Cash and credit - P5 Reports - P6 Cloud and licensing - P7 QA and deployment
+## P2 - Reference data and stock
+- [x] Products and services, tax rate per product (ADR 0014)
+- [x] Receive stock, correct stock with a reason, append-only stock history
+- [x] Products screen with search; cashier read-only
+- [x] Customer profiles: create, change, switch off, search; private notes (ADR 0015)
+- [ ] Next: P3 invoicing and payment
+
+## P3 Invoicing - P4 Cash and credit - P5 Reports - P6 Cloud and licensing - P7 QA and deployment
 Detailed task lists are added when the previous phase is done.
 
 

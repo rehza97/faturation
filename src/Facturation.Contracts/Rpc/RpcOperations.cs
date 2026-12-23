@@ -26,4 +26,10 @@ public static class RpcOperations
 
     /// <summary>The owner confirms the recovery code was written down; the service forgets its stored copy. Owner only.</summary>
     public const string ConfirmRecoverySaved = "ConfirmRecoverySaved";
+
+    /// <summary>Lists the products with their stock on hand. Any signed-in role.</summary>
+    public const string ListProducts = "ListProducts";
+
+    /// <summary>Lists the customers. Any signed-in role; the private notes are filled only for a manager or the owner.</summary>
+    public const string ListCustomers = "ListCustomers";
 }

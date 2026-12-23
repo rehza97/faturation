@@ -49,6 +49,8 @@ public sealed class SecurityHarness
 
     public SecuritySettings Settings { get; } = new();
 
+    public Facturation.Core.Domain.Stock.StockSettings StockSettings { get; } = new();
+
     public PasswordHasher Hasher { get; } = new(1000);
 
     public SessionStore Sessions { get; private set; }
@@ -75,12 +77,22 @@ public sealed class SecurityHarness
         var permissions = new CommandPermissions()
             .Allow(CreateUserHandler.CommandName, Role.Owner)
             .Allow(DeactivateUserHandler.CommandName, Role.Owner)
-            .Allow(ChangePasswordHandler.CommandName, Role.Cashier);
+            .Allow(ChangePasswordHandler.CommandName, Role.Cashier)
+            .Allow(SaveCatalogItemHandler.CommandName, Role.Manager)
+            .Allow(ReceiveStockHandler.CommandName, Role.Manager)
+            .Allow(AdjustStockHandler.CommandName, Role.Manager)
+            .Allow(CreateCustomerHandler.CommandName, Role.Cashier)
+            .Allow(UpdateCustomerHandler.CommandName, Role.Manager);
         var handlers = new ICommandHandler[]
         {
             new CreateUserHandler(Hasher, Clock, Settings),
             new DeactivateUserHandler(Clock),
             new ChangePasswordHandler(Hasher, Settings),
+            new SaveCatalogItemHandler(Clock),
+            new ReceiveStockHandler(new StockPoster(Clock, StockSettings)),
+            new AdjustStockHandler(new StockPoster(Clock, StockSettings)),
+            new CreateCustomerHandler(Clock),
+            new UpdateCustomerHandler(Clock),
         };
         Pipeline = new CommandPipeline(Database, permissions, handlers, Clock, reporter);
     }
@@ -110,6 +122,15 @@ public sealed class SecurityHarness
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT count(*) FROM " + tableAndFilter;
         return Convert.ToInt32(command.ExecuteScalar());
+    }
+
+    /// <summary>Runs a query that returns one value, for example a sum.</summary>
+    public object Scalar(string sql)
+    {
+        using var connection = Database.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        return command.ExecuteScalar();
     }
 
     /// <summary>All text the system keeps that could leak a secret: audit lines, command receipts and error reports.</summary>

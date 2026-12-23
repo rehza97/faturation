@@ -83,6 +83,12 @@ public sealed class PipeServiceClient : IServiceClient, IDisposable
         CallAsync<CommandInfo>(RpcOperations.Command, new CommandBody { CommandId = commandId.ToString(), Name = name, Payload = payload, Secret = secret }, useSession: true, isChange: true);
 
     /// <inheritdoc />
+    public Task<ClientResult<ProductsInfo>> ListProductsAsync() => CallAsync<ProductsInfo>(RpcOperations.ListProducts, null, useSession: true);
+
+    /// <inheritdoc />
+    public Task<ClientResult<CustomersInfo>> ListCustomersAsync() => CallAsync<CustomersInfo>(RpcOperations.ListCustomers, null, useSession: true);
+
+    /// <inheritdoc />
     public Task<ClientResult<UsersInfo>> ListUsersAsync() => CallAsync<UsersInfo>(RpcOperations.ListUsers, null, useSession: true);
 
     /// <inheritdoc />

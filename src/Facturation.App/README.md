@@ -8,6 +8,8 @@
 - `Views/` - XAML screens (`ShellWindow` picks the screen for the current view-model; text comes from `{res:Text Key}`), grouped by area (Pos, Invoices, Customers, Stock, Incidents, Cash, Reports, Settings, Setup).
 - `ViewModels/` - one view-model per screen: holds screen state and turns clicks into commands. No business rules.
 - `Services/Client` - `IServiceClient` / `PipeServiceClient`: sends Contracts messages over the pipe, keeps the connection state, re-sends an unanswered change with the SAME command id (ADR 0013). `ViewModels/SafeCommandSender` keeps that id until the outcome is known.
+- `ViewModels/ProductsViewModel` + `Views/Stock/ProductsView` - products list, search, edit form, receive and correct stock (ADR 0014); `Platform/Formatting/InputParser` turns typed French numbers into whole numbers.
+- `ViewModels/CustomersViewModel` + `Views/Customers/CustomersView` - customers list, search, form; a cashier can add but not change (ADR 0015).
 - `Services/Printing`, `Services/Camera` - hardware.
 - `Resources/` - `Strings/Strings.resx` holds ALL user-visible French text; read it with `Texts.Get("Key")`. Never write a literal string in XAML or code.
 - `App.xaml.cs` starts the diagnostics (log, error reporter, background uploader) and catches screen-thread errors. Screens add steps with `App.Breadcrumbs.Add("screen", "Invoices")`.

@@ -38,6 +38,8 @@ public sealed class RpcDispatcher
     private readonly Guid _deviceId;
     private readonly UserRepository _users = new();
     private readonly AuditRepository _audit = new();
+    private readonly CatalogRepository _catalog = new();
+    private readonly CustomerRepository _customerRecords = new();
 
     /// <summary>Creates the dispatcher from the service's parts.</summary>
     public RpcDispatcher(CommandPipeline pipeline, SignInService signIn, SessionStore sessions, FirstRunSetup firstRun, DatabaseKeyStore keys,
@@ -91,6 +93,8 @@ public sealed class RpcDispatcher
                 _sessions.SignOut(request.SessionToken);
                 return Succeeded(null);
             case RpcOperations.Command: return Command(request);
+            case RpcOperations.ListProducts: return SignedIn(request, _ => ListProducts());
+            case RpcOperations.ListCustomers: return SignedIn(request, ListCustomers);
             case RpcOperations.ListUsers: return OwnerOnly(request, RpcOperations.ListUsers, _ => ListUsers());
             case RpcOperations.GetRecoveryCode: return OwnerOnly(request, RpcOperations.GetRecoveryCode, _ => GetRecoveryCode());
             case RpcOperations.ConfirmRecoverySaved: return OwnerOnly(request, RpcOperations.ConfirmRecoverySaved, _ => ConfirmRecoverySaved());
@@ -161,6 +165,49 @@ public sealed class RpcDispatcher
         return outcome.Succeeded
             ? Succeeded(new CommandInfo { ResultRef = outcome.ResultRef, IsReplay = outcome.IsReplay })
             : Refused(outcome.ErrorCode);
+    }
+
+    /// <summary>Runs a read that any signed-in person may do. The session is checked first; the action learns the role so it can leave private data out.</summary>
+    private RpcResponse SignedIn(RpcRequest request, Func<Role, RpcResponse> action)
+    {
+        var session = _sessions.ActorFor(request.SessionToken);
+        return session.Ok ? action(session.Actor.Role) : Refused(session.ErrorCode);
+    }
+
+    /// <summary>Lists customers. The private notes are filled only for a manager or the owner: a cashier's answer never contains them.</summary>
+    private RpcResponse ListCustomers(Role role)
+    {
+        var mayReadNotes = role == Role.Manager || role == Role.Owner;
+        using var unit = new UnitOfWork(_database, forReadingOnly: true);
+        var customers = _customerRecords.List(unit).Select(c => new CustomerSummary
+        {
+            Id = c.Id.ToString(),
+            Code = c.Code,
+            Name = c.Name,
+            Phone = c.Phone,
+            Address = c.Address,
+            Notes = mayReadNotes ? c.Notes : null,
+            Active = c.Active,
+        }).ToList();
+        return Succeeded(new CustomersInfo { Customers = customers });
+    }
+
+    private RpcResponse ListProducts()
+    {
+        using var unit = new UnitOfWork(_database, forReadingOnly: true);
+        var products = _catalog.ListWithStock(unit).Select(p => new ProductSummary
+        {
+            Id = p.Id.ToString(),
+            Label = p.Label,
+            Sku = p.Sku,
+            Barcode = p.Barcode,
+            PriceMinor = p.PriceMinor,
+            TaxRateScaled = p.TaxRateScaled,
+            StockTracked = p.StockTracked,
+            Active = p.Active,
+            OnHandScaled = p.OnHandScaled,
+        }).ToList();
+        return Succeeded(new ProductsInfo { Products = products });
     }
 
     /// <summary>Runs an owner-only read or action. A refused attempt is written to the audit trail (test E03).</summary>

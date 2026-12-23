@@ -35,6 +35,17 @@
         <Setter Property="Margin" Value="0,12,0,0" />
     </Style>
 
+    <!-- A message under a form: red for a problem, green for a confirmation (the view-model says which with MessageIsError). -->
+    <Style x:Key="StatusMessage" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+        <Setter Property="Foreground" Value="{StaticResource Danger}" />
+        <Setter Property="Margin" Value="0,12,0,0" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding MessageIsError}" Value="False">
+                <Setter Property="Foreground" Value="{StaticResource Success}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
     <Style TargetType="TextBox">
         <Setter Property="FontFamily" Value="Segoe UI" />
         <Setter Property="FontSize" Value="18" />

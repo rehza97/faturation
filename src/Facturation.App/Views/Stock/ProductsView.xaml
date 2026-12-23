@@ -1,0 +1,129 @@
+<UserControl x:Class="Facturation.App.Views.Stock.ProductsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Facturation.App.Resources"
+             xmlns:auto="clr-namespace:System.Windows.Automation;assembly=PresentationCore">
+    <Grid Margin="32,24,32,16">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="400" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Left: search and the list. Everyone signed in sees this. -->
+        <Grid Grid.Column="0" Margin="0,0,24,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Style="{StaticResource Title}" Text="{res:Text Products.Title}" />
+            <StackPanel Grid.Row="1" Margin="0,4,0,8">
+                <TextBlock Style="{StaticResource Label}" Margin="0,0,0,4" Text="{res:Text Products.Search}" />
+                <TextBox auto:AutomationProperties.AutomationId="Products.Search" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+            <ListView Grid.Row="2" auto:AutomationProperties.AutomationId="Products.List" ItemsSource="{Binding Products}"
+                      SelectedItem="{Binding SelectedProduct, Mode=TwoWay}" SelectionMode="Single" FontSize="15" BorderBrush="{StaticResource Border}">
+                <ListView.View>
+                    <GridView>
+                        <GridViewColumn Header="{res:Text Products.ColLabel}" Width="210" DisplayMemberBinding="{Binding Label}" />
+                        <GridViewColumn Header="{res:Text Products.ColPrice}" Width="110" DisplayMemberBinding="{Binding PriceText}" />
+                        <GridViewColumn Header="{res:Text Products.ColTax}" Width="55" DisplayMemberBinding="{Binding TaxText}" />
+                        <GridViewColumn Header="{res:Text Products.ColStock}" Width="115">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding StockText}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsStockNegative}" Value="True">
+                                                            <Setter Property="Foreground" Value="{StaticResource Danger}" />
+                                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock FontSize="12" Foreground="{StaticResource Danger}" Text="{Binding StockWarning}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Header="{res:Text Products.ColStatus}" Width="85" DisplayMemberBinding="{Binding StatusText}" />
+                    </GridView>
+                </ListView.View>
+            </ListView>
+        </Grid>
+
+        <!-- Right: forms. Only a manager or the owner sees them; a cashier sees the notice instead. -->
+        <TextBlock Grid.Column="1" VerticalAlignment="Top" Margin="0,70,0,0" Foreground="{StaticResource TextMuted}"
+                   auto:AutomationProperties.AutomationId="Products.ReadOnlyNotice" Text="{Binding ReadOnlyNotice}" />
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto"
+                      Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel>
+                <Border Style="{StaticResource FormCard}" Width="Auto" Padding="20" IsEnabled="{Binding IsFormEnabled}">
+                    <StackPanel>
+                        <TextBlock FontSize="20" FontWeight="SemiBold" auto:AutomationProperties.AutomationId="Products.FormTitle" Text="{Binding FormTitle}" />
+                        <TextBlock Style="{StaticResource Label}" Margin="0,8,0,2" Text="{res:Text Products.Label}" />
+                        <TextBox auto:AutomationProperties.AutomationId="Products.Label" Text="{Binding Label, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Style="{StaticResource Label}" Margin="0,8,0,2" Text="{res:Text Products.Sku}" />
+                        <TextBox auto:AutomationProperties.AutomationId="Products.Sku" Text="{Binding Sku, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Style="{StaticResource Label}" Margin="0,8,0,2" Text="{res:Text Products.Barcode}" />
+                        <TextBox auto:AutomationProperties.AutomationId="Products.Barcode" Text="{Binding Barcode, UpdateSourceTrigger=PropertyChanged}" />
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="110" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Style="{StaticResource Label}" Margin="0,0,0,2" Text="{res:Text Products.Price}" />
+                                <TextBox auto:AutomationProperties.AutomationId="Products.Price" Text="{Binding Price, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Style="{StaticResource Label}" Margin="0,0,0,2" Text="{res:Text Products.Tax}" />
+                                <TextBox auto:AutomationProperties.AutomationId="Products.Tax" Text="{Binding Tax, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                        </Grid>
+                        <CheckBox Margin="0,12,0,0" auto:AutomationProperties.AutomationId="Products.Tracked" Content="{res:Text Products.Tracked}" IsChecked="{Binding Tracked}" />
+                        <CheckBox Margin="0,6,0,0" auto:AutomationProperties.AutomationId="Products.Active" Content="{res:Text Products.Active}" IsChecked="{Binding Active}" />
+                    </StackPanel>
+                </Border>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0" Margin="0,12,0,0" auto:AutomationProperties.AutomationId="Products.New"
+                            Style="{StaticResource MenuButton}" Foreground="{StaticResource Brand}" BorderBrush="{StaticResource Brand}"
+                            Content="{res:Text Products.New}" Command="{Binding NewCommand}" />
+                    <Button Grid.Column="2" Margin="0,12,0,0" auto:AutomationProperties.AutomationId="Products.Save"
+                            Content="{Binding SaveButtonText}" Command="{Binding SaveCommand}" />
+                </Grid>
+
+                <Border Style="{StaticResource FormCard}" Width="Auto" Padding="20" Margin="0,20,0,0" IsEnabled="{Binding IsFormEnabled}">
+                    <StackPanel>
+                        <TextBlock FontSize="18" FontWeight="SemiBold" Text="{res:Text Products.StockTitle}" />
+                        <TextBlock Style="{StaticResource Label}" Margin="0,8,0,2" Text="{res:Text Products.Quantity}" />
+                        <TextBox auto:AutomationProperties.AutomationId="Products.Quantity" Text="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Style="{StaticResource Label}" Margin="0,8,0,2" Text="{res:Text Products.Note}" />
+                        <TextBox auto:AutomationProperties.AutomationId="Products.Note" Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                </Border>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0" Margin="0,12,0,0" auto:AutomationProperties.AutomationId="Products.Receive"
+                            Content="{res:Text Products.Receive}" Command="{Binding ReceiveCommand}" />
+                    <Button Grid.Column="2" Margin="0,12,0,0" auto:AutomationProperties.AutomationId="Products.Correct"
+                            Content="{res:Text Products.Correct}" Command="{Binding CorrectCommand}" />
+                </Grid>
+                <TextBlock Style="{StaticResource StatusMessage}" auto:AutomationProperties.AutomationId="Products.Message" Text="{Binding Message}" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>
