@@ -27,6 +27,20 @@ public sealed class UserRepository
         return ReadOne(command);
     }
 
+    /// <summary>Every user of the shop, by name. Deactivated users are included (their history still points at them).</summary>
+    public System.Collections.Generic.List<UserRecord> ListAll(UnitOfWork unit)
+    {
+        using var command = unit.CreateCommand("SELECT " + Columns + " FROM app_user ORDER BY lower(username)");
+        using var reader = command.ExecuteReader();
+        var users = new System.Collections.Generic.List<UserRecord>();
+        while (reader.Read())
+        {
+            users.Add(Read(reader));
+        }
+
+        return users;
+    }
+
     /// <summary>How many active owners the shop has. The last one can never be deactivated.</summary>
     public int CountActiveOwners(UnitOfWork unit)
     {
@@ -91,11 +105,11 @@ public sealed class UserRepository
     private static UserRecord ReadOne(SqliteCommand command)
     {
         using var reader = command.ExecuteReader();
-        if (!reader.Read())
-        {
-            return null;
-        }
+        return reader.Read() ? Read(reader) : null;
+    }
 
+    private static UserRecord Read(SqliteDataReader reader)
+    {
         return new UserRecord
         {
             Id = Guid.Parse(reader.GetString(0)),

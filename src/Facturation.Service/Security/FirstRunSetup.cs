@@ -49,6 +49,11 @@ public sealed class FirstRunSetup
     /// <summary>Creates the shop and its owner. Returns an error code and changes nothing when anything is wrong.</summary>
     public FirstRunResult Create(string shopName, string ownerUsername, string ownerPassword)
     {
+        if (!IsNeeded())
+        {
+            return FirstRunResult.Refused(AlreadySetUp); // checked first: a finished installation must never be probed with new names
+        }
+
         var problem = string.IsNullOrWhiteSpace(shopName) ? ShopNameRequired
             : _credentials.CheckUsername(ownerUsername) ?? _credentials.Check(Role.Owner, ownerPassword);
         if (problem != null)

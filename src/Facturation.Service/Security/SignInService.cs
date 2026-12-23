@@ -94,7 +94,7 @@ public sealed class SignInService
             unit.Commit();
         }
 
-        return SignInResult.Success(_sessions.Open(checkedUser.Id), checkedUser.Id, checkedUser.ShopId, checkedUser.Role);
+        return SignInResult.Success(_sessions.Open(checkedUser.Id), checkedUser.Id, checkedUser.Username, checkedUser.ShopId, checkedUser.Role);
     }
 
     private SignInResult RegisterWrongAnswer(UserRecord checkedUser)

@@ -73,6 +73,15 @@ public sealed class ShopDatabase
         }
     }
 
+    /// <summary>How many structure scripts have been applied. Shown to the screens so a mismatch between program and database is visible (test E63).</summary>
+    public int SchemaVersion()
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM schema_version";
+        return Convert.ToInt32(command.ExecuteScalar());
+    }
+
     private static bool WasApplied(SqliteConnection connection, string script)
     {
         using var command = connection.CreateCommand();

@@ -10,4 +10,4 @@
 - Results carry either the data or an error code - never an exception across the pipe.
 - Adding or changing a message is an interface change: bump the RPC version and note it in the release.
 
-(Empty until phase P1 adds the first messages: sign-in and catalogue.)
+Today: the pipe conversation in `Rpc/` (hello, first-run, sign-in, commands, users, recovery code). Business messages are added with each feature.

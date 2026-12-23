@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using System.Resources;
 
@@ -14,4 +15,7 @@ public static class Texts
 
     /// <summary>Returns the text for <paramref name="key"/>.</summary>
     public static string Get(string key) => Manager.GetString(key) ?? "[" + key + "]";
+
+    /// <summary>Returns the text for <paramref name="key"/> with <c>{0}</c>, <c>{1}</c> filled in (for example a name or a number of minutes).</summary>
+    public static string Format(string key, params object[] values) => string.Format(CultureInfo.CurrentCulture, Get(key), values);
 }

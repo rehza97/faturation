@@ -1,0 +1,45 @@
+using System.Windows;
+using System.Windows.Controls;
+using Facturation.App.ViewModels;
+
+namespace Facturation.App.Views.Setup;
+
+/// <summary>The first-run form. The code-behind only connects the two password boxes.</summary>
+public partial class FirstRunView : UserControl
+{
+    /// <summary>Creates the view.</summary>
+    public FirstRunView()
+    {
+        InitializeComponent();
+        DataContextChanged += OnDataContextChanged;
+        Loaded += (_, _) => ShopBox.Focus();
+    }
+
+    private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is FirstRunViewModel model)
+        {
+            model.ClearSecretsRequested += () =>
+            {
+                PasswordBox.Clear();
+                ConfirmBox.Clear();
+            };
+        }
+    }
+
+    private void OnPasswordChanged(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is FirstRunViewModel model)
+        {
+            model.Password = PasswordBox.Password;
+        }
+    }
+
+    private void OnConfirmChanged(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is FirstRunViewModel model)
+        {
+            model.PasswordConfirm = ConfirmBox.Password;
+        }
+    }
+}

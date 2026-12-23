@@ -1,0 +1,19 @@
+<UserControl x:Class="Facturation.App.Views.Shared.SignInView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Facturation.App.Resources"
+             xmlns:auto="clr-namespace:System.Windows.Automation;assembly=PresentationCore">
+    <Border Style="{StaticResource FormCard}">
+        <StackPanel>
+            <TextBlock Style="{StaticResource Title}" Text="{res:Text SignIn.Title}" />
+            <TextBlock Style="{StaticResource Label}" Text="{res:Text SignIn.Username}" />
+            <TextBox x:Name="UsernameBox" auto:AutomationProperties.AutomationId="SignIn.Username"
+                     Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Style="{StaticResource Label}" Text="{res:Text SignIn.Secret}" />
+            <PasswordBox x:Name="SecretBox" auto:AutomationProperties.AutomationId="SignIn.Secret" PasswordChanged="OnSecretChanged" />
+            <TextBlock Style="{StaticResource Error}" auto:AutomationProperties.AutomationId="SignIn.Message" Text="{Binding Message}" />
+            <Button IsDefault="True" auto:AutomationProperties.AutomationId="SignIn.Button"
+                    Content="{res:Text SignIn.Button}" Command="{Binding SignInCommand}" />
+        </StackPanel>
+    </Border>
+</UserControl>

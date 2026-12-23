@@ -1,0 +1,182 @@
+using System;
+using System.Threading.Tasks;
+using Facturation.App.Resources;
+using Facturation.App.Services.Client;
+using Facturation.Contracts.Rpc;
+
+namespace Facturation.App.ViewModels;
+
+/// <summary>
+/// The main window's brain. It decides which screen is showing: waiting for the service, a version problem, first-run, sign-in, the
+/// recovery code, home or the users list. It keeps no business rules: it asks the service and shows the answer.
+/// </summary>
+public sealed class ShellViewModel : ViewModelBase
+{
+    private static readonly TimeSpan RetryEvery = TimeSpan.FromSeconds(2);
+
+    private readonly IServiceClient _client;
+    private readonly Action<Action> _post;
+    private readonly Func<TimeSpan, Task> _delay;
+    private ViewModelBase _content;
+    private SignInInfo _user;
+    private bool _stopped;
+    private string _statusText;
+
+    /// <summary>Creates the shell.</summary>
+    /// <param name="client">The link to the service.</param>
+    /// <param name="post">Runs an action on the screen's thread. The real App passes the WPF dispatcher; tests leave it null (run at once).</param>
+    /// <param name="delay">Waits between attempts to reach the service. Tests pass an instant one.</param>
+    public ShellViewModel(IServiceClient client, Action<Action> post = null, Func<TimeSpan, Task> delay = null)
+    {
+        _client = client;
+        _post = post ?? (action => action());
+        _delay = delay ?? Task.Delay;
+        _content = new ConnectionWaitViewModel();
+        _statusText = StatusFor(client.State);
+        ShowHomeCommand = new AsyncRelayCommand(_ => ShowHomeAsync(), _ => IsSignedIn);
+        ShowUsersCommand = new AsyncRelayCommand(_ => ShowUsersAsync(), _ => CanManageUsers);
+        SignOutCommand = new AsyncRelayCommand(_ => SignOutAsync(), _ => IsSignedIn);
+        client.StateChanged += () => _post(() => StatusText = StatusFor(client.State));
+        client.SessionLost += code => _post(() => OnSessionLost(code));
+    }
+
+    /// <summary>The screen currently showing (the window picks the matching view).</summary>
+    public ViewModelBase Content
+    {
+        get => _content;
+        private set => Set(ref _content, value);
+    }
+
+    /// <summary>The connection state in words, for the status bar.</summary>
+    public string StatusText
+    {
+        get => _statusText;
+        private set => Set(ref _statusText, value);
+    }
+
+    /// <summary>True while someone is signed in.</summary>
+    public bool IsSignedIn => _user != null;
+
+    /// <summary>"name (role)" for the status bar, or empty.</summary>
+    public string UserText => _user == null ? string.Empty : Texts.Format("Shell.SignedInAs", _user.Username, RoleNames.For(_user.Role));
+
+    /// <summary>True for the owner, who gets the users menu. (The service enforces it too; this only decides what to show.)</summary>
+    public bool CanManageUsers => _user != null && _user.Role == "Owner";
+
+    /// <summary>The "Accueil" menu button.</summary>
+    public AsyncRelayCommand ShowHomeCommand { get; }
+
+    /// <summary>The "Utilisateurs" menu button.</summary>
+    public AsyncRelayCommand ShowUsersCommand { get; }
+
+    /// <summary>The "Se déconnecter" button.</summary>
+    public AsyncRelayCommand SignOutCommand { get; }
+
+    /// <summary>Finds the service and shows the first screen. Keeps trying, calmly, while the service is not there.</summary>
+    public async Task StartAsync()
+    {
+        while (!_stopped)
+        {
+            var hello = await _client.HelloAsync();
+            if (hello.Ok)
+            {
+                if (hello.Value.FirstRunNeeded)
+                {
+                    Content = new FirstRunViewModel(_client, OnSignedInAsync, StartAsync);
+                }
+                else
+                {
+                    ShowSignIn(null);
+                }
+
+                return;
+            }
+
+            if (hello.ErrorCode == RpcErrors.ClientIncompatible)
+            {
+                var versions = hello.BodyAs<HelloInfo>();
+                Content = new IncompatibleViewModel(RpcVersion.Current, versions?.MinimumClientVersion ?? RpcVersion.Current);
+                return;
+            }
+
+            Content = new ConnectionProblemViewModel();
+            await _delay(RetryEvery);
+        }
+    }
+
+    /// <summary>Stops the retry loop (when the window closes).</summary>
+    public void Stop() => _stopped = true;
+
+    private void ShowSignIn(string message) => Content = new SignInViewModel(_client, OnSignedInAsync, message);
+
+    private async Task OnSignedInAsync(SignInInfo info)
+    {
+        _user = info;
+        RaiseUserChanged();
+        if (info.RecoveryCodePending)
+        {
+            var recovery = new RecoveryCodeViewModel(_client, ShowHomeAsync);
+            Content = recovery;
+            await recovery.LoadAsync();
+            return;
+        }
+
+        await ShowHomeAsync();
+    }
+
+    private Task ShowHomeAsync()
+    {
+        Content = new HomeViewModel(_user.Username, _user.Role);
+        return Task.CompletedTask;
+    }
+
+    private async Task ShowUsersAsync()
+    {
+        var users = new UsersViewModel(_client, _user.UserId);
+        Content = users;
+        await users.LoadAsync();
+    }
+
+    private async Task SignOutAsync()
+    {
+        await _client.SignOutAsync();
+        EndSession();
+        ShowSignIn(null);
+    }
+
+    private void OnSessionLost(string code)
+    {
+        if (_user == null)
+        {
+            return;
+        }
+
+        EndSession();
+        ShowSignIn(ErrorTexts.For(code));
+    }
+
+    private void EndSession()
+    {
+        _user = null;
+        RaiseUserChanged();
+    }
+
+    private void RaiseUserChanged()
+    {
+        Raise(nameof(IsSignedIn));
+        Raise(nameof(UserText));
+        Raise(nameof(CanManageUsers));
+        ShowHomeCommand.Refresh();
+        ShowUsersCommand.Refresh();
+        SignOutCommand.Refresh();
+    }
+
+    private static string StatusFor(ConnectionState state) => Texts.Get("Status." + state);
+}
+
+/// <summary>The very first screen, shown for an instant while the App asks the service for its greeting.</summary>
+public sealed class ConnectionWaitViewModel : ViewModelBase
+{
+    /// <summary>"Connexion au service Facturation…".</summary>
+    public string Text => Texts.Get("Connect.Waiting");
+}

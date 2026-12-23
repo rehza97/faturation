@@ -7,12 +7,14 @@ using Facturation.Core;
 using Facturation.Core.Security;
 using Facturation.Data;
 using Facturation.Data.Keys;
+using Facturation.Platform.Ipc;
 using Facturation.Platform.Logging;
 using Facturation.Platform.Paths;
 using Facturation.Platform.Reporting;
 using Facturation.Platform.Settings;
 using Facturation.Platform.Time;
 using Facturation.Service.Handlers;
+using Facturation.Service.Rpc;
 using Facturation.Service.Security;
 
 namespace Facturation.Service;
@@ -25,7 +27,7 @@ internal static class Program
         if (Environment.UserInteractive)
         {
             Console.WriteLine("Facturation service (console mode). Press Enter to stop.");
-            using var host = new ServiceHost(ConsolePaths());
+            using var host = new ServiceHost(ConsolePaths(), PipeNames.FromEnvironmentOrDefault());
             host.Start();
             Console.ReadLine();
             host.Stop();
@@ -50,7 +52,7 @@ internal static class Program
 /// <summary>The thin Windows-service wrapper. All real work is in <see cref="ServiceHost"/>.</summary>
 internal sealed class FacturationWindowsService : ServiceBase
 {
-    private readonly ServiceHost _host = new(AppPaths.ForMachine());
+    private readonly ServiceHost _host = new(AppPaths.ForMachine(), PipeNames.Default);
 
     public FacturationWindowsService()
     {
@@ -81,9 +83,14 @@ internal sealed class ServiceHost : IDisposable
     private readonly CancellationTokenSource _stop = new();
     private ILog _log = NullLog.Instance;
     private readonly AppPaths _paths;
+    private readonly string _pipeName;
+    private PipeServer _pipeServer;
 
     /// <summary>The single gate for every change to shop data. Null until <see cref="Start"/> has run.</summary>
     public CommandPipeline Pipeline { get; private set; }
+
+    /// <summary>The database key store (the first-run screen reads the recovery code through it). Null until <see cref="Start"/> has run.</summary>
+    public DatabaseKeyStore Keys { get; private set; }
 
     /// <summary>Checks a name and secret and opens a session. Null until <see cref="Start"/> has run.</summary>
     public SignInService SignIn { get; private set; }
@@ -96,9 +103,10 @@ internal sealed class ServiceHost : IDisposable
 
     private ErrorReporter _reporter;
 
-    public ServiceHost(AppPaths paths)
+    public ServiceHost(AppPaths paths, string pipeName)
     {
         _paths = paths;
+        _pipeName = pipeName;
     }
 
     public void Start()
@@ -120,6 +128,12 @@ internal sealed class ServiceHost : IDisposable
             SignIn = new SignInService(database, hasher, Sessions, clock, settings);
             FirstRun = new FirstRunSetup(database, hasher, clock, settings);
             Pipeline = new CommandPipeline(database, Permissions(), Handlers(hasher, clock, settings), clock, _reporter);
+            Keys = keys;
+
+            var deviceId = DeviceIdentity.FromInstallationId(InstallationId.LoadOrCreate(paths.InstallationIdFile));
+            var dispatcher = new RpcDispatcher(Pipeline, SignIn, Sessions, FirstRun, keys, database, clock, _reporter, deviceId);
+            _pipeServer = new PipeServer(_pipeName, dispatcher, _log);
+            _pipeServer.Start();
             AnnounceRecoveryCode(keys, key);
             _log.Info("Service started.");
         }
@@ -164,6 +178,7 @@ internal sealed class ServiceHost : IDisposable
     public void Stop()
     {
         _log.Info("Service stopping.");
+        _pipeServer?.Stop();
         _stop.Cancel();
     }
 

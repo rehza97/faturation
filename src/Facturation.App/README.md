@@ -5,9 +5,9 @@
 **Depends on:** Contracts and Platform (never Core or Data). **Used by:** nobody (it is an executable).
 
 ## Layout
-- `Views/` - XAML screens, grouped by area (Pos, Invoices, Customers, Stock, Incidents, Cash, Reports, Settings, Setup).
+- `Views/` - XAML screens (`ShellWindow` picks the screen for the current view-model; text comes from `{res:Text Key}`), grouped by area (Pos, Invoices, Customers, Stock, Incidents, Cash, Reports, Settings, Setup).
 - `ViewModels/` - one view-model per screen: holds screen state and turns clicks into commands. No business rules.
-- `Services/Client` - sends Contracts messages to the Service (pipe or TLS) and returns results.
+- `Services/Client` - `IServiceClient` / `PipeServiceClient`: sends Contracts messages over the pipe, keeps the connection state, re-sends an unanswered change with the SAME command id (ADR 0013). `ViewModels/SafeCommandSender` keeps that id until the outcome is known.
 - `Services/Printing`, `Services/Camera` - hardware.
 - `Resources/` - `Strings/Strings.resx` holds ALL user-visible French text; read it with `Texts.Get("Key")`. Never write a literal string in XAML or code.
 - `App.xaml.cs` starts the diagnostics (log, error reporter, background uploader) and catches screen-thread errors. Screens add steps with `App.Breadcrumbs.Add("screen", "Invoices")`.

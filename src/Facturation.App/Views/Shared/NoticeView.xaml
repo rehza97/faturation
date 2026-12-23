@@ -1,0 +1,12 @@
+<UserControl x:Class="Facturation.App.Views.Shared.NoticeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:auto="clr-namespace:System.Windows.Automation;assembly=PresentationCore">
+    <!-- One headline and one explanation: used for "service not answering" and "update needed". -->
+    <Border Style="{StaticResource FormCard}" Width="560">
+        <StackPanel>
+            <TextBlock Style="{StaticResource Title}" auto:AutomationProperties.AutomationId="Notice.Title" Text="{Binding Title}" />
+            <TextBlock auto:AutomationProperties.AutomationId="Notice.Body" Text="{Binding Body}" />
+        </StackPanel>
+    </Border>
+</UserControl>

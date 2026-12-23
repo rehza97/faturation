@@ -7,7 +7,7 @@
 ## Layout
 | Folder | Job |
 |---|---|
-| `Rpc/` | named pipe (this PC) and TLS LAN server (other PCs); authenticates the caller |
+| `Rpc/` | `PipeServer` + `PipeSecurityFactory` (ACL) + `RpcDispatcher` (fixed operation list, version check, session -> actor; ADR 0013). Later: TLS LAN server |
 | `Handlers/` | `CommandPipeline` (the one gate: rights, retry safety, one transaction, audit, receipt) and one `ICommandHandler` per command (ADR 0011) |
 | `Security/` | `PasswordHasher`, `SignInService` (lockout), `SessionStore` (idle timeout, re-checks the user on every request), `FirstRunSetup` (ADR 0012). Later: device pairing |
 | `Sync/` | outbox uploader to the cloud |

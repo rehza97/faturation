@@ -5,6 +5,10 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
 using Facturation.App.Resources;
+using Facturation.App.Services.Client;
+using Facturation.App.ViewModels;
+using Facturation.App.Views;
+using Facturation.Platform.Ipc;
 using Facturation.Platform.Logging;
 using Facturation.Platform.Paths;
 using Facturation.Platform.Reporting;
@@ -15,13 +19,14 @@ namespace Facturation.App;
 
 /// <summary>
 /// The application object. On start it builds the diagnostics (log, error reporter, uploader) so that anything that goes wrong
-/// afterwards is recorded. Connecting to the service and the sign-in screen are added in phase P1.
+/// afterwards is recorded, then opens the window; the window finds the service and shows first-run or sign-in.
 /// </summary>
 public partial class App : Application
 {
     private readonly CancellationTokenSource _stopUploads = new();
     private ErrorReporter _reporter;
     private ILog _log = NullLog.Instance;
+    private PipeServiceClient _client;
 
     /// <summary>Shared by every screen to record steps (<c>Breadcrumbs.Add("screen", "Invoices")</c>) for error reports.</summary>
     public static BreadcrumbTrail Breadcrumbs { get; private set; }
@@ -35,13 +40,19 @@ public partial class App : Application
         base.OnStartup(e);
         StartDiagnostics();
         DispatcherUnhandledException += OnScreenThreadError;
-        new MainWindow().Show();
+
+        var client = new PipeServiceClient(PipeNames.FromEnvironmentOrDefault());
+        _client = client;
+        var shell = new ShellViewModel(client, action => Dispatcher.BeginInvoke(action));
+        new ShellWindow(shell).Show();
+        _ = shell.StartAsync();
     }
 
     /// <inheritdoc />
     protected override void OnExit(ExitEventArgs e)
     {
         _stopUploads.Cancel();
+        _client?.Dispose();
         base.OnExit(e);
     }
 

@@ -1,0 +1,48 @@
+using System;
+using System.Threading.Tasks;
+using Facturation.Contracts.Rpc;
+
+namespace Facturation.App.Services.Client;
+
+/// <summary>
+/// Everything a screen can ask of the service. View-models only know this interface, so tests give them a fake and the real one
+/// (<see cref="PipeServiceClient"/>) can change without touching any screen. Every method returns a result; none throws for a refusal or a lost connection.
+/// </summary>
+public interface IServiceClient
+{
+    /// <summary>Raised when <see cref="State"/> changes. May be raised on any thread.</summary>
+    event Action StateChanged;
+
+    /// <summary>Raised when the service says the session is gone (signed out elsewhere, idle too long, user deactivated, service restarted).</summary>
+    event Action<string> SessionLost;
+
+    /// <summary>The current state of the link.</summary>
+    ConnectionState State { get; }
+
+    /// <summary>Greets the service: versions, and whether first-run setup is needed.</summary>
+    Task<ClientResult<HelloInfo>> HelloAsync();
+
+    /// <summary>Creates the shop and its owner on a new installation.</summary>
+    Task<ClientResult> FirstRunAsync(string shopName, string ownerUsername, string ownerPassword);
+
+    /// <summary>Signs in; the client remembers the session for the following requests.</summary>
+    Task<ClientResult<SignInInfo>> SignInAsync(string username, string secret);
+
+    /// <summary>Ends the session. Always forgets it locally, even if the service cannot be reached.</summary>
+    Task SignOutAsync();
+
+    /// <summary>
+    /// Sends one change. <paramref name="commandId"/> is chosen by the caller when the person acts and must be passed UNCHANGED when the
+    /// same action is retried after <see cref="ClientErrors.OutcomeUnknown"/>: the service then answers from what it already saved.
+    /// </summary>
+    Task<ClientResult<CommandInfo>> SendCommandAsync(Guid commandId, string name, string payload, string secret = null);
+
+    /// <summary>Lists the shop's users (owner only).</summary>
+    Task<ClientResult<UsersInfo>> ListUsersAsync();
+
+    /// <summary>Reads the recovery code waiting to be written down (owner only).</summary>
+    Task<ClientResult<RecoveryCodeInfo>> GetRecoveryCodeAsync();
+
+    /// <summary>Tells the service the recovery code was written down (owner only).</summary>
+    Task<ClientResult> ConfirmRecoverySavedAsync();
+}

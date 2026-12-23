@@ -28,9 +28,9 @@ The cross-cutting must-haves (error reporting, sign-in, licensing, updates, back
 - [ ] Database key protected by DPAPI
 - [ ] Command pipeline: command ID, receipt, one transaction, audit, permission check
 - [ ] Users, roles, password hashing
-- [ ] Service host with named pipe; App client
-- [ ] WPF shell: sign-in, main window, navigation (French)
-- [ ] First-run setup (shop + owner)
+- [x] Service host with named pipe; App client (ADR 0013)
+- [x] WPF shell: sign-in, main window, navigation (French) - sign-in, first-run, recovery code, home, users; navigation grows with each feature
+- [x] First-run setup (shop + owner)
 
 ## P2 Reference data and stock - P3 Invoicing - P4 Cash and credit - P5 Reports - P6 Cloud and licensing - P7 QA and deployment
 Detailed task lists are added when the previous phase is done.

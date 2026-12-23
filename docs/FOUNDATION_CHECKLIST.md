@@ -32,7 +32,7 @@ Legend: **D** = desktop, **C** = cloud, **T** = acceptance tests from the bluepr
 - [x] T report survives restart while offline; secret never present in a report; accepted by the real cloud (`LiveCloudTests`)
 
 ## 3. Keys and the command pipeline
-- [x] D Database key protected by DPAPI; separate recovery key (T E01 E02 E58 E59)  _(ADR 0010; first-run screen to show the code is step 4)_
+- [x] D Database key protected by DPAPI; separate recovery key (T E01 E02 E58 E59)  _(ADR 0010; the first-run screen shows the code once and blocks until confirmed, ADR 0013)_
 - [x] D Command pipeline: command ID, receipt, one transaction, audit, permission check (T E16 E18 E19 E29 E42 E122)  _(ADR 0011; no business handler yet)_
 - [ ] D Version handshake: app, RPC and schema versions on every connection (T E63 E128 E129)
 - [ ] D Connection state: connected / disconnected / outcome-unknown (T E121 E122)
@@ -42,7 +42,7 @@ Legend: **D** = desktop, **C** = cloud, **T** = acceptance tests from the bluepr
 - [x] D Lockout and rate limit after repeated failures; no secrets in logs (T E05)  _(per account; a per-PC throttle is in BACKLOG)_
 - [x] D Session timeout and sign-out  _(30 min idle, 12 h absolute)_
 - [ ] **[v2]** D Terminal pairing: short-lived single-use invite, fingerprint check, per-device credential (T E112-E118)
-- [x] D First-run setup: shop + owner (T E111)  _(service side done; the screen is step 4)_
+- [x] D First-run setup: shop + owner (T E111)  _(service side and screen done, ADR 0013)_
 
 ## 5. Licence plans, activation and offline entitlement
 - [x] C `license_plans` table + admin pages (name, seats, term, expiry mode, grace days, offline grace days, update entitlement)

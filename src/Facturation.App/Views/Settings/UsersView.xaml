@@ -1,0 +1,67 @@
+<UserControl x:Class="Facturation.App.Views.Settings.UsersView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Facturation.App.Resources"
+             xmlns:auto="clr-namespace:System.Windows.Automation;assembly=PresentationCore">
+    <Grid Margin="40">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="380" />
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Grid.Column="0" Margin="0,0,32,0">
+            <TextBlock Style="{StaticResource Title}" Text="{res:Text Users.Title}" />
+            <ItemsControl x:Name="UserList" auto:AutomationProperties.AutomationId="Users.List" ItemsSource="{Binding Users}" Margin="0,12,0,0">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="0,8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="130" />
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="130" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding Username}" />
+                                <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding RoleText}" />
+                                <TextBlock Grid.Column="2" VerticalAlignment="Center" Text="{Binding StatusText}" />
+                                <Button Grid.Column="3" Margin="0" MinHeight="36" Content="{res:Text Users.Deactivate}"
+                                        auto:AutomationProperties.AutomationId="Users.Deactivate"
+                                        Command="{Binding DeactivateCommand}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <Border Grid.Column="1" Style="{StaticResource FormCard}" Width="Auto" VerticalAlignment="Top" IsEnabled="{Binding IsFormEnabled}">
+            <StackPanel>
+                <TextBlock FontSize="20" FontWeight="SemiBold" Text="{res:Text Users.Add.Title}" />
+                <TextBlock Style="{StaticResource Label}" Text="{res:Text Users.NewUsername}" />
+                <TextBox auto:AutomationProperties.AutomationId="Users.NewUsername" Text="{Binding NewUsername, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Style="{StaticResource Label}" Text="{res:Text Users.NewRole}" />
+                <ComboBox auto:AutomationProperties.AutomationId="Users.NewRole" MinHeight="44" FontSize="18" VerticalContentAlignment="Center"
+                          ItemsSource="{Binding RoleChoices}" DisplayMemberPath="Label" SelectedItem="{Binding NewRole}" />
+                <TextBlock Style="{StaticResource Label}" Text="{Binding SecretLabel}" />
+                <PasswordBox x:Name="NewSecretBox" auto:AutomationProperties.AutomationId="Users.NewSecret" PasswordChanged="OnSecretChanged" />
+            </StackPanel>
+        </Border>
+
+        <StackPanel Grid.Column="1" VerticalAlignment="Bottom">
+            <TextBlock auto:AutomationProperties.AutomationId="Users.Message" Text="{Binding Message}" Margin="0,12,0,0">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                        <Setter Property="Foreground" Value="{StaticResource Danger}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding MessageIsError}" Value="False">
+                                <Setter Property="Foreground" Value="{StaticResource Success}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <Button IsDefault="True" auto:AutomationProperties.AutomationId="Users.Add" Content="{Binding AddButtonText}" Command="{Binding AddCommand}" />
+        </StackPanel>
+    </Grid>
+</UserControl>

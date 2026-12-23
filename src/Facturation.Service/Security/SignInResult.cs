@@ -34,6 +34,9 @@ public sealed class SignInResult
     /// <summary>The signed-in user.</summary>
     public Guid UserId { get; private set; }
 
+    /// <summary>The user's name as stored (letter case as it was created).</summary>
+    public string Username { get; private set; }
+
     /// <summary>The user's shop.</summary>
     public Guid ShopId { get; private set; }
 
@@ -41,8 +44,8 @@ public sealed class SignInResult
     public Role Role { get; private set; }
 
     /// <summary>A successful sign-in.</summary>
-    public static SignInResult Success(string token, Guid userId, Guid shopId, Role role) =>
-        new() { Token = token, UserId = userId, ShopId = shopId, Role = role };
+    public static SignInResult Success(string token, Guid userId, string username, Guid shopId, Role role) =>
+        new() { Token = token, UserId = userId, Username = username, ShopId = shopId, Role = role };
 
     /// <summary>A refusal with a code.</summary>
     public static SignInResult Refused(string errorCode, int retryAfterMinutes = 0) =>

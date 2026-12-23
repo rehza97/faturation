@@ -1,0 +1,87 @@
+using System;
+using System.IO;
+using System.IO.Pipes;
+using Facturation.Contracts.Rpc;
+using Facturation.Data.Keys;
+using Facturation.Platform.Ipc;
+using Facturation.Service.Rpc;
+
+namespace Facturation.Tests.Support;
+
+/// <summary>
+/// A real pipe server (real named pipe, real dispatcher, real encrypted database) on a private pipe name, so tests never meet a real service.
+/// <see cref="Raw"/> talks to it with the framing only, like a screen would, but with full control over what is sent.
+/// </summary>
+public sealed class RpcHarness : IDisposable
+{
+    public RpcHarness(bool setUp = true)
+    {
+        Service = new SecurityHarness(setUp);
+        PipeName = "Facturation.Test." + Guid.NewGuid().ToString("N");
+
+        var keyFolder = Path.Combine(Service.Folder, "keys");
+        Directory.CreateDirectory(keyFolder);
+        Keys = new DatabaseKeyStore(keyFolder, Path.Combine(keyFolder, "none.db"));
+        Keys.LoadOrCreate(); // leaves a recovery code waiting to be confirmed
+
+        Dispatcher = new RpcDispatcher(Service.Pipeline, Service.SignIn, Service.Sessions, Service.FirstRun, Keys, Service.Database,
+            Service.Clock, null, DeviceIdentity.FromInstallationId("inst-test"));
+        Server = new PipeServer(PipeName, Dispatcher, Log);
+        Server.Start();
+    }
+
+    public RecordingLog Log { get; } = new();
+
+    public SecurityHarness Service { get; }
+
+    public string PipeName { get; }
+
+    public DatabaseKeyStore Keys { get; }
+
+    public RpcDispatcher Dispatcher { get; }
+
+    public PipeServer Server { get; }
+
+    /// <summary>Opens a new connection to the server.</summary>
+    public NamedPipeClientStream Connect()
+    {
+        var client = new NamedPipeClientStream(".", PipeName, PipeDirection.InOut);
+        client.Connect(5000);
+        return client;
+    }
+
+    /// <summary>Sends one request on its own connection and returns the answer.</summary>
+    public RpcResponse Raw(string operation, object body = null, string token = null, int? version = null)
+    {
+        using var client = Connect();
+        return Send(client, operation, body, token, version);
+    }
+
+    /// <summary>Sends one request on an open connection and returns the answer.</summary>
+    public static RpcResponse Send(Stream stream, string operation, object body = null, string token = null, int? version = null)
+    {
+        var request = new RpcRequest
+        {
+            RpcVersion = version ?? Facturation.Contracts.Rpc.RpcVersion.Current,
+            Operation = operation,
+            SessionToken = token,
+            Body = body == null ? null : WireJson.Write(body),
+        };
+        MessageFraming.Write(stream, WireJson.Write(request));
+        var answer = MessageFraming.Read(stream);
+        return answer == null ? throw new IOException("The server closed the connection.") : WireJson.Read<RpcResponse>(answer);
+    }
+
+    /// <summary>Signs in over the pipe and returns the token.</summary>
+    public string SignInToken(string username, string secret)
+    {
+        var response = Raw(RpcOperations.SignIn, new SignInBody { Username = username, Secret = secret });
+        return WireJson.Read<SignInInfo>(response.Body).Token;
+    }
+
+    public void Dispose()
+    {
+        Server.Dispose();
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+    }
+}

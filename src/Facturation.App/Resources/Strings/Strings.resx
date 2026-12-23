@@ -7,4 +7,76 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Error.Unexpected.Title" xml:space="preserve"><value>Une erreur est survenue</value></data>
   <data name="Error.Unexpected.Body" xml:space="preserve"><value>Une erreur inattendue s'est produite. Vos données sont en sécurité et le problème a été enregistré pour notre équipe.</value></data>
+  <data name="App.Title" xml:space="preserve"><value>Facturation &amp; Caisse</value></data>
+  <data name="Status.Connecting" xml:space="preserve"><value>Connexion au service…</value></data>
+  <data name="Status.Connected" xml:space="preserve"><value>Connecté au service</value></data>
+  <data name="Status.Disconnected" xml:space="preserve"><value>Service injoignable</value></data>
+  <data name="Status.OutcomeUnknown" xml:space="preserve"><value>Résultat inconnu : vérification en cours</value></data>
+  <data name="Shell.SignedInAs" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Nav.Home" xml:space="preserve"><value>Accueil</value></data>
+  <data name="Nav.Users" xml:space="preserve"><value>Utilisateurs</value></data>
+  <data name="Nav.SignOut" xml:space="preserve"><value>Se déconnecter</value></data>
+  <data name="Connect.Waiting" xml:space="preserve"><value>Connexion au service Facturation…</value></data>
+  <data name="Connect.Unreachable.Title" xml:space="preserve"><value>Le service ne répond pas</value></data>
+  <data name="Connect.Unreachable.Body" xml:space="preserve"><value>Le service Facturation n'est pas démarré ou ne répond pas. Une nouvelle tentative a lieu automatiquement. Si cela dure, redémarrez l'ordinateur ou appelez le support.</value></data>
+  <data name="Incompatible.Title" xml:space="preserve"><value>Mise à jour nécessaire</value></data>
+  <data name="Incompatible.Body" xml:space="preserve"><value>Cette version de l'application n'est pas compatible avec le service installé (application : version {0}, le service demande au moins la version {1}). Installez la dernière version de Facturation &amp; Caisse.</value></data>
+  <data name="FirstRun.Title" xml:space="preserve"><value>Bienvenue</value></data>
+  <data name="FirstRun.Intro" xml:space="preserve"><value>Créons votre commerce et le compte du propriétaire.</value></data>
+  <data name="FirstRun.ShopName" xml:space="preserve"><value>Nom du commerce</value></data>
+  <data name="FirstRun.OwnerUsername" xml:space="preserve"><value>Nom d'utilisateur du propriétaire</value></data>
+  <data name="FirstRun.Password" xml:space="preserve"><value>Mot de passe (8 caractères minimum)</value></data>
+  <data name="FirstRun.PasswordConfirm" xml:space="preserve"><value>Confirmer le mot de passe</value></data>
+  <data name="FirstRun.Create" xml:space="preserve"><value>Créer</value></data>
+  <data name="Working" xml:space="preserve"><value>Veuillez patienter…</value></data>
+  <data name="SignIn.Title" xml:space="preserve"><value>Connexion</value></data>
+  <data name="SignIn.Username" xml:space="preserve"><value>Nom d'utilisateur</value></data>
+  <data name="SignIn.Secret" xml:space="preserve"><value>Mot de passe ou code PIN</value></data>
+  <data name="SignIn.Button" xml:space="preserve"><value>Se connecter</value></data>
+  <data name="Recovery.Title" xml:space="preserve"><value>Code de récupération</value></data>
+  <data name="Recovery.Body" xml:space="preserve"><value>Ce code est le seul moyen de rouvrir vos données si cet ordinateur tombe en panne. Écrivez-le sur papier et rangez-le en lieu sûr. Il ne sera plus jamais affiché.</value></data>
+  <data name="Recovery.Confirm" xml:space="preserve"><value>J'ai noté ce code en lieu sûr</value></data>
+  <data name="Recovery.Continue" xml:space="preserve"><value>Continuer</value></data>
+  <data name="Home.Welcome" xml:space="preserve"><value>Bonjour {0}</value></data>
+  <data name="Home.Role" xml:space="preserve"><value>Rôle : {0}</value></data>
+  <data name="Home.Placeholder" xml:space="preserve"><value>Les écrans de vente, de stock et de clients arrivent bientôt.</value></data>
+  <data name="Role.Owner" xml:space="preserve"><value>Propriétaire</value></data>
+  <data name="Role.Manager" xml:space="preserve"><value>Gérant</value></data>
+  <data name="Role.Cashier" xml:space="preserve"><value>Caissier</value></data>
+  <data name="Users.Title" xml:space="preserve"><value>Utilisateurs</value></data>
+  <data name="Users.Active" xml:space="preserve"><value>Actif</value></data>
+  <data name="Users.Inactive" xml:space="preserve"><value>Désactivé</value></data>
+  <data name="Users.Deactivate" xml:space="preserve"><value>Désactiver</value></data>
+  <data name="Users.You" xml:space="preserve"><value>(vous)</value></data>
+  <data name="Users.Add.Title" xml:space="preserve"><value>Ajouter un utilisateur</value></data>
+  <data name="Users.NewUsername" xml:space="preserve"><value>Nom d'utilisateur</value></data>
+  <data name="Users.NewRole" xml:space="preserve"><value>Rôle</value></data>
+  <data name="Users.NewSecret.Pin" xml:space="preserve"><value>Code PIN (4 à 6 chiffres)</value></data>
+  <data name="Users.NewSecret.Password" xml:space="preserve"><value>Mot de passe (8 caractères minimum)</value></data>
+  <data name="Users.AddButton" xml:space="preserve"><value>Ajouter</value></data>
+  <data name="Users.VerifyButton" xml:space="preserve"><value>Vérifier</value></data>
+  <data name="Users.Added" xml:space="preserve"><value>Utilisateur ajouté : {0}</value></data>
+  <data name="Users.Deactivated" xml:space="preserve"><value>Utilisateur désactivé : {0}</value></data>
+  <data name="Err.shop_name_required" xml:space="preserve"><value>Entrez le nom du commerce.</value></data>
+  <data name="Err.invalid_username" xml:space="preserve"><value>Le nom d'utilisateur doit avoir 3 à 32 caractères : lettres, chiffres, point, tiret ou souligné.</value></data>
+  <data name="Err.password_too_short" xml:space="preserve"><value>Le mot de passe doit avoir au moins 8 caractères.</value></data>
+  <data name="Err.pin_must_be_4_to_6_digits" xml:space="preserve"><value>Le code PIN doit avoir 4 à 6 chiffres.</value></data>
+  <data name="Err.pin_too_easy" xml:space="preserve"><value>Ce code PIN est trop facile à deviner (chiffres répétés ou suite). Choisissez-en un autre.</value></data>
+  <data name="Err.passwords_mismatch" xml:space="preserve"><value>Les deux mots de passe ne sont pas identiques.</value></data>
+  <data name="Err.already_set_up" xml:space="preserve"><value>Ce commerce est déjà configuré.</value></data>
+  <data name="Err.invalid_credentials" xml:space="preserve"><value>Nom d'utilisateur ou mot de passe incorrect.</value></data>
+  <data name="Err.account_locked" xml:space="preserve"><value>Compte bloqué après trop d'essais. Réessayez dans {0} minute(s).</value></data>
+  <data name="Err.account_disabled" xml:space="preserve"><value>Ce compte est désactivé. Contactez le propriétaire.</value></data>
+  <data name="Err.session_invalid" xml:space="preserve"><value>Votre session est terminée. Reconnectez-vous.</value></data>
+  <data name="Err.session_expired" xml:space="preserve"><value>Votre session a expiré par inactivité. Reconnectez-vous.</value></data>
+  <data name="Err.user_disabled" xml:space="preserve"><value>Votre compte a été désactivé.</value></data>
+  <data name="Err.permission_denied" xml:space="preserve"><value>Vous n'avez pas le droit de faire cela.</value></data>
+  <data name="Err.client_incompatible" xml:space="preserve"><value>Cette version de l'application n'est plus compatible avec le service. Mettez-la à jour.</value></data>
+  <data name="Err.service_unreachable" xml:space="preserve"><value>Le service ne répond pas. Rien n'a été modifié. Réessayez.</value></data>
+  <data name="Err.outcome_unknown" xml:space="preserve"><value>Le résultat est inconnu : la modification a peut-être été enregistrée. Appuyez sur « Vérifier » : aucun doublon ne sera créé.</value></data>
+  <data name="Err.username_taken" xml:space="preserve"><value>Ce nom d'utilisateur existe déjà.</value></data>
+  <data name="Err.invalid_role" xml:space="preserve"><value>Ce rôle n'est pas valide.</value></data>
+  <data name="Err.user_not_found" xml:space="preserve"><value>Cet utilisateur n'existe pas.</value></data>
+  <data name="Err.last_owner" xml:space="preserve"><value>Impossible : c'est le dernier propriétaire actif.</value></data>
+  <data name="Err.Unknown" xml:space="preserve"><value>Une erreur est survenue. Si elle se répète, utilisez « Signaler un problème » ou appelez le support.</value></data>
 </root>
