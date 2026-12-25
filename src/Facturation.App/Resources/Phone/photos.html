@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{Phone.Title}}</title>
+<style>
+  body { margin: 0; font: 17px/1.4 system-ui, sans-serif; background: #eef1f5; color: #14181f; }
+  header { background: #1f4e79; color: #fff; padding: 16px 18px; }
+  h1 { font-size: 20px; margin: 0; }
+  header p { margin: 4px 0 0; font-size: 15px; }
+  section { background: #fff; margin: 12px; padding: 14px; border-radius: 10px; }
+  h2 { font-size: 17px; margin: 0 0 8px; overflow-wrap: anywhere; }
+  label { display: block; background: #1f4e79; color: #fff; text-align: center; padding: 15px; border-radius: 8px; font-weight: 600; }
+  label.busy { opacity: .5; pointer-events: none; }
+  label:focus-within { outline: 3px solid #f0a020; }
+  input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .photos { display: flex; flex-wrap: wrap; gap: 8px; }
+  .photos img { width: 88px; height: 88px; object-fit: cover; border-radius: 6px; }
+  .state { min-height: 1.4em; margin: 6px 0; font-size: 15px; }
+  .good { color: #11693a; }
+  .bad { color: #b3261e; font-weight: 600; }
+</style>
+</head>
+<body data-sending="{{Phone.Sending}}" data-sent="{{Phone.Sent}}" data-failed="{{Phone.Failed}}" data-full="{{Phone.Full}}" data-unreadable="{{Phone.Unreadable}}">
+<header><h1>{{Phone.Title}}</h1><p>{{Phone.Explain}}</p></header>
+{{Items}}
+<script>
+  const longestSide = 1600;
+  const words = document.body.dataset;
+
+  // A photo of 5 MB becomes about 300 KB before it is sent. A phone that cannot do it sends the photo as it is.
+  async function shrink(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const scale = Math.min(1, longestSide / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(image.naturalWidth * scale);
+      canvas.height = Math.round(image.naturalHeight * scale);
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+      return await new Promise(done => canvas.toBlob(blob => done(blob || file), 'image/jpeg', 0.85));
+    } catch {
+      return file;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  document.querySelectorAll('section').forEach(section => {
+    const input = section.querySelector('input');
+    const button = section.querySelector('label');
+    const state = section.querySelector('.state');
+    const say = (text, look) => { state.textContent = text; state.className = 'state ' + look; };
+
+    input.addEventListener('change', async () => {
+      const file = input.files[0];
+      if (!file) { return; }
+      button.classList.add('busy');
+      input.disabled = true;
+      say(words.sending, '');
+      try {
+        const photo = await shrink(file);
+        const answer = await fetch(location.pathname + '/photo/' + section.dataset.item, { method: 'POST', body: photo });
+        if (answer.ok) {
+          const image = document.createElement('img');
+          image.alt = '';
+          image.src = URL.createObjectURL(photo);
+          section.querySelector('.photos').append(image);
+          say(words.sent, 'good');
+        } else {
+          say(answer.status === 409 ? words.full : answer.status === 422 ? words.unreadable : words.failed, 'bad');
+        }
+      } catch {
+        say(words.failed, 'bad');
+      }
+      input.value = '';
+      input.disabled = false;
+      button.classList.remove('busy');
+    });
+  });
+</script>
+</body>
+</html>

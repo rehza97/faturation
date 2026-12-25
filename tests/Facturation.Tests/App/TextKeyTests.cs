@@ -53,7 +53,7 @@ public class TextKeyTests
             "username_taken", "invalid_role", "user_not_found", "last_owner",
             "invalid_lines", "total_overflow", "payment_invalid", "overpaid", "unpaid_needs_customer", "price_changed", "customer_inactive", "clock_rollback",
             "no_open_session", "session_already_open", "invalid_float", "not_found", "bad_request", "invalid_quantity", "invalid_price", "customer_not_found",
-        }.Concat(typeof(ShopErrors).GetFields().Select(f => (string)f.GetValue(null)));
+        }.Concat(new[] { typeof(ShopErrors), typeof(BackupErrors) }.SelectMany(t => t.GetFields()).Select(f => (string)f.GetValue(null)));
         var declared = KeysDeclared().ToHashSet();
         Assert.All(codes, code => Assert.Contains("Err." + code, declared));
     }

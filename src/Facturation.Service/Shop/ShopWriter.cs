@@ -55,6 +55,9 @@ internal sealed class ShopWriter
     /// <summary>The time now as rows store it.</summary>
     internal string Now => Moment(UtcNow.ToLocalTime().DateTime);
 
+    /// <summary>The time some days ago as rows store it.</summary>
+    internal string DaysAgo(int days) => Moment(UtcNow.ToLocalTime().DateTime.AddDays(-days));
+
     /// <summary>The name of the person who sent the command.</summary>
     internal string UserName => _userName ??= new UserRepository().FindById(Unit, _request.Actor.Id)?.Username ?? string.Empty;
 
@@ -159,6 +162,7 @@ internal sealed class ShopWriter
         }
 
         money.UserName = UserName;
+        money.PieceNumber = pieceNumber;
         Add(ShopTables.Money, money, keepsCommand: true);
         if (accountId != null)
         {
@@ -207,6 +211,7 @@ internal sealed class ShopWriter
     {
         "Sale" => Yearly(kind, "LastNote", string.Empty, IsDocument),
         "CustomerReturn" => Yearly(kind, "LastReturn", "RET_", IsDocument),
+        "CreditNote" => Yearly(kind, "LastCredit", "AV_", (_, number) => Where(ShopTables.Invoices, "number=@p0", number).Count > 0),
         "SupplierReturn" => Running(kind, null, "RF/", IsDocument),
         "Order" => Running(kind, "LastSupplierOrder", "BC/", IsDocument),
         "Quote" => Running(kind, "LastQuote", "FP/", IsDocument),

@@ -13,11 +13,13 @@
         <RadioButton x:Name="IsReceipt" Canvas.Left="69" Canvas.Top="119" GroupName="Kind" IsChecked="True" Checked="OnKindChosen" auto:AutomationProperties.AutomationId="SupPay.Receipt"><TextBlock FontSize="14" FontWeight="Normal" Text="{res:Text SupPay2.Receipt}" /></RadioButton>
         <RadioButton x:Name="IsInvoice" Canvas.Left="160" Canvas.Top="119" GroupName="Kind" Checked="OnKindChosen" auto:AutomationProperties.AutomationId="SupPay.Invoice"><TextBlock FontSize="14" FontWeight="Normal" Text="{res:Text SupPay2.Invoice}" /></RadioButton>
         <Canvas x:Name="InvoiceOnly" Visibility="Hidden">
+            <TextBlock Canvas.Left="310" Canvas.Top="101" FontSize="12" Foreground="#101419" Text="{res:Text Purchase2.InvoiceNo}" />
+            <TextBox x:Name="InvoiceNo" Canvas.Left="310" Canvas.Top="118" Width="156" Height="24" MinHeight="0" Padding="2,0" FontSize="13" FontWeight="Bold" auto:AutomationProperties.AutomationId="SupPay.InvoiceNo" />
             <TextBlock Canvas.Left="73" Canvas.Top="147" FontSize="13" FontWeight="Normal" Foreground="#101419" Text="{res:Text SupPay2.Mode}" />
-            <RadioButton x:Name="ByCash" Canvas.Left="73" Canvas.Top="166" GroupName="Mode" ><TextBlock FontSize="13" FontWeight="Normal" Text="{res:Text SupPay2.Cash}" /></RadioButton>
-            <RadioButton Canvas.Left="73" Canvas.Top="184" GroupName="Mode" IsChecked="True" ><TextBlock FontSize="13" FontWeight="Normal" Text="{res:Text SupPay2.Cheque}" /></RadioButton>
-            <RadioButton x:Name="ByTransfer" Canvas.Left="73" Canvas.Top="202" GroupName="Mode" ><TextBlock FontSize="13" FontWeight="Normal" Text="{res:Text SupPay2.Transfer}" /></RadioButton>
-            <RadioButton x:Name="ByDeposit" Canvas.Left="73" Canvas.Top="220" GroupName="Mode" ><TextBlock FontSize="13" FontWeight="Normal" Text="{res:Text SupPay2.Deposit}" /></RadioButton>
+            <RadioButton x:Name="ByCash" Canvas.Left="73" Canvas.Top="166" GroupName="Mode" Checked="OnKindChosen" auto:AutomationProperties.AutomationId="SupPay.Cash"><TextBlock FontSize="13" FontWeight="Normal" Text="{res:Text SupPay2.Cash}" /></RadioButton>
+            <RadioButton x:Name="ByCheque" Canvas.Left="73" Canvas.Top="184" GroupName="Mode" IsChecked="True" Checked="OnKindChosen" auto:AutomationProperties.AutomationId="SupPay.Cheque"><TextBlock FontSize="13" FontWeight="Normal" Text="{res:Text SupPay2.Cheque}" /></RadioButton>
+            <RadioButton x:Name="ByTransfer" Canvas.Left="73" Canvas.Top="202" GroupName="Mode" Checked="OnKindChosen" auto:AutomationProperties.AutomationId="SupPay.Transfer"><TextBlock FontSize="13" FontWeight="Normal" Text="{res:Text SupPay2.Transfer}" /></RadioButton>
+            <RadioButton x:Name="ByDeposit" Canvas.Left="73" Canvas.Top="220" GroupName="Mode" Checked="OnKindChosen" auto:AutomationProperties.AutomationId="SupPay.Deposit"><TextBlock FontSize="13" FontWeight="Normal" Text="{res:Text SupPay2.Deposit}" /></RadioButton>
             <TextBlock Canvas.Left="310" Canvas.Top="151" FontSize="12" FontWeight="Normal" Foreground="#101419" Text="{res:Text SupPay2.ChequeNo}" />
             <TextBox x:Name="ChequeNo" Canvas.Left="310" Canvas.Top="168" Width="156" Height="24" MinHeight="0" Padding="2,0" FontSize="13" FontWeight="Bold"  auto:AutomationProperties.AutomationId="SupPay.ChequeNo" />
             <TextBlock Canvas.Left="186" Canvas.Top="202" FontSize="13" FontWeight="Normal" Foreground="#101419" Text="{res:Text SupPay2.Bank}" />
@@ -26,14 +28,15 @@
             <ComboBox x:Name="MyAccount" DisplayMemberPath="Number" Padding="5,0" VerticalContentAlignment="Center" Canvas.Left="310" Canvas.Top="220" Width="158" Height="24" MinHeight="0" FontSize="12" auto:AutomationProperties.AutomationId="SupPay.Account" />
             <CheckBox Margin="0" x:Name="WithVat" Canvas.Left="178" Canvas.Top="314" Click="OnAmountChanged" auto:AutomationProperties.AutomationId="SupPay.Vat"><TextBlock FontSize="13" Text="{res:Text SupPay2.Vat}" /></CheckBox>
             <TextBlock x:Name="VatAmount" Canvas.Left="250" Canvas.Top="313" Width="166" TextAlignment="Right" FontSize="14" FontWeight="Bold" Foreground="#101419" auto:AutomationProperties.AutomationId="SupPay.VatAmount" />
-            <CheckBox Margin="0" Canvas.Left="178" Canvas.Top="336" IsChecked="True"><TextBlock FontSize="13" Text="{res:Text SupPay2.Stamp}" /></CheckBox>
-            <TextBlock Canvas.Left="250" Canvas.Top="335" Width="166" TextAlignment="Right" FontSize="14" FontWeight="Bold" Text="{res:Text SupPay2.Zero}" />
+            <CheckBox Margin="0" x:Name="WithStamp" Canvas.Left="178" Canvas.Top="336" IsChecked="True" Click="OnAmountChanged" auto:AutomationProperties.AutomationId="SupPay.Stamp"><TextBlock FontSize="13" Text="{res:Text SupPay2.Stamp}" /></CheckBox>
+            <TextBlock x:Name="StampAmount" Canvas.Left="250" Canvas.Top="335" Width="166" TextAlignment="Right" FontSize="14" FontWeight="Bold" auto:AutomationProperties.AutomationId="SupPay.StampAmount" />
             <Border Canvas.Left="178" Canvas.Top="359" Width="240" Height="1" Background="#101419" />
         </Canvas>
         <TextBlock Canvas.Left="178" Canvas.Top="267" FontSize="14" FontWeight="Normal" Foreground="#101419" Text="{res:Text SupPay2.TotalHt}" />
         <TextBlock x:Name="TotalAmount" Canvas.Left="250" Canvas.Top="264" Width="166" TextAlignment="Right" FontSize="15" FontWeight="Bold" Foreground="#0000C0" auto:AutomationProperties.AutomationId="SupPay.Total" />
         <TextBlock Canvas.Left="178" Canvas.Top="288" FontSize="14" FontWeight="Normal" Foreground="#101419" Text="{res:Text SupPay2.Discount}" />
         <TextBox x:Name="DiscountBox" Canvas.Left="344" Canvas.Top="286" Width="72" Height="22" MinHeight="0" Padding="2,0" FontSize="13" FontWeight="Bold" TextAlignment="Right" Text="0.00" TextChanged="OnAmountTyped" auto:AutomationProperties.AutomationId="SupPay.Discount" />
+        <CheckBox Margin="0" x:Name="DiscountIsPercent" Canvas.Left="424" Canvas.Top="288" IsChecked="True" Click="OnDiscountKind" auto:AutomationProperties.AutomationId="SupPay.Percent"><TextBlock FontSize="13" Text="%" /></CheckBox>
         <TextBlock x:Name="FinalLabel" Canvas.Left="178" Canvas.Top="368" FontSize="14" FontWeight="Normal" Foreground="#101419" />
         <TextBlock x:Name="FinalAmount" Canvas.Left="250" Canvas.Top="367" Width="166" TextAlignment="Right" FontSize="15" FontWeight="Bold" Foreground="#0000C0" auto:AutomationProperties.AutomationId="SupPay.Final" />
         <TextBlock Canvas.Left="210" Canvas.Top="394" FontSize="22" FontWeight="Bold" Foreground="#101419" Text="{res:Text SupPay2.Paid}" FontStyle="Italic" />

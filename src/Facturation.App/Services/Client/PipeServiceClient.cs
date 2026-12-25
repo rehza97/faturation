@@ -114,6 +114,9 @@ public sealed class PipeServiceClient : IServiceClient, IDisposable
     public Task<ClientResult<ShopChanges>> GetShopChangesAsync(ShopChangesQuery query) => CallAsync<ShopChanges>(RpcOperations.GetShopChanges, query, useSession: true);
 
     /// <inheritdoc />
+    public Task<ClientResult<PhotoContent>> GetPhotoAsync(string id) => CallAsync<PhotoContent>(RpcOperations.GetPhoto, new GetPhotoQuery { Id = id }, useSession: true);
+
+    /// <inheritdoc />
     public Task<ClientResult<UsersInfo>> ListUsersAsync() => CallAsync<UsersInfo>(RpcOperations.ListUsers, null, useSession: true);
 
     /// <inheritdoc />
@@ -121,6 +124,21 @@ public sealed class PipeServiceClient : IServiceClient, IDisposable
 
     /// <inheritdoc />
     public Task<ClientResult> ConfirmRecoverySavedAsync() => CallAsync(RpcOperations.ConfirmRecoverySaved, null, useSession: true);
+
+    /// <inheritdoc />
+    public Task<ClientResult<BackupsInfo>> GetBackupsAsync() => CallAsync<BackupsInfo>(RpcOperations.GetBackups, null, useSession: true);
+
+    /// <inheritdoc />
+    public Task<ClientResult<BackupTask>> StartBackupAsync() => CallAsync<BackupTask>(RpcOperations.StartBackup, null, useSession: true);
+
+    /// <inheritdoc />
+    public Task<ClientResult<BackupTask>> StartRestoreAsync(StartRestoreBody body) => CallAsync<BackupTask>(RpcOperations.StartRestore, body, useSession: true);
+
+    /// <inheritdoc />
+    public Task<ClientResult<BackupProgress>> GetBackupProgressAsync(BackupTask task) => CallAsync<BackupProgress>(RpcOperations.GetBackupProgress, task, useSession: false);
+
+    /// <inheritdoc />
+    public Task<ClientResult> BackupCopiedAsync() => CallAsync(RpcOperations.BackupCopied, null, useSession: true);
 
     /// <inheritdoc />
     public void Dispose()

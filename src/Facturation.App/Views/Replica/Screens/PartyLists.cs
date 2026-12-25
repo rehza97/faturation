@@ -15,6 +15,12 @@ internal static class PartyLists
     /// <summary>Typed in the credit-code box to take the code away; an empty box keeps it.</summary>
     private const string NoCode = "-";
 
+    /// <summary>The first type of client: a person, with a short form.</summary>
+    private const int Person = 0;
+
+    /// <summary>The second type of client: a business, with its tax numbers and trade terms.</summary>
+    private const int Company = 1;
+
     /// <summary>The clients.</summary>
     internal static RecordListDefinition Clients() => new RecordListDefinition<ShopParty>("Clients", Texts.Get("Label.Clients"), () => ShopParty.Clients.Where(c => c != ShopParty.Anonymous))
         .WithBand(ListTools.GreyBand)
@@ -80,37 +86,7 @@ internal static class PartyLists
         var c = client?.Copy() ?? new ShopParty(string.Empty, 0m) { Code = NextCode("CL", ShopParty.Clients) };
         var none = Texts.Get("Label.Aucun");
         var suppliers = new[] { none }.Concat(ShopParty.Suppliers.Where(s => s != ShopParty.OpeningStock).Select(s => s.Name)).ToList();
-        var values = FormDialog.Ask(
-            owner,
-            Texts.Get("Label.FicheClient"),
-            new[]
-            {
-                FormField.Text("Name", Texts.Get("Label.Nom"), c.Name).Required().Wide(),
-                FormField.Text("Code", Texts.Get("Label.Code"), c.Code).Required(),
-                FormField.OpenChoice("Category", Texts.Get("Label.Categorie"), Texts.Get("Label.PublicGrossisteRevendeur").Split('|'), c.Category),
-                FormField.Text("Activity", Texts.Get("Label.Activite"), c.Activity),
-                FormField.Text("Address", Texts.Get("Label.Adresse"), c.Address),
-                FormField.Text("City", Texts.Get("Label.Ville"), c.City),
-                FormField.Text("Phone", Texts.Get("Label.Tel"), c.Phone),
-                FormField.Text("Mobile", Texts.Get("Label.Mobile"), c.Mobile),
-                FormField.Text("Email", Texts.Get("Label.EMail"), c.Email),
-                FormField.Radio("Regime", Texts.Get("Label.RegimeFiscal"), Texts.Get("Label.ForfaitaireReel"), c.IsFlatRate ? 0 : 1),
-                FormField.Heading(Texts.Get("Label.CoordonneesFiscalesObligatoiresPourUneFacture")),
-                FormField.Text("Register", "RC", c.TradeRegister),
-                FormField.Text("Tax", "NIF", c.TaxNumber),
-                FormField.Text("TaxArticle", "AI", c.TaxArticle),
-                FormField.Text("Statistics", "NIS", c.StatisticsNumber),
-                FormField.Heading(Texts.Get("Label.Compte")),
-                FormField.Number("Limit", Texts.Get("Label.PlafondDeCredit0SansLimite"), c.CreditLimit),
-                FormField.Secret("CreditCode", Texts.Get(c.HasCreditCode ? "Client.CreditCodeChange" : "Client.CreditCode")),
-                FormField.Radio("Side", Texts.Get("Label.SoldeInitial"), Texts.Get("Label.AvoirDuClientDetteDuClient"), c.OpeningBalance < 0 ? 1 : 0),
-                FormField.Number("Opening", Texts.Get("Label.MontantDuSoldeInitial"), Math.Abs(c.OpeningBalance)),
-                FormField.Choice("Partner", Texts.Get("Label.EstAussiLeFournisseurTROC"), suppliers, c.TradePartner?.Name ?? none),
-            },
-            3,
-            860,
-            640,
-            v => Clash(client, v, ShopParty.Clients));
+        var values = FormDialog.Ask(owner, Texts.Get("Label.FicheClient"), ClientFields(c, suppliers), 3, 860, 640, v => Clash(client, v, ShopParty.Clients));
         if (values == null)
         {
             return;
@@ -130,6 +106,41 @@ internal static class PartyLists
         await ShopDesk.RunAsync(owner, () => code.Length == 0 ? ShopDesk.SaveAsync(false, c) : ShopDesk.SaveWithCodeAsync(c, code == NoCode ? string.Empty : code));
     }
 
+    /// <summary>The fields of a client: few for a person, all of them for a business.</summary>
+    /// <param name="c">The client.</param>
+    /// <param name="suppliers">The names for the barter box; the first one stands for none.</param>
+    internal static FormField[] ClientFields(ShopParty c, IReadOnlyList<string> suppliers)
+    {
+        return new[]
+        {
+            FormField.Radio("Type", Texts.Get("Client.Type"), Texts.Get("Client.Types"), c.IsCompany ? Company : Person).Wide(),
+            FormField.Text("Name", Texts.Get("Label.Nom"), c.Name).Required().Wide(),
+            FormField.Text("Phone", Texts.Get("Label.Tel"), c.Phone),
+            FormField.Text("Address", Texts.Get("Label.Adresse"), c.Address),
+            FormField.Text("City", Texts.Get("Label.Ville"), c.City),
+            FormField.Text("Code", Texts.Get("Label.Code"), c.Code).Required().ShownWith("Type", Company),
+            FormField.OpenChoice("Category", Texts.Get("Label.Categorie"), Texts.Get("Label.PublicGrossisteRevendeur").Split('|'), c.Category).ShownWith("Type", Company),
+            FormField.Text("Activity", Texts.Get("Label.Activite"), c.Activity).ShownWith("Type", Company),
+            ForCompany(FormField.Text("Mobile", Texts.Get("Label.Mobile"), c.Mobile), c.Mobile.Length > 0),
+            ForCompany(FormField.Text("Email", Texts.Get("Label.EMail"), c.Email), c.Email.Length > 0),
+            FormField.Radio("Regime", Texts.Get("Label.RegimeFiscal"), Texts.Get("Label.ForfaitaireReel"), c.IsFlatRate ? 0 : 1).ShownWith("Type", Company),
+            FormField.Heading(Texts.Get("Label.CoordonneesFiscalesObligatoiresPourUneFacture")).ShownWith("Type", Company),
+            FormField.Text("Register", "RC", c.TradeRegister).ShownWith("Type", Company),
+            FormField.Text("Tax", "NIF", c.TaxNumber).ShownWith("Type", Company),
+            FormField.Text("TaxArticle", "AI", c.TaxArticle).ShownWith("Type", Company),
+            FormField.Text("Statistics", "NIS", c.StatisticsNumber).ShownWith("Type", Company),
+            FormField.Heading(Texts.Get("Label.Compte")),
+            FormField.Number("Limit", Texts.Get("Label.PlafondDeCredit0SansLimite"), c.CreditLimit),
+            FormField.Radio("Side", Texts.Get("Label.SoldeInitial"), Texts.Get("Label.AvoirDuClientDetteDuClient"), c.OpeningBalance < 0 ? 1 : 0),
+            FormField.Number("Opening", Texts.Get("Label.MontantDuSoldeInitial"), Math.Abs(c.OpeningBalance)),
+            ForCompany(FormField.Secret("CreditCode", Texts.Get(c.HasCreditCode ? "Client.CreditCodeChange" : "Client.CreditCode")), c.HasCreditCode || ShopSettings.Is("Credit", 2)),
+            FormField.Choice("Partner", Texts.Get("Label.EstAussiLeFournisseurTROC"), suppliers, c.TradePartner?.Name ?? suppliers[0]).ShownWith("Type", Company),
+        };
+    }
+
+    /// <summary>Shows a field for a business only, unless a person needs it too.</summary>
+    private static FormField ForCompany(FormField field, bool isNeededByPerson) => isNeededByPerson ? field : field.ShownWith("Type", Company);
+
     private static async void EditSupplier(Window owner, ShopParty supplier)
     {
         var s = supplier?.Copy() ?? new ShopParty(string.Empty, 0m) { Code = NextCode("FR", ShopParty.Suppliers) };
@@ -145,24 +156,34 @@ internal static class PartyLists
                 FormField.Text("Phone", Texts.Get("Label.Tel"), s.Phone),
                 FormField.Text("Mobile", Texts.Get("Label.Mobile"), s.Mobile),
                 FormField.Text("Email", Texts.Get("Label.EMail"), s.Email),
+                FormField.Text("Fax", Texts.Get("Supplier.Fax"), s.Fax),
                 FormField.Text("Bank", Texts.Get("Label.Banque"), s.Bank),
+                FormField.Text("Swift", Texts.Get("Supplier.Swift"), s.Swift),
                 FormField.Text("Register", "RC", s.TradeRegister),
                 FormField.Text("Tax", "NIF", s.TaxNumber),
-                FormField.Number("Opening", Texts.Get("Label.DetteAuDepart"), s.OpeningBalance),
+                FormField.Text("TaxArticle", "AI", s.TaxArticle),
+                FormField.Text("Statistics", "NIS", s.StatisticsNumber),
+                FormField.Radio("Side", Texts.Get("Label.SoldeInitial"), Texts.Get("Supplier.OpeningSides"), s.OpeningBalance < 0 ? 1 : 0),
+                FormField.Number("Opening", Texts.Get("Label.MontantDuSoldeInitial"), Math.Abs(s.OpeningBalance)),
+                FormField.Info("Registered", Texts.Get("Supplier.RegisteredOn"), ScreenDates.Day(s.RegisteredOn ?? (supplier == null ? DateTime.Today : null))),
             },
-            2,
-            700,
-            540,
+            3,
+            860,
+            560,
             v => Clash(supplier, v, ShopParty.Suppliers));
         if (values == null)
         {
             return;
         }
 
+        s.Fax = values.Text("Fax");
         s.Bank = values.Text("Bank");
+        s.Swift = values.Text("Swift");
         s.TradeRegister = values.Text("Register");
         s.TaxNumber = values.Text("Tax");
-        Fill(s, values, 1);
+        s.TaxArticle = values.Text("TaxArticle");
+        s.StatisticsNumber = values.Text("Statistics");
+        Fill(s, values, values.Option("Side") == 0 ? 1 : -1);
         await ShopDesk.RunAsync(owner, () => ShopDesk.SaveAsync(true, s));
     }
 

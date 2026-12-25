@@ -9,7 +9,7 @@ using Facturation.App.Views.Replica.Lists;
 
 namespace Facturation.App.Views.Replica.Screens;
 
-/// <summary>The till, the profit, the general expenses and the bank.</summary>
+/// <summary>The general expenses and the bank, and the words for money.</summary>
 internal static class MoneyLists
 {
     /// <summary>The ways to pay.</summary>
@@ -18,9 +18,6 @@ internal static class MoneyLists
     /// <summary>The ways to pay now: everything but the last one, "À terme".</summary>
     internal static string[] PaidModes => Modes.Take(Modes.Length - 1).ToArray();
 
-    /// <summary>The tabs of the till window.</summary>
-    internal static RecordListDefinition[] Till() => new RecordListDefinition[] { Entries(), Profit(), PerClient() };
-
     /// <summary>The general expenses.</summary>
     internal static RecordListDefinition Expenses() => new RecordListDefinition<ExpenseRecord>("Expenses", Texts.Get("Label.FraisGeneraux"), () => ShopBook.Expenses)
         .Dated(e => e.Date, PeriodKind.Month)
@@ -28,6 +25,7 @@ internal static class MoneyLists
         .RowButton("Delete", Texts.Get("Label.Supprimer"), ListTools.RemoveGlyph, "#12A4E0", RemoveExpense)
         .RowButton("Edit", Texts.Get("Label.Modifier"), ListTools.EditGlyph, "#2C7BB6", EditExpense, true)
         .RowButton("Document", Texts.Get("Label.VoirLeBon"), ListTools.DocumentGlyph, "#44546A", (w, e) => DocumentPreview.Show(w, ShopDocuments.Expense(e)))
+        .PrintsLine((w, e) => DocumentPreview.Show(w, ShopDocuments.Expense(e)))
         .Column(Texts.Get("Label.N"), 50, e => e.Number.ToString(CultureInfo.InvariantCulture), HorizontalAlignment.Center)
         .When(e => e.Date)
         .Column(Texts.Get("Label.Utilisateur2"), 90, x => x.User)
@@ -70,86 +68,9 @@ internal static class MoneyLists
         MoneyKind.Expense => Texts.Get("Label.Frais"),
         MoneyKind.ClientRefund => Texts.Get("Label.RemboursementClient"),
         MoneyKind.SafeIn => Texts.Get("Label.EntreeAuCoffre"),
+        MoneyKind.TillGap => Texts.Get("Till2.GapName"),
         _ => Texts.Get("Label.SortieDuCoffre"),
     };
-
-    private static RecordListDefinition Entries() => new RecordListDefinition<MoneyEntry>("Till", Texts.Get("Label.Caisse"), () => ShopBook.Money)
-        .OnTab(Texts.Get("Label.Caisse"))
-        .Dated(m => m.Date, PeriodKind.Day)
-        .Button("In", Texts.Get("Label.CoffrePlus"), ListTools.AddGlyph, ListTools.Green, w => MoveSafe(w, true))
-        .Button("Out", Texts.Get("Label.Coffre"), ListTools.RemoveGlyph, ListTools.Red, w => MoveSafe(w, false))
-        .Button("Summary", Texts.Get("Label.Recapitulatif"), ListTools.DocumentGlyph, "#44546A", ShowSummary)
-        .Filter(Texts.Get("Label.Reglement"), Texts.Get("Label.TousEspeceCIBChequeVirementVersement"), 0, (o, m) => o == 0 || m.Mode == Modes[o - 1])
-        .Filter(Texts.Get("Label.Type"), Texts.Get("Label.TousRecettesDepenses"), 0, (o, m) => o == 0 || m.Amount > 0 == (o == 1))
-        .When(m => m.Date)
-        .Column(Texts.Get("Label.Utilisateur2"), 90, x => x.User)
-        .Column(Texts.Get("Label.Operations"), 180, m => NameOf(m.Kind))
-        .Column(Texts.Get("Label.Type"), 80, m => m.Amount > 0 ? Texts.Get("Label.Recette") : Texts.Get("Label.Depense"), HorizontalAlignment.Center, m => m.Amount > 0 ? ListTools.Green : ListTools.Red)
-        .Column(Texts.Get("Label.Reglement"), 90, m => m.Mode)
-        .Column(Texts.Get("Label.Destinataires"), 200, m => m.Name)
-        .Column(Texts.Get("Label.Ville"), 110, m => m.Party?.City)
-        .Amount(Texts.Get("Label.Montant"), 120, m => m.Amount, m => ListTools.SignInk(m.Amount))
-        .Total(Texts.Get("Label.Recettes"), all => ShopDocuments.Dinars(all.Where(m => m.Amount > 0).Sum(m => m.Amount)), ListTools.Green)
-        .Total(Texts.Get("Label.Depenses"), all => ShopDocuments.Dinars(all.Where(m => m.Amount < 0).Sum(m => m.Amount)), ListTools.Red)
-        .Total(Texts.Get("Label.TotalCheques"), all => ShopDocuments.Dinars(all.Where(m => m.Mode == Modes[2]).Sum(m => m.Amount)))
-        .Sum(Texts.Get("Label.BalanceDeLaPeriode"), m => m.Amount)
-        .Total(Texts.Get("Label.FondDeCaisseEspecesAujourdHui"), _ => ShopDocuments.Dinars(CashNow()), ListTools.Navy, true);
-
-    private static RecordListDefinition Profit() => new RecordListDefinition<ProfitLine>("Profit", Texts.Get("Label.Benefice"), ProfitLine.All)
-        .OnTab(Texts.Get("Label.Benefice"))
-        .Dated(p => p.Date, PeriodKind.Month)
-        .When(p => p.Date)
-        .Column(Texts.Get("Label.Operation"), 130, p => p.What)
-        .Column(Texts.Get("Label.N"), 90, p => p.Number)
-        .Column(Texts.Get("Label.Client"), 200, p => p.Name)
-        .Amount(Texts.Get("Label.ChiffreDAffaires"), 120, p => p.Turnover)
-        .Amount(Texts.Get("Label.CoutDAchat"), 120, p => p.Cost)
-        .Amount(Texts.Get("Label.Frais"), 100, p => p.Expense)
-        .Amount(Texts.Get("Label.Benefice"), 120, p => p.Profit, p => ListTools.SignInk(p.Profit) ?? ListTools.Green)
-        .Sum(Texts.Get("Label.CAHT"), p => p.Turnover)
-        .Sum(Texts.Get("Label.CoutDAchat"), p => p.Cost)
-        .Sum(Texts.Get("Label.Frais"), p => p.Expense)
-        .Sum(Texts.Get("Label.Benefice"), p => p.Profit, ListTools.Navy, true)
-        .Total(Texts.Get("Label.PctDuCA"), all => all.Sum(p => p.Turnover) == 0 ? "0 %" : ScreenAmounts.Quantity(decimal.Round(all.Sum(p => p.Profit) * 100m / all.Sum(p => p.Turnover), 2)) + " %");
-
-    private static RecordListDefinition PerClient() => new RecordListDefinition<IGrouping<string, ProfitLine>>("PerClient", Texts.Get("Label.BeneficeParClient"))
-        .OnTab(Texts.Get("Label.ParClients"))
-        .ForPeriod(period => ProfitLine.All().Where(p => p.Expense == 0 && period.Contains(p.Date)).GroupBy(p => p.Name).OrderByDescending(g => g.Sum(p => p.Turnover)), PeriodKind.Month)
-        .Column(Texts.Get("Label.Client"), 340, g => g.Key)
-        .Amount(Texts.Get("Label.ChiffreDAffaires"), 160, g => g.Sum(p => p.Turnover))
-        .Amount(Texts.Get("Label.Benefice"), 160, g => g.Sum(p => p.Profit), g => ListTools.SignInk(g.Sum(p => p.Profit)) ?? ListTools.Green)
-        .Sum(Texts.Get("Label.ChiffreDAffaires"), g => g.Sum(p => p.Turnover))
-        .Sum(Texts.Get("Label.Benefice"), g => g.Sum(p => p.Profit), ListTools.Navy, true);
-
-    private static decimal CashNow() => ShopBook.Money.Where(m => m.Mode == Modes[0]).Sum(m => m.Amount);
-
-    private static async void MoveSafe(Window owner, bool isIn)
-    {
-        var values = FormDialog.Ask(
-            owner,
-            isIn ? Texts.Get("Label.EntreeAuCoffre") : Texts.Get("Label.SortieDuCoffre"),
-            new[] { FormField.Number("Amount", Texts.Get("Label.Montant")).Required(), FormField.Text("Remark", Texts.Get("Label.Observation")) },
-            1,
-            400,
-            290,
-            v => v.Number("Amount") <= 0 ? Texts.Get("Label.LeMontantDoitEtrePlusGrandQueZero")
-                : !isIn && v.Number("Amount") > CashNow() ? Texts.Get("Label.IlNYAPasAssezDEspecesDansLaCaisse")
-                : null,
-            colour: isIn ? ListTools.Green : ListTools.Red);
-        if (values != null)
-        {
-            await ShopDesk.RunAsync(owner, () => ShopDesk.MoveSafeAsync((isIn ? 1 : -1) * values.Number("Amount"), values.Text("Remark")));
-        }
-    }
-
-    private static void ShowSummary(Window owner)
-    {
-        var today = ShopBook.Money.Where(m => m.Date.Date == DateTime.Today).ToList();
-        var figures = Enum.GetValues(typeof(MoneyKind)).Cast<MoneyKind>().Select(k => new PrintFigure(NameOf(k), ShopDocuments.Dinars(today.Where(m => m.Kind == k).Sum(m => m.Amount)))).ToList();
-        figures.Add(new PrintFigure(Texts.Get("Label.BalanceDuJour"), ShopDocuments.Dinars(today.Sum(m => m.Amount)), true));
-        figures.Add(new PrintFigure(Texts.Get("Label.FondDeCaisseEspeces"), ShopDocuments.Dinars(CashNow()), true));
-        DocumentPreview.Show(owner, new PrintModel { Title = Texts.Get("Label.RecapitulatifDeCaisse"), Number = Texts.Get("Label.DuJour"), Figures = figures, Signatures = new[] { Texts.Get("Label.LeCaissier"), Texts.Get("Label.LeResponsable") }, Paper = PaperKind.A5 });
-    }
 
     private static async void EditExpense(Window owner, ExpenseRecord expense)
     {
@@ -197,7 +118,8 @@ internal static class MoneyLists
 
     private static decimal BalanceUpTo(BankAccount account, long number) => ShopBook.Bank.Where(b => b.Account == account && b.Number <= number).Sum(b => b.Amount);
 
-    private static decimal BalanceNow(string account) => ShopBook.Bank.Where(b => b.Account.ToString() == account).Sum(b => b.Amount);
+    /// <summary>What is on a bank account now, by the text that names it.</summary>
+    internal static decimal BalanceNow(string account) => ShopBook.Bank.Where(b => b.Account.ToString() == account).Sum(b => b.Amount);
 
     private static async void AddOperation(Window owner)
     {

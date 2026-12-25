@@ -9,37 +9,11 @@ using Facturation.App.Views.Replica.Lists;
 
 namespace Facturation.App.Views.Replica.Screens;
 
-/// <summary>The sales history: delivery notes, invoices, returns and the articles sold.</summary>
+/// <summary>The sales history: delivery notes and invoices.</summary>
 internal static class SalesLists
 {
     /// <summary>The tabs of the sales history window.</summary>
-    internal static RecordListDefinition[] History() => new RecordListDefinition[] { DeliveryNotes(), Invoices(), Returns() };
-
-    /// <summary>The articles sold, with the profit of each line.</summary>
-    internal static RecordListDefinition SoldItems() => new RecordListDefinition<TradeLine>("SoldItems", Texts.Get("Label.ArticlesVendus"), () => ShopBook.SoldLines)
-        .WithBand(ListTools.GreyBand)
-        .Dated(l => l.Document.Date, PeriodKind.Month)
-        .RowButton("Deliver", Texts.Get("Label.Livrer"), "\uE7BF", ListTools.Green, Deliver)
-        .RowButton("Note", Texts.Get("Label.VoirLeBon"), ListTools.DocumentGlyph, ListTools.Blue, (w, l) => DocumentPreview.Show(w, ShopDocuments.DeliveryNote(l.Document)), true)
-        .Filter(Texts.Get("Label.Livre2"), Texts.Get("Label.OuiNonTous"), 2, (o, l) => o == 2 || l.Delivered == (o == 0))
-        .Filter(Texts.Get("Label.Facture2"), Texts.Get("Label.OuiNonTous"), 2, (o, l) => o == 2 || (l.Document.InvoiceNumber != null) == (o == 0))
-        .Sort(Texts.Get("Label.TrierPar"), Texts.Get("Label.DateOrdreAlphabetiqueQuantite"), 0, (o, all) => o == 0 ? all.OrderByDescending(l => l.Document.Date) : o == 1 ? all.OrderBy(l => l.Article.Name) : all.OrderByDescending(l => l.Quantity))
-        .When(l => l.Document.Date)
-        .Column(Texts.Get("Label.Ref"), 80, l => l.Article.Reference)
-        .Column(Texts.Get("Label.Designation"), 180, l => l.Article.Name)
-        .Column(ShopSettings.Text("ClassName1"), 90, l => l.Article.Family)
-        .Column(Texts.Get("Label.Livre"), 50, l => YesNo(l.Delivered), HorizontalAlignment.Center, l => l.Delivered ? ListTools.Green : ListTools.Red)
-        .Column(Texts.Get("Label.NBL"), 66, l => l.Document.Number)
-        .Column(Texts.Get("Label.NFact"), 66, l => l.Document.InvoiceNumber)
-        .Column(Texts.Get("Label.Client"), 140, l => l.Document.Party.Name)
-        .Quantity(Texts.Get("Label.Qte"), 50, l => l.Quantity)
-        .Amount(Texts.Get("Label.PrixHT"), 84, l => l.Price)
-        .Amount(Texts.Get("Label.PrixDAchat"), 84, l => l.Cost)
-        .Amount(Texts.Get("Label.Marge"), 84, l => (l.Price - l.Cost) * l.Quantity, l => ListTools.SignInk(l.Price - l.Cost) ?? ListTools.Green)
-        .Total(Texts.Get("Label.Quantites"), all => ScreenAmounts.Quantity(all.Sum(l => l.Quantity)))
-        .Sum(Texts.Get("Label.Cout"), l => l.Cost * l.Quantity)
-        .Sum(Texts.Get("Label.Benefice"), l => (l.Price - l.Cost) * l.Quantity, ListTools.Green)
-        .Sum(Texts.Get("Label.ChiffreDAffaires"), l => l.Price * l.Quantity, ListTools.Navy, true);
+    internal static RecordListDefinition[] History() => new RecordListDefinition[] { DeliveryNotes(), Invoices(), ReturnLists.Returns(), ReturnLists.CreditNotes() };
 
     /// <summary>The lines of one document.</summary>
     internal static RecordListDefinition LinesOf(TradeDocument document) => new RecordListDefinition<TradeLine>("Lines", Texts.Format("Label.ArticlesDuBonP0", document.Number), () => document.Lines)
@@ -67,7 +41,8 @@ internal static class SalesLists
         .RowButton("Group", Texts.Get("Label.GrouperBL"), "\uE8F1", "#C000B0", (w, d) => MakeInvoice(w, d, true))
         .RowButton("Items", Texts.Get("Label.Articles"), ListTools.DetailsGlyph, "#333B47", (w, d) => ListTools.Open(w, LinesOf(d)), true)
         .RowButton("Document", Texts.Get("Label.VoirLeBon"), "\uE7C3", "#44546A", (w, d) => DocumentPreview.Show(w, ShopDocuments.DeliveryNote(d)))
-        .Button("Sold", Texts.Get("Label.ArticlesVendus"), "\uE8FD", "#44546A", w => ListTools.Open(w, SoldItems()))
+        .RowButton("Ticket", Texts.Get("Ticket.Again"), "\uE749", "#7A4FA0", (w, d) => DocumentPreview.Show(w, ShopDocuments.Ticket(d, isCopy: true)))
+        .Button("Sold", Texts.Get("Label.ArticlesVendus"), "\uE8FD", "#44546A", w => ListTools.Open(w, SoldLists.All()))
         .Filter(Texts.Get("Label.BLFactures"), Texts.Get("Label.NonOuiTous"), 2, (o, d) => o == 2 || (d.InvoiceNumber != null) == (o == 1))
         .Filter(Texts.Get("Label.Annules"), Texts.Get("Label.NonOuiTous"), 0, (o, d) => o == 2 || d.Cancelled == (o == 1))
         .Filter(Texts.Get("Label.Regles"), Texts.Get("Label.OuiNonPartiellementTous"), 3, IsSettled)
@@ -80,12 +55,14 @@ internal static class SalesLists
         .Column(Texts.Get("Label.NFact"), 70, d => d.InvoiceNumber, HorizontalAlignment.Center)
         .Amount(Texts.Get("Label.Remise"), 80, d => d.Discount, d => d.Discount > 0 ? ListTools.Green : null)
         .Amount(Texts.Get("Label.Montant"), 100, d => d.Gross, NoteInk)
-        .Amount(Texts.Get("Label.Verse"), 100, d => d.Paid, null, d => d.Unpaid == 0 ? "#70D0FF" : null)
+        .Amount(Texts.Get("Label.Verse"), 100, ShopBook.PaidOn, null, d => ShopBook.LeftOn(d) == 0 ? "#70D0FF" : null)
+        .Amount(Texts.Get("Debt2.Left"), 90, ShopBook.LeftOn, d => ShopBook.LeftOn(d) > 0 ? ListTools.Red : null)
         .Explain("#D00000", Texts.Get("Label.Annule")).Explain("#0E8A3A", Texts.Get("Label.Remise")).Explain("#70D0FF", Texts.Get("Label.Regle"))
         .Sum(Texts.Get("Label.TotalDesRemises"), d => d.Discount)
         .Sum(Texts.Get("Label.Benefice"), d => d.Profit, ListTools.Green)
         .Sum(Texts.Get("Label.MontantTotal"), d => d.Gross, ListTools.Navy, true)
-        .Sum(Texts.Get("Label.TotalVerse"), d => d.Paid);
+        .Sum(Texts.Get("Label.TotalVerse"), ShopBook.PaidOn)
+        .Sum(Texts.Get("Debt2.Left"), ShopBook.LeftOn, ListTools.Red);
 
     private static RecordListDefinition Invoices() => new RecordListDefinition<SalesInvoice>("Invoices", Texts.Get("Label.Factures"), SalesInvoice.All)
         .OnTab(Texts.Get("Label.Factures"))
@@ -103,39 +80,26 @@ internal static class SalesLists
         .Amount(Texts.Get("Label.TVA"), 90, i => i.Vat)
         .Amount(Texts.Get("Label.Timbre"), 80, i => i.Stamp)
         .Amount(Texts.Get("Label.MontantTTC"), 110, i => i.Gross)
-        .Amount(Texts.Get("Label.Verse"), 100, i => i.Paid, null, i => i.Paid >= i.Gross ? "#70D0FF" : null)
+        .Amount(Texts.Get("Label.Verse"), 100, i => i.Paid, null, i => i.Left == 0 ? "#70D0FF" : null)
+        .Amount(Texts.Get("Debt2.Left"), 90, i => i.Left, i => i.Left > 0 ? ListTools.Red : null)
         .Explain("#D00000", Texts.Get("Label.Annule")).Explain("#70D0FF", Texts.Get("Label.Regle"))
         .Sum(Texts.Get("Label.TotalHT"), i => i.Net)
         .Sum(Texts.Get("Label.TVA"), i => i.Vat)
         .Sum(Texts.Get("Label.Timbre"), i => i.Stamp)
         .Sum(Texts.Get("Label.TotalTTC"), i => i.Gross, ListTools.Navy, true);
 
-    private static RecordListDefinition Returns() => new RecordListDefinition<TradeDocument>("Returns", Texts.Get("Label.RetoursClients"), () => ShopBook.Of(TradeKind.CustomerReturn))
-        .OnTab(Texts.Get("Label.Retours"))
-        .WithBand(ListTools.GreyBand)
-        .Dated(d => d.Date, PeriodKind.Month)
-        .RowButton("Document", Texts.Get("Label.VoirLeBon"), "\uE7C3", "#44546A", (w, d) => DocumentPreview.Show(w, ShopDocuments.For(d)), true)
-        .RowButton("Items", Texts.Get("Label.Articles"), ListTools.DetailsGlyph, "#333B47", (w, d) => ListTools.Open(w, LinesOf(d)))
-        .Column(Texts.Get("Label.N"), 100, d => d.Number)
-        .When(d => d.Date)
-        .Column(Texts.Get("Label.Clients"), 200, d => d.Party.Name)
-        .Column(Texts.Get("Label.ConcerneLeBon"), 110, d => d.SourceNumber)
-        .Column(Texts.Get("Label.Reglement"), 140, d => d.Refunded ? Texts.Get("Label.Rembourse") : Texts.Get("Label.PorteAuCompte"))
-        .Column(Texts.Get("Label.Observation"), 180, d => d.Remark)
-        .Amount(Texts.Get("Label.Montant"), 110, d => d.Gross)
-        .Sum(Texts.Get("Label.MontantTotal"), d => d.Gross, ListTools.Navy, true);
-
     private static string NoteInk(TradeDocument note) => note.Cancelled ? ListTools.Red : null;
 
     private static bool IsSettled(int option, TradeDocument note) => option switch
     {
-        0 => note.Unpaid == 0,
-        1 => note.Unpaid > 0 && note.Paid == 0,
-        2 => note.Unpaid > 0 && note.Paid > 0,
+        0 => ShopBook.LeftOn(note) == 0,
+        1 => ShopBook.LeftOn(note) > 0 && ShopBook.PaidOn(note) == 0,
+        2 => ShopBook.LeftOn(note) > 0 && ShopBook.PaidOn(note) > 0,
         _ => true,
     };
 
-    private static async void Deliver(Window owner, TradeLine line)
+    /// <summary>Hands over goods sold earlier.</summary>
+    internal static async void Deliver(Window owner, TradeLine line)
     {
         if (line.Delivered)
         {

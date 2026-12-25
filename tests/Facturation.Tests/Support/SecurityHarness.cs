@@ -24,11 +24,14 @@ public sealed class SecurityHarness
     /// <summary>The owner's user name after setup.</summary>
     public const string OwnerName = "boss";
 
+    /// <summary>The key of the test database.</summary>
+    public const string DatabaseKey = "test-key";
+
     public SecurityHarness(bool setUp = true)
     {
         Folder = TempFolder.Create();
         ReportFolder = Path.Combine(Folder, "reports");
-        Database = new ShopDatabase(Path.Combine(Folder, "shop.db"), "test-key");
+        Database = new ShopDatabase(Path.Combine(Folder, "shop.db"), DatabaseKey);
         Database.Migrate();
         Rebuild();
         if (setUp)

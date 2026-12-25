@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Facturation.Contracts.Shop;
 using Facturation.Data.Repositories;
 using Facturation.Data.Unit;
@@ -37,25 +38,37 @@ internal sealed class ShopReader
         reader.Take("Accounts", ShopTables.Accounts, changes.Accounts);
         reader.Take("Parties", ShopTables.Parties, changes.Parties);
         reader.Take("Articles", ShopTables.Articles, changes.Articles);
-        reader.Take("Documents", ShopTables.Documents, changes.Documents, d => d.Lines = ShopTables.Lines.Where(unit, shopId, "document_id=@p0 ORDER BY line_no", d.Id));
+        reader.Take("Documents", ShopTables.Documents, changes.Documents, documents => AddLines(unit, shopId, documents));
         reader.Take("Invoices", ShopTables.Invoices, changes.Invoices);
         reader.Take("Expenses", ShopTables.Expenses, changes.Expenses);
         reader.Take("Money", ShopTables.Money, changes.Money);
+        reader.Take("Shares", ShopTables.Shares, changes.Shares);
+        reader.Take("Floats", ShopTables.Floats, changes.Floats);
+        reader.Take("Closings", ShopTables.Closings, changes.Closings);
         reader.Take("BankLines", ShopTables.BankLines, changes.BankLines);
         reader.Take("Counts", ShopTables.Counts, changes.Counts);
+        reader.Take("Photos", ShopTables.Photos, changes.Photos);
         reader.Take("Activity", ShopTables.Activity, changes.Activity);
         changes.Cursors = reader._cursors;
         changes.HasMore = reader._hasMore;
         return changes;
     }
 
-    private void Take<T>(string name, ShopTable<T> table, List<T> into, Action<T> complete = null)
+    /// <summary>Reads the lines of many documents in one go.</summary>
+    private static void AddLines(UnitOfWork unit, Guid shopId, List<DocumentRow> documents)
+    {
+        var lines = ShopTables.Lines.Where(unit, shopId, "document_id IN (SELECT value FROM json_each(@p0))", WireJson.Write(documents.Select(d => d.Id))).ToLookup(l => l.DocumentId);
+        documents.ForEach(d => d.Lines = lines[d.Id].OrderBy(l => l.LineNo).ToList());
+    }
+
+    private void Take<T>(string name, ShopTable<T> table, List<T> into, Action<List<T>> complete = null)
         where T : ShopRow, new()
     {
         while (!_hasMore)
         {
             _cursors.TryGetValue(name, out var cursor);
             var rows = table.Since(_unit, _shopId, cursor?.ChangeNo ?? 0, cursor?.Id, RowsAtOnce);
+            complete?.Invoke(rows);
             foreach (var row in rows)
             {
                 if (_characters >= MostCharacters)
@@ -64,7 +77,6 @@ internal sealed class ShopReader
                     return;
                 }
 
-                complete?.Invoke(row);
                 _characters += WireJson.Write(row).Length;
                 into.Add(row);
                 _cursors[name] = new ShopCursor { ChangeNo = row.ChangeNo, Id = row.Id };

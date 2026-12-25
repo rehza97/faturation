@@ -11,6 +11,9 @@ internal static class ScreenAmounts
     /// <summary>Writes an amount with the shop's currency symbol, for example "8 000.00 DA".</summary>
     internal static string WithSymbol(decimal amount) => Format(amount) + " " + ShopSettings.Text("Symbol");
 
+    /// <summary>An amount as a person would type it in a box.</summary>
+    internal static string Plain(decimal amount) => amount.ToString("0.##", CultureInfo.InvariantCulture);
+
     /// <summary>Writes a quantity without useless decimals, for example "2.5".</summary>
     internal static string Quantity(decimal quantity) => quantity.ToString("0.###", CultureInfo.InvariantCulture);
 

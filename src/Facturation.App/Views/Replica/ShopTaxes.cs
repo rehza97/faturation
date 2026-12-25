@@ -37,6 +37,9 @@ internal static class ShopTaxes
     internal static decimal Vat(IEnumerable<TaxedAmount> lines, decimal discount = 0m, bool isInside = false) =>
         TradeMath.Vat(lines.Select(l => new KeyValuePair<decimal, long>(l.Amount * 100m, ShopUnits.ToCentimes(l.Rate))), discount * 100m, isInside) / 100m;
 
+    /// <summary>The part of a discount that goes with a part of the goods.</summary>
+    internal static decimal Share(decimal discount, decimal part, decimal whole) => TradeMath.Share(discount * 100m, part, whole) / 100m;
+
     /// <summary>The stamp duty on a cash invoice.</summary>
     /// <param name="gross">The amount with VAT.</param>
     internal static decimal Stamp(decimal gross) => TradeMath.Stamp(gross * 100m, ShopSettings.Text) / 100m;

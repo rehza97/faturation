@@ -437,23 +437,24 @@ public partial class NewSaleScreen : UserControl
             return;
         }
 
-        var refund = ScreenCatalog.Show(new RefundDialog(BasketTotal, Client), Host, 800, 590);
+        var back = new TradeDocument(TradeKind.CustomerReturn, null, Client, TradeLines())
+        {
+            SourceNumber = _oldNote?.Number,
+            IsTaxIncluded = _oldNote?.IsTaxIncluded ?? false,
+        };
+        back.Discount = _oldNote == null ? 0m : ShopTaxes.Share(_oldNote.Discount, back.LinesTotal, _oldNote.LinesTotal);
+        var refund = ScreenCatalog.Show(new RefundDialog(back, _oldNote), Host, 800, 590);
         if (!refund.Accepted)
         {
             return;
         }
 
-        var back = new TradeDocument(TradeKind.CustomerReturn, null, Client, TradeLines())
-        {
-            Refunded = refund.IsRefunded,
-            SourceNumber = _oldNote?.Number,
-            Remark = refund.RemarkText,
-        };
-        var saved = await ShopDesk.RunAsync(Host, () => ShopDesk.RecordAsync(back));
+        var saved = await ShopDesk.RunAsync(Host, () => ShopDesk.WithPhotosAsync(refund.Photos.Photos, ids => ShopDesk.RecordAsync(back, refund.WantsCreditNote, photoIds: ids)));
         if (saved != null)
         {
             EmptyBasket();
-            ShowPreview(ShopDocuments.For(ShopBook.DocumentWith(saved)));
+            var recorded = ShopBook.DocumentWith(saved);
+            ShowPreview(refund.WantsCreditNote ? ShopDocuments.CreditNote(recorded) : ShopDocuments.For(recorded));
         }
     }
 
@@ -505,6 +506,12 @@ public partial class NewSaleScreen : UserControl
 
     private void ShowPapers(TradeDocument sale, PaymentDialog payment)
     {
+        // First, because the client is waiting for it.
+        if (payment.WantsTicket)
+        {
+            PrintTicket(ShopDocuments.Ticket(sale, payment.Received));
+        }
+
         if (payment.WantsNote)
         {
             ShowPreview(ShopDocuments.DeliveryNote(sale), payment.Paper);
@@ -513,11 +520,6 @@ public partial class NewSaleScreen : UserControl
         if (ShopSettings.IsOn("RemovalNote"))
         {
             ShowPreview(ShopDocuments.RemovalNote(sale), payment.Paper);
-        }
-
-        if (payment.WantsTicket)
-        {
-            ShowPreview(ShopDocuments.Ticket(sale));
         }
 
         if (sale.InvoiceNumber != null)
@@ -531,6 +533,25 @@ public partial class NewSaleScreen : UserControl
     /// <summary>The day typed on the screen with the time of now; today when it cannot be read.</summary>
     private DateTime SaleMoment() =>
         DateTime.TryParseExact(SaleDate.Text.Trim(), "dd/MM/yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day.Add(DateTime.Now.TimeOfDay) : DateTime.Now;
+
+    /// <summary>
+    /// The ticket is shown first, or goes straight to the printer, as the settings say. It is shown too when no printer is chosen or when the
+    /// printer does not answer, so a ticket that was asked for is never lost without a word.
+    /// </summary>
+    private void PrintTicket(PrintModel ticket)
+    {
+        if (!ShopSettings.IsOn("TicketPreview") && DocumentPrinter.TryPrintTicket(ticket, out var problem))
+        {
+            if (problem == null)
+            {
+                return;
+            }
+
+            ScreenCatalog.Notify(Host, problem);
+        }
+
+        DocumentPreview.Show(Host, ticket);
+    }
 
     private void ShowPreview(PrintModel model, PaperKind? paper = null)
     {

@@ -14,6 +14,7 @@ using Facturation.Data.Unit;
 using Facturation.Platform.Ipc;
 using Facturation.Platform.Reporting;
 using Facturation.Platform.Time;
+using Facturation.Service.Backup;
 using Facturation.Service.Handlers;
 using Facturation.Service.Security;
 using Facturation.Service.Shop;
@@ -49,10 +50,11 @@ public sealed class RpcDispatcher
     private readonly CustomerAccountRepository _accounts = new();
     private readonly SettingsRepository _settings = new();
     private readonly ShopRepository _shops = new();
+    private readonly BackupService _backups;
 
     /// <summary>Creates the dispatcher from the service's parts.</summary>
     public RpcDispatcher(CommandPipeline pipeline, SignInService signIn, SessionStore sessions, FirstRunSetup firstRun, DatabaseKeyStore keys,
-        ShopDatabase database, IClock clock, ErrorReporter reporter, Guid deviceId)
+        ShopDatabase database, IClock clock, ErrorReporter reporter, Guid deviceId, BackupService backups)
     {
         _pipeline = pipeline;
         _signIn = signIn;
@@ -63,6 +65,7 @@ public sealed class RpcDispatcher
         _clock = clock;
         _reporter = reporter;
         _deviceId = deviceId;
+        _backups = backups;
     }
 
     /// <summary>Handles one request text and returns the answer text. Never throws.</summary>
@@ -80,9 +83,17 @@ public sealed class RpcDispatcher
         }
     }
 
+    /// <summary>Asking how far a restore is must work during the restore; everything else waits outside the gate.</summary>
     private RpcResponse Dispatch(string requestJson)
     {
         var request = ParseRequest(requestJson);
+        return request?.Operation == RpcOperations.GetBackupProgress
+            ? GetBackupProgress(request)
+            : _backups.Gate.Pass(() => Dispatch(request), () => Refused(BackupErrors.Busy));
+    }
+
+    private RpcResponse Dispatch(RpcRequest request)
+    {
         if (request == null || string.IsNullOrEmpty(request.Operation))
         {
             return Refused(RpcErrors.BadRequest);
@@ -111,9 +122,14 @@ public sealed class RpcDispatcher
             case RpcOperations.GetCustomerBalance: return SignedIn(request, _ => GetCustomerBalance(request));
             case RpcOperations.GetSettings: return SignedInShop(request, shop => GetSettings(shop));
             case RpcOperations.GetShopChanges: return SignedInShop(request, shop => GetShopChanges(request, shop));
+            case RpcOperations.GetPhoto: return SignedInShop(request, shop => GetPhoto(request, shop));
             case RpcOperations.ListUsers: return OwnerOnly(request, RpcOperations.ListUsers, _ => ListUsers());
             case RpcOperations.GetRecoveryCode: return OwnerOnly(request, RpcOperations.GetRecoveryCode, _ => GetRecoveryCode());
             case RpcOperations.ConfirmRecoverySaved: return OwnerOnly(request, RpcOperations.ConfirmRecoverySaved, _ => ConfirmRecoverySaved());
+            case RpcOperations.GetBackups: return OwnerOrNewShop(request, RpcOperations.GetBackups, () => Succeeded(_backups.Describe()));
+            case RpcOperations.StartBackup: return OwnerOnly(request, RpcOperations.StartBackup, _ => Started(_backups.StartBackup()));
+            case RpcOperations.BackupCopied: return OwnerOnly(request, RpcOperations.BackupCopied, _ => BackupCopied());
+            case RpcOperations.StartRestore: return OwnerOrNewShop(request, RpcOperations.StartRestore, () => StartRestore(request));
             default: return Refused(RpcErrors.UnknownOperation);
         }
     }
@@ -341,6 +357,14 @@ public sealed class RpcDispatcher
         return Succeeded(ShopReader.Read(unit, shopId, query));
     }
 
+    /// <summary>One picture. The lists know the photos from the changes; the picture is only sent when someone looks at it.</summary>
+    private RpcResponse GetPhoto(RpcRequest request, Guid shopId)
+    {
+        using var unit = new UnitOfWork(_database, forReadingOnly: true);
+        var picture = new ProofPhotoRepository().Find(unit, shopId, ParseBody<GetPhotoQuery>(request.Body)?.Id);
+        return picture == null ? Refused(ShopErrors.NotFound) : Succeeded(new PhotoContent { Jpeg = Convert.ToBase64String(picture) });
+    }
+
     private static InvoiceSummary Summary(DocumentRecord d) => new()
     {
         Id = d.Id.ToString(),
@@ -427,6 +451,30 @@ public sealed class RpcDispatcher
         return Succeeded(new ProductsInfo { Products = products, Total = total, Offset = query.Id != null ? 0 : query.Offset });
     }
 
+    /// <summary>Like <see cref="OwnerOnly"/>, but open to anyone while no shop exists: a new PC starts from a backup before it has an owner.</summary>
+    private RpcResponse OwnerOrNewShop(RpcRequest request, string operation, Func<RpcResponse> action) =>
+        _firstRun.IsNeeded() ? action() : OwnerOnly(request, operation, _ => action());
+
+    private static RpcResponse Started(BackupTask task) => task == null ? Refused(BackupErrors.Running) : Succeeded(task);
+
+    private RpcResponse StartRestore(RpcRequest request)
+    {
+        var body = ParseBody<StartRestoreBody>(request.Body);
+        return body == null || (body.FileName == null) == (body.IncomingName == null) ? Refused(RpcErrors.BadRequest) : Started(_backups.StartRestore(body));
+    }
+
+    private RpcResponse BackupCopied()
+    {
+        _backups.MarkCopied();
+        return Succeeded(null);
+    }
+
+    private RpcResponse GetBackupProgress(RpcRequest request)
+    {
+        var progress = _backups.ProgressOf(ParseBody<BackupTask>(request.Body)?.Id);
+        return progress == null ? Refused(RpcErrors.NotFound) : Succeeded(progress);
+    }
+
     /// <summary>Runs an owner-only read or action. A refused attempt is written to the audit trail (test E03).</summary>
     private RpcResponse OwnerOnly(RpcRequest request, string operation, Func<SessionLookup, RpcResponse> action)
     {
@@ -443,7 +491,7 @@ public sealed class RpcDispatcher
         }
 
         var response = action(session);
-        if (response.Ok && operation != RpcOperations.ListUsers)
+        if (response.Ok && operation != RpcOperations.ListUsers && operation != RpcOperations.GetBackups)
         {
             WriteAudit(session, operation, "succeeded", null); // sensitive actions are recorded; plain reads are not
         }

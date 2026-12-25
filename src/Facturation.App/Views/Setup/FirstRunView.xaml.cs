@@ -27,6 +27,15 @@ public partial class FirstRunView : UserControl
         }
     }
 
+    /// <summary>A replacement PC: the shop comes from a backup instead of being created.</summary>
+    private async void OnRestore(object sender, RoutedEventArgs e)
+    {
+        if (Window.GetWindow(this) is ShellWindow shell)
+        {
+            await shell.RestoreAsync();
+        }
+    }
+
     private void OnPasswordChanged(object sender, RoutedEventArgs e)
     {
         if (DataContext is FirstRunViewModel model)

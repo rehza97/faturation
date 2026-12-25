@@ -44,8 +44,11 @@ internal sealed class SalesInvoice
     /// <summary>The total with tax and stamp duty.</summary>
     public decimal Gross => Notes.Sum(n => n.Gross);
 
-    /// <summary>What was paid at once.</summary>
-    public decimal Paid => Notes.Sum(n => n.Paid);
+    /// <summary>What was paid, at once and later.</summary>
+    public decimal Paid => Notes.Sum(ShopBook.PaidOn);
+
+    /// <summary>What is still to pay.</summary>
+    public decimal Left => Notes.Sum(ShopBook.LeftOn);
 
     /// <summary>True once cancelled.</summary>
     public bool Cancelled => Notes.All(n => n.Cancelled);

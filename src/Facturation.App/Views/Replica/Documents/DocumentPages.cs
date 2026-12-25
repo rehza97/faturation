@@ -13,19 +13,24 @@ namespace Facturation.App.Views.Replica.Documents;
 /// </summary>
 internal sealed class DocumentPages
 {
+    /// <summary>The empty border of a ticket.</summary>
+    internal const double TicketMargin = 12;
+
     private static readonly Brush Accent = RecordBrush("#1F4E79");
     private static readonly Brush Pale = RecordBrush("#EAF0F7");
     private readonly PrintModel _model;
     private readonly PaperKind _paper;
     private readonly double _scale;
     private readonly Thickness _margin;
+    private readonly double _height;
 
-    private DocumentPages(PrintModel model, PaperKind paper)
+    private DocumentPages(PrintModel model, PaperKind paper, double longestTicket)
     {
+        _height = paper == PaperKind.Ticket ? longestTicket : SizeOf(paper).Height;
         _model = model;
         _paper = paper;
         _scale = paper == PaperKind.A4 ? 1.0 : 0.82;
-        _margin = paper == PaperKind.Ticket ? new Thickness(12) : new Thickness(48 * _scale, 40 * _scale, 48 * _scale, 34 * _scale);
+        _margin = paper == PaperKind.Ticket ? new Thickness(TicketMargin) : new Thickness(48 * _scale, 40 * _scale, 48 * _scale, 34 * _scale);
     }
 
     private double InnerWidth => SizeOf(_paper).Width - _margin.Left - _margin.Right;
@@ -39,7 +44,11 @@ internal sealed class DocumentPages
     };
 
     /// <summary>Builds new page elements, each already measured. They are built again for every use because an element can stand in one place only.</summary>
-    internal static IReadOnlyList<FrameworkElement> Build(PrintModel model, PaperKind paper) => new DocumentPages(model, paper).Build();
+    /// <param name="model">The document.</param>
+    /// <param name="paper">The paper.</param>
+    /// <param name="longestTicket">The longest piece of roll the printer takes; a longer ticket goes on, between two lines, on a next piece.</param>
+    internal static IReadOnlyList<FrameworkElement> Build(PrintModel model, PaperKind paper, double longestTicket = double.PositiveInfinity) =>
+        new DocumentPages(model, paper, longestTicket).Build();
 
     private static Brush RecordBrush(string colour) => Lists.RecordCell.Brush(colour);
 
@@ -47,7 +56,7 @@ internal sealed class DocumentPages
     {
         var pages = new List<StackPanel>();
         var page = new StackPanel();
-        var room = SizeOf(_paper).Height - _margin.Top - _margin.Bottom - 22;
+        var room = _height - _margin.Top - _margin.Bottom - 22;
         var left = room;
 
         void Add(FrameworkElement block, bool isRow = false)
@@ -67,6 +76,17 @@ internal sealed class DocumentPages
 
             page.Children.Add(block);
             left -= height;
+        }
+
+        if (_paper == PaperKind.Ticket && _model.Ticket != null)
+        {
+            foreach (var part in TicketLayout.Parts(_model, InnerWidth))
+            {
+                Add(part);
+            }
+
+            pages.Add(page);
+            return pages.Select((content, i) => Finish(content, i + 1, pages.Count)).ToList();
         }
 
         Add(Heading());
@@ -92,7 +112,7 @@ internal sealed class DocumentPages
         if (_paper != PaperKind.Ticket)
         {
             sheet.Height = SizeOf(_paper).Height;
-            var foot = Line(Texts.Format("Label.DocumentDEssaiDonneesFictivesPageP0P1", number, count), 9);
+            var foot = Line(Texts.Format("Print.Page", number, count), 9);
             foot.VerticalAlignment = VerticalAlignment.Bottom;
             foot.HorizontalAlignment = HorizontalAlignment.Right;
             foot.Margin = new Thickness(0, 0, _margin.Right, 16);

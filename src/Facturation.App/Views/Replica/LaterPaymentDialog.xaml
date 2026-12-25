@@ -1,0 +1,59 @@
+<UserControl x:Class="Facturation.App.Views.Replica.LaterPaymentDialog"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Facturation.App.Resources"
+             xmlns:auto="clr-namespace:System.Windows.Automation;assembly=PresentationCore">
+    <!-- A payment on the account of a client or a supplier: as a whole, or for chosen notes. -->
+    <DockPanel Background="White">
+        <Border x:Name="Band" DockPanel.Dock="Top">
+            <TextBlock x:Name="Heading" FontSize="26" Foreground="White" Margin="20,4,0,6" auto:AutomationProperties.AutomationId="LaterPay.Title" />
+        </Border>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,20,14">
+            <Button Style="{StaticResource FrameButton}" Width="110" Height="34" Margin="0,0,10,0" FontSize="14" Content="{res:Text Label.OK}" IsDefault="True" Click="OnOk" auto:AutomationProperties.AutomationId="LaterPay.Ok" />
+            <Button Style="{StaticResource FrameButton}" Width="110" Height="34" FontSize="14" Content="{res:Text Label.Annuler}" IsCancel="True" Click="OnCancel" auto:AutomationProperties.AutomationId="LaterPay.Cancel" />
+        </StackPanel>
+        <Grid DockPanel.Dock="Top" Margin="22,12,22,6">
+            <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="170" /><ColumnDefinition Width="170" /></Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock x:Name="PartyCaption" FontSize="13" Foreground="#101419" />
+                <TextBlock x:Name="PartyName" FontSize="19" FontWeight="Bold" Foreground="#0000A0" TextTrimming="CharacterEllipsis" auto:AutomationProperties.AutomationId="LaterPay.Party" />
+            </StackPanel>
+            <Button x:Name="PartyPick" Grid.Column="1" Style="{StaticResource FrameButton}" Width="32" Height="28" Margin="8,0,20,0" VerticalAlignment="Bottom" Content="..." Click="OnPickParty" auto:AutomationProperties.AutomationId="LaterPay.PickParty" />
+            <StackPanel Grid.Column="2">
+                <TextBlock FontSize="13" Foreground="#101419" Text="{res:Text Label.SoldeActuel}" />
+                <TextBlock x:Name="BalanceNow" FontSize="17" FontWeight="Bold" auto:AutomationProperties.AutomationId="LaterPay.Balance" />
+            </StackPanel>
+            <StackPanel Grid.Column="3">
+                <TextBlock FontSize="13" Foreground="#101419" Text="{res:Text Label.NouveauSolde}" />
+                <TextBlock x:Name="BalanceAfter" FontSize="17" FontWeight="Bold" auto:AutomationProperties.AutomationId="LaterPay.After" />
+            </StackPanel>
+        </Grid>
+        <ContentControl x:Name="FormHost" DockPanel.Dock="Top" Margin="22,4,4,0" Focusable="False" />
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="22,4,22,6">
+            <RadioButton x:Name="OnAccount" GroupName="LaterPayFor" IsChecked="True" Margin="0,0,24,0" Checked="OnTargetChosen" auto:AutomationProperties.AutomationId="LaterPay.OnAccount"><TextBlock FontSize="14" Text="{res:Text Debt2.OnAccount}" /></RadioButton>
+            <RadioButton x:Name="OnNotes" GroupName="LaterPayFor" Margin="0,0,24,0" Checked="OnTargetChosen" auto:AutomationProperties.AutomationId="LaterPay.OnNotes"><TextBlock FontSize="14" Text="{res:Text Debt2.OnNotes}" /></RadioButton>
+            <CheckBox x:Name="AllNotes" Margin="0,0,24,0" Click="OnAllNotes" auto:AutomationProperties.AutomationId="LaterPay.All"><TextBlock FontSize="14" Text="{res:Text Debt2.TickAll}" /></CheckBox>
+            <TextBlock x:Name="ChosenTotal" FontSize="14" FontWeight="Bold" Foreground="#0000A0" VerticalAlignment="Center" auto:AutomationProperties.AutomationId="LaterPay.Chosen" />
+        </StackPanel>
+        <ListView x:Name="Notes" Margin="22,0,22,0" FontSize="13" ItemContainerStyle="{StaticResource ListWindowRow}" auto:AutomationProperties.AutomationId="LaterPay.Notes">
+            <ListView.View>
+                <GridView>
+                    <GridViewColumn Width="34">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <CheckBox Margin="0" IsChecked="{Binding IsChosen}" Click="OnNoteTicked" auto:AutomationProperties.AutomationId="{Binding Number, StringFormat=LaterPay.Note.{0}}" auto:AutomationProperties.Name="{Binding Number}" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Width="110" Header="{res:Text Label.Date}" DisplayMemberBinding="{Binding DateText}" />
+                    <GridViewColumn Width="80" Header="{res:Text Label.N}" DisplayMemberBinding="{Binding Number}" />
+                    <GridViewColumn Width="80" Header="{res:Text Label.NFact}" DisplayMemberBinding="{Binding InvoiceNumber}" />
+                    <GridViewColumn Width="105" Header="{res:Text Label.Montant}" DisplayMemberBinding="{Binding TotalText}" />
+                    <GridViewColumn Width="105" Header="{res:Text Label.Verse}" DisplayMemberBinding="{Binding PaidText}" />
+                    <GridViewColumn Width="105" Header="{res:Text Debt2.Left}" DisplayMemberBinding="{Binding LeftText}" />
+                    <GridViewColumn Width="80" Header="{res:Text Label.Livreur}" DisplayMemberBinding="{Binding Carrier}" />
+                </GridView>
+            </ListView.View>
+        </ListView>
+    </DockPanel>
+</UserControl>

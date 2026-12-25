@@ -20,6 +20,7 @@ public static class ShopCommands
         Add<SaveArticlesPayload>("SaveArticles", Role.Manager, ArticleCommands.Save);
         Add<RowPayload>("RemoveArticle", Role.Manager, ArticleCommands.Remove);
         Add<CountStockPayload>("CountStock", Role.Manager, ArticleCommands.Count);
+        Add<AddPhotoPayload>("AddPhoto", Role.Manager, PhotoCommands.Add);
         Add<SaveNamePayload>("SaveName", Role.Manager, ArticleCommands.SaveName);
         Add<SaveNamePayload>("RemoveName", Role.Manager, ArticleCommands.RemoveName);
 
@@ -36,6 +37,11 @@ public static class ShopCommands
         Add<RecordPaymentPayload>("RecordPayment", Role.Cashier, MoneyCommands.RecordPayment);
         Add<RowPayload>("CancelPayment", Role.Manager, MoneyCommands.CancelPayment);
         Add<MoveSafePayload>("MoveSafe", Role.Manager, MoneyCommands.MoveSafe);
+        Add<RowPayload>("CancelSafe", Role.Manager, MoneyCommands.CancelSafe);
+        Add<TillFloatRow>("SaveFloat", Role.Manager, TillCommands.SaveFloat);
+        Add<RowPayload>("RemoveFloat", Role.Manager, TillCommands.RemoveFloat);
+        Add<TillClosingRow>("CloseTill", Role.Cashier, TillCommands.Close);
+        Add<RowPayload>("CancelClosing", Role.Manager, TillCommands.CancelClosing);
         Add<ExpenseRow>("SaveExpense", Role.Manager, MoneyCommands.SaveExpense);
         Add<RowPayload>("RemoveExpense", Role.Manager, MoneyCommands.RemoveExpense);
         Add<MoveBankPayload>("MoveBank", Role.Manager, MoneyCommands.MoveBank);

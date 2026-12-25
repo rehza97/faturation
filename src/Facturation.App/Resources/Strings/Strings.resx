@@ -454,7 +454,6 @@ Voulez-vous continuer ?</value></data>
   <data name="Purchase2.EntryFamily" xml:space="preserve"><value>Famille</value></data>
   <data name="Purchase2.EntryStock" xml:space="preserve"><value>Disponible</value></data>
   <data name="Purchase2.EntryCost" xml:space="preserve"><value>Prix</value></data>
-  <data name="Purchase2.EntryVat" xml:space="preserve"><value>TVA  19  %   HT</value></data>
   <data name="Purchase2.EntryPrice" xml:space="preserve"><value>Vente HT</value></data>
   <data name="Purchase2.EntryUnit" xml:space="preserve"><value>DA / U</value></data>
   <data name="Purchase2.EntryUnitShort" xml:space="preserve"><value>U</value></data>
@@ -474,7 +473,7 @@ Voulez-vous continuer ?</value></data>
   <data name="SupPay2.SampleBank" xml:space="preserve"><value>BANQUE 1</value></data>
   <data name="SupPay2.SampleAccount" xml:space="preserve"><value>0000000-00</value></data>
   <data name="SupPay2.TotalHt" xml:space="preserve"><value>Total  (HT)</value></data>
-  <data name="SupPay2.Discount" xml:space="preserve"><value>Remise globale (HT)  %</value></data>
+  <data name="SupPay2.Discount" xml:space="preserve"><value>Remise globale (HT)</value></data>
   <data name="SupPay2.Vat" xml:space="preserve"><value>TVA</value></data>
   <data name="SupPay2.Stamp" xml:space="preserve"><value>Timbre</value></data>
   <data name="SupPay2.FinalHt" xml:space="preserve"><value>Total final (HT)</value></data>
@@ -482,7 +481,6 @@ Voulez-vous continuer ?</value></data>
   <data name="SupPay2.Paid" xml:space="preserve"><value>Versé</value></data>
   <data name="SupPay2.Rest" xml:space="preserve"><value>Reste à régler (voir module Dettes)</value></data>
   <data name="SupPay2.Remark" xml:space="preserve"><value>Observation</value></data>
-  <data name="SupPay2.Zero" xml:space="preserve"><value>0 DA</value></data>
   <data name="Line2.Up" xml:space="preserve"><value>▲</value></data>
   <data name="Line2.Down" xml:space="preserve"><value>▼</value></data>
   <data name="Label.Entree" xml:space="preserve"><value>Entrée</value></data>
@@ -525,7 +523,6 @@ Voulez-vous continuer ?</value></data>
   <data name="Label.RechercherF10" xml:space="preserve"><value>Rechercher (F10)</value></data>
   <data name="Label.Periode2" xml:space="preserve"><value>Période...</value></data>
   <data name="Label.SelectionnezDAbordUneLigne" xml:space="preserve"><value>Sélectionnez d'abord une ligne.</value></data>
-  <data name="Label.DocumentDEssaiDonneesFictivesPageP0P1" xml:space="preserve"><value>Document d'essai, données fictives     Page {0} / {1}</value></data>
   <data name="Label.P0LeP1P2" xml:space="preserve"><value>{0}, le {1}  {2}</value></data>
   <data name="Label.EnregistrerEnPDF" xml:space="preserve"><value>Enregistrer en PDF</value></data>
   <data name="Label.Ticket80Mm" xml:space="preserve"><value>Ticket 80 mm</value></data>
@@ -762,7 +759,7 @@ Voulez-vous continuer ?</value></data>
   <data name="Label.Actuellement" xml:space="preserve"><value>Actuellement</value></data>
   <data name="Label.QuantiteReellementDisponible" xml:space="preserve"><value>Quantité réellement disponible</value></data>
   <data name="Label.MotifDuManque" xml:space="preserve"><value>Motif du manque</value></data>
-  <data name="Label.VolCassePerimeCadeauAutre" xml:space="preserve"><value>Vol|Casse|Périmé|Cadeau|Autre</value></data>
+  <data name="Label.VolCassePerimeCadeauAutre" xml:space="preserve"><value>Vol|Casse|Abîmé|Périmé|Cadeau|Autre</value></data>
   <data name="Label.ExpliquezPourquoi" xml:space="preserve"><value>Expliquez pourquoi</value></data>
   <data name="Label.MettreAZeroLaQuantiteDeTOUSLesArticlesChaqueCorr" xml:space="preserve"><value>Mettre à zéro la quantité de TOUS les articles ? Chaque correction sera écrite dans le journal.</value></data>
   <data name="Label.DictionnaireDArticles" xml:space="preserve"><value>Dictionnaire d'articles</value></data>
@@ -917,7 +914,7 @@ Voulez-vous continuer ?</value></data>
   <data name="Label.Depenses" xml:space="preserve"><value>Dépenses</value></data>
   <data name="Label.TotalCheques" xml:space="preserve"><value>Total chèques</value></data>
   <data name="Label.BalanceDeLaPeriode" xml:space="preserve"><value>Balance de la période</value></data>
-  <data name="Label.FondDeCaisseEspecesAujourdHui" xml:space="preserve"><value>Fond de caisse (espèces, aujourd'hui)</value></data>
+  <data name="Label.FondDeCaisseEspecesAujourdHui" xml:space="preserve"><value>Espèces en caisse et au coffre</value></data>
   <data name="Label.CoutDAchat" xml:space="preserve"><value>Coût d'achat</value></data>
   <data name="Label.CAHT" xml:space="preserve"><value>CA HT</value></data>
   <data name="Label.PctDuCA" xml:space="preserve"><value>% du CA</value></data>
@@ -926,7 +923,7 @@ Voulez-vous continuer ?</value></data>
   <data name="Label.IlNYAPasAssezDEspecesDansLaCaisse" xml:space="preserve"><value>Il n'y a pas assez d'espèces dans la caisse.</value></data>
   <data name="Label.Coffre2" xml:space="preserve"><value>Coffre</value></data>
   <data name="Label.BalanceDuJour" xml:space="preserve"><value>Balance du jour</value></data>
-  <data name="Label.FondDeCaisseEspeces" xml:space="preserve"><value>Fond de caisse (espèces)</value></data>
+  <data name="Label.FondDeCaisseEspeces" xml:space="preserve"><value>Espèces en caisse et au coffre</value></data>
   <data name="Label.RecapitulatifDeCaisse" xml:space="preserve"><value>Récapitulatif de caisse</value></data>
   <data name="Label.LeResponsable" xml:space="preserve"><value>Le responsable</value></data>
   <data name="Label.SupprimerLesFraisNP0P1" xml:space="preserve"><value>Supprimer les frais N° {0} ({1}) ?</value></data>
@@ -1077,6 +1074,8 @@ Fonctionne sur ce PC, sans Internet.</value></data>
   <data name="Picture.Insert" xml:space="preserve"><value>Insérer...</value></data>
   <data name="Picture.Enlarge" xml:space="preserve"><value>Agrandir</value></data>
   <data name="Picture.Unreadable" xml:space="preserve"><value>Cette image ne peut pas être lue.</value></data>
+  <data name="Client.Type" xml:space="preserve"><value>Type de client</value></data>
+  <data name="Client.Types" xml:space="preserve"><value>Particulier|Entreprise</value></data>
   <data name="Client.CreditCode" xml:space="preserve"><value>Code de crédit du client</value></data>
   <data name="Doc.RemovalNote" xml:space="preserve"><value>Bon d'enlèvement</value></data>
   <data name="Doc.Seller" xml:space="preserve"><value>Vendeur : {0}</value></data>
@@ -1133,6 +1132,7 @@ Fonctionne sur ce PC, sans Internet.</value></data>
   <data name="Set.ScaleDirect" xml:space="preserve"><value>Balance reliée directement au PC</value></data>
   <data name="Set.TicketPrinter" xml:space="preserve"><value>Imprimante des tickets</value></data>
   <data name="Set.LabelPrinter" xml:space="preserve"><value>Imprimante des étiquettes</value></data>
+  <data name="Set.TicketPreview" xml:space="preserve"><value>Voir le ticket avant de l'imprimer</value></data>
   <data name="Set.PrintTicket" xml:space="preserve"><value>Proposer le ticket à chaque vente</value></data>
   <data name="Set.BackupDrive" xml:space="preserve"><value>Clé USB de sauvegarde (vide : automatique)</value></data>
   <data name="Set.DrawerOnPrinter" xml:space="preserve"><value>Tiroir-caisse branché sur l'imprimante</value></data>
@@ -1250,6 +1250,7 @@ Fonctionne sur ce PC, sans Internet.</value></data>
   <data name="Err.note_invoiced" xml:space="preserve"><value>Ce bon est facturé : il ne peut plus être modifié.</value></data>
   <data name="Err.has_returns" xml:space="preserve"><value>Des retours sont liés à ce document : il ne peut pas être annulé.</value></data>
   <data name="Err.too_many_returned" xml:space="preserve"><value>La quantité retournée dépasse ce qui reste du document d'origine.</value></data>
+  <data name="Err.below_returned" xml:space="preserve"><value>Une quantité est plus petite que ce qui a déjà été retourné au fournisseur.</value></data>
   <data name="Err.not_enough_cash" xml:space="preserve"><value>Il n'y a pas assez d'argent dans la caisse.</value></data>
   <data name="Err.not_enough_in_bank" xml:space="preserve"><value>Le solde du compte bancaire n'est pas suffisant.</value></data>
   <data name="Shop.NotLoaded" xml:space="preserve"><value>Les données du commerce n'ont pas pu être lues. Reconnectez-vous avant de travailler.</value></data>
@@ -1289,4 +1290,259 @@ Fonctionne sur ce PC, sans Internet.</value></data>
   <data name="Act.InvoiceCancelled" xml:space="preserve"><value>Facture annulée</value></data>
   <data name="Act.Delivery" xml:space="preserve"><value>Livraison</value></data>
   <data name="Act.Settings" xml:space="preserve"><value>Paramètres</value></data>
+  <data name="Purchase2.EditTitle" xml:space="preserve"><value>Modifier l'achat</value></data>
+  <data name="Purchase2.SortOther" xml:space="preserve"><value>Autre...</value></data>
+  <data name="Purchase2.Favourites" xml:space="preserve"><value>Favoris</value></data>
+  <data name="Purchase2.VatRate" xml:space="preserve"><value>TVA {0} %</value></data>
+  <data name="Purchase2.Ht" xml:space="preserve"><value>HT</value></data>
+  <data name="Purchase2.Ttc" xml:space="preserve"><value>TTC</value></data>
+  <data name="Purchase2.NetCost" xml:space="preserve"><value>Net : {0} HT</value></data>
+  <data name="Purchase2.LineDiscount" xml:space="preserve"><value>Remise du fournisseur sur cet article, en %</value></data>
+  <data name="Purchase2.MarginHint" xml:space="preserve"><value>Marge sur le prix d'achat : le prix de vente est calculé</value></data>
+  <data name="Purchase2.MarginShort" xml:space="preserve"><value>M %</value></data>
+  <data name="Purchase2.Earlier" xml:space="preserve"><value>Anciens prix...</value></data>
+  <data name="Purchase2.EditEmpty" xml:space="preserve"><value>Un achat doit garder au moins un article. Pour l'annuler, supprimez-le dans l'historique.</value></data>
+  <data name="Purchase2.AskLeave" xml:space="preserve"><value>Quitter sans enregistrer cet achat ?</value></data>
+  <data name="Purchase2.DraftTitle" xml:space="preserve"><value>Articles de l'arrivage</value></data>
+  <data name="Purchase2.DraftNote" xml:space="preserve"><value>Liste de contrôle : l'achat n'est pas encore enregistré.</value></data>
+  <data name="Purchase2.ArrivalDate" xml:space="preserve"><value>Date arrivée</value></data>
+  <data name="Purchase2.AskCancelReturn" xml:space="preserve"><value>Annuler le retour {0} ? Les articles reviennent dans le stock et la dette ou le remboursement est rétabli.</value></data>
+  <data name="SupPay2.NoInvoiceNo" xml:space="preserve"><value>Entrez le numéro de la facture du fournisseur.</value></data>
+  <data name="Receipt.Prices" xml:space="preserve"><value>Sans prix (quantités)|Prix d'achat et prix de vente|Prix d'achat seulement|Prix de vente seulement</value></data>
+  <data name="Print.Line" xml:space="preserve"><value>La ligne choisie</value></data>
+  <data name="Supplier.Fax" xml:space="preserve"><value>Fax</value></data>
+  <data name="Supplier.Swift" xml:space="preserve"><value>Code SWIFT</value></data>
+  <data name="Supplier.RegisteredOn" xml:space="preserve"><value>Enregistré le</value></data>
+  <data name="Supplier.OpeningSides" xml:space="preserve"><value>Je lui dois|Il me doit</value></data>
+  <data name="Received.Lines" xml:space="preserve"><value>Détails</value></data>
+  <data name="Received.Statistics" xml:space="preserve"><value>Statistiques</value></data>
+  <data name="Received.BySupplier" xml:space="preserve"><value>Achats par fournisseur</value></data>
+  <data name="Received.ByDay" xml:space="preserve"><value>Achats par date d'arrivage</value></data>
+  <data name="Received.Day" xml:space="preserve"><value>Date d'arrivage</value></data>
+  <data name="Received.PriceTitle" xml:space="preserve"><value>Évolution des prix d'achat</value></data>
+  <data name="Received.Unsold" xml:space="preserve"><value>Non vendus</value></data>
+  <data name="Received.UnsoldTitle" xml:space="preserve"><value>Articles achetés et jamais vendus</value></data>
+  <data name="Received.Invoiced" xml:space="preserve"><value>Articles facturés</value></data>
+  <data name="Received.Counts" xml:space="preserve"><value>Corrections de stock</value></data>
+  <data name="Received.QuantityOrName" xml:space="preserve"><value>Quantité|Ordre alphabétique</value></data>
+  <data name="Received.DateOrName" xml:space="preserve"><value>Date d'arrivage|Ordre alphabétique</value></data>
+  <data name="Received.AllOrChanged" xml:space="preserve"><value>Tous|Prix qui ont changé</value></data>
+  <data name="Received.Lowest" xml:space="preserve"><value>Plus bas</value></data>
+  <data name="Received.Highest" xml:space="preserve"><value>Plus haut</value></data>
+  <data name="Received.Average" xml:space="preserve"><value>Moyen</value></data>
+  <data name="Received.Bought" xml:space="preserve"><value>Qté achetée</value></data>
+  <data name="Received.Kept" xml:space="preserve"><value>Qté gardée</value></data>
+  <data name="Debt2.OnAccount" xml:space="preserve"><value>Versement simple</value></data>
+  <data name="Debt2.OnNotes" xml:space="preserve"><value>Sur bons / factures</value></data>
+  <data name="Debt2.TickAll" xml:space="preserve"><value>Tout cocher</value></data>
+  <data name="Debt2.Left" xml:space="preserve"><value>Reste</value></data>
+  <data name="Debt2.Chosen" xml:space="preserve"><value>Reste des bons cochés : {0}</value></data>
+  <data name="Debt2.Correct" xml:space="preserve"><value>Modifier le versement {0}</value></data>
+  <data name="Debt2.ClientBank" xml:space="preserve"><value>Banque du client</value></data>
+  <data name="Debt2.SupplierBank" xml:space="preserve"><value>Banque du fournisseur</value></data>
+  <data name="Debt2.TickOne" xml:space="preserve"><value>Cochez au moins un bon.</value></data>
+  <data name="Debt2.TooMuch" xml:space="preserve"><value>Le montant dépasse le reste des bons cochés ({0}).</value></data>
+  <data name="Debt2.OnlyPayments" xml:space="preserve"><value>Seul un versement peut être modifié ici.</value></data>
+  <data name="Debt2.Kinds" xml:space="preserve"><value>Tous|Bons|Versements|Retours</value></data>
+  <data name="Debt2.Credits" xml:space="preserve"><value>Total des avoirs</value></data>
+  <data name="Debt2.ClientLines" xml:space="preserve"><value>Mouvements clients</value></data>
+  <data name="Debt2.SupplierLines" xml:space="preserve"><value>Mouvements fournisseurs</value></data>
+  <data name="Debt2.Orders" xml:space="preserve"><value>Nom|Ville|Échéance|Solde|Dernier passage</value></data>
+  <data name="Debt2.Purchases" xml:space="preserve"><value>Achats</value></data>
+  <data name="Debt2.PaidToSupplier" xml:space="preserve"><value>Versé au fournisseur</value></data>
+  <data name="Debt2.Sales" xml:space="preserve"><value>Ventes</value></data>
+  <data name="Debt2.PaidByClient" xml:space="preserve"><value>Versé par le client</value></data>
+  <data name="Debt2.VoucherNotes" xml:space="preserve"><value>Bons réglés : {0}</value></data>
+  <data name="Debt2.AccountTitle" xml:space="preserve"><value>Situation du compte</value></data>
+  <data name="Credit2.List" xml:space="preserve"><value>Factures d'avoir</value></data>
+  <data name="Credit2.See" xml:space="preserve"><value>Voir l'avoir</value></data>
+  <data name="Credit2.Settled" xml:space="preserve"><value>Tous|Remboursés|Portés au compte</value></data>
+  <data name="Credit2.Number" xml:space="preserve"><value>N° avoir</value></data>
+  <data name="Credit2.Refunded" xml:space="preserve"><value>Remboursé</value></data>
+  <data name="Credit2.OnAccount" xml:space="preserve"><value>Porté aux comptes</value></data>
+  <data name="Credit2.OfInvoice" xml:space="preserve"><value>Facture corrigée</value></data>
+  <data name="Credit2.ReturnNote" xml:space="preserve"><value>Bon de retour</value></data>
+  <data name="Credit2.None" xml:space="preserve"><value>Ce retour n'a pas de facture d'avoir.</value></data>
+  <data name="Credit2.AlreadyCancelled" xml:space="preserve"><value>Ce retour est déjà annulé.</value></data>
+  <data name="Credit2.AskCancel" xml:space="preserve"><value>Annuler le retour {0} ? Les articles ressortent du stock et le montant est repris.</value></data>
+  <data name="Credit2.AskCancelBoth" xml:space="preserve"><value>Annuler le retour {0} et sa facture d'avoir {1} ? Les articles ressortent du stock, le montant est repris et le numéro de l'avoir ne sera pas réutilisé.</value></data>
+  <data name="Credit2.Title" xml:space="preserve"><value>Facture d'avoir</value></data>
+  <data name="Credit2.Concerning" xml:space="preserve"><value>Concerne la facture N° {0} - bon de retour {1}</value></data>
+  <data name="Credit2.InWords" xml:space="preserve"><value>Arrêté le présent avoir à la somme de : {0}</value></data>
+  <data name="Credit2.CancelledStamp" xml:space="preserve"><value>AVOIR ANNULÉ</value></data>
+  <data name="Sold2.ByDate" xml:space="preserve"><value>Par date</value></data>
+  <data name="Sold2.ByArticle" xml:space="preserve"><value>Par article</value></data>
+  <data name="Sold2.Statistics" xml:space="preserve"><value>Statistiques</value></data>
+  <data name="Sold2.Returned" xml:space="preserve"><value>Articles retournés</value></data>
+  <data name="Sold2.Invoiced" xml:space="preserve"><value>Articles facturés</value></data>
+  <data name="Sold2.Corrections" xml:space="preserve"><value>Corrections du stock</value></data>
+  <data name="Sold2.EnteredBy" xml:space="preserve"><value>Saisi par</value></data>
+  <data name="Sold2.Cheaper" xml:space="preserve"><value>Moins cher que le prix habituel</value></data>
+  <data name="Sold2.NoProfit" xml:space="preserve"><value>Sans bénéfice</value></data>
+  <data name="Sold2.BroughtBack" xml:space="preserve"><value>Retourné</value></data>
+  <data name="Sold2.Orders" xml:space="preserve"><value>Quantité|Bénéfice|Chiffre d'affaires|Nom</value></data>
+  <data name="Sold2.DateOrName" xml:space="preserve"><value>Date|Nom</value></data>
+  <data name="Sold2.QtySold" xml:space="preserve"><value>Qté vendue</value></data>
+  <data name="Sold2.QtyReturned" xml:space="preserve"><value>Qté retournée</value></data>
+  <data name="Sold2.QtyKept" xml:space="preserve"><value>Qté nette</value></data>
+  <data name="Sold2.Reason" xml:space="preserve"><value>Motif</value></data>
+  <data name="Sold2.Before" xml:space="preserve"><value>Avant</value></data>
+  <data name="Sold2.After" xml:space="preserve"><value>Après</value></data>
+  <data name="Sold2.Value" xml:space="preserve"><value>Valeur d'achat</value></data>
+  <data name="Till2.Days" xml:space="preserve"><value>Caisse par jour</value></data>
+  <data name="Till2.FromClients" xml:space="preserve"><value>Reçu des clients</value></data>
+  <data name="Till2.SupplierBack" xml:space="preserve"><value>Rendu par fournisseurs</value></data>
+  <data name="Till2.ToSuppliers" xml:space="preserve"><value>Payé aux fournisseurs</value></data>
+  <data name="Till2.ClientBack" xml:space="preserve"><value>Rendu aux clients</value></data>
+  <data name="Till2.Gaps" xml:space="preserve"><value>Écarts</value></data>
+  <data name="Till2.GapName" xml:space="preserve"><value>Écart de caisse</value></data>
+  <data name="Till2.CashPart" xml:space="preserve"><value>Dont espèces</value></data>
+  <data name="Till2.Balance" xml:space="preserve"><value>Balance</value></data>
+  <data name="Till2.CloseTill" xml:space="preserve"><value>Clôturer la caisse</value></data>
+  <data name="Till2.ProfitSummary" xml:space="preserve"><value>Bilan de la période</value></data>
+  <data name="Till2.NoBank" xml:space="preserve"><value>(aucune banque)</value></data>
+  <data name="Till2.FromBank" xml:space="preserve"><value>Retiré de la banque</value></data>
+  <data name="Till2.ToBank" xml:space="preserve"><value>Versé à la banque</value></data>
+  <data name="Till2.PrintSafe" xml:space="preserve"><value>Imprimer le bon ?</value></data>
+  <data name="Till2.BankOfSlip" xml:space="preserve"><value>Compte bancaire : {0}</value></data>
+  <data name="Till2.OnlySafe" xml:space="preserve"><value>Seuls les mouvements du coffre se suppriment ici. Une vente, un versement ou des frais se suppriment dans leur propre écran.</value></data>
+  <data name="Till2.AskRemoveSafe" xml:space="preserve"><value>Supprimer ce mouvement du coffre de {0} ?</value></data>
+  <data name="Till2.Floats" xml:space="preserve"><value>Fonds de caisse</value></data>
+  <data name="Till2.Float" xml:space="preserve"><value>Fond de caisse</value></data>
+  <data name="Till2.AskRemoveFloat" xml:space="preserve"><value>Supprimer le fond de caisse de {0} du {1} ?</value></data>
+  <data name="Till2.Closings" xml:space="preserve"><value>Clôtures</value></data>
+  <data name="Till2.Reopen" xml:space="preserve"><value>Rouvrir</value></data>
+  <data name="Till2.CashOfDay" xml:space="preserve"><value>Espèces de la journée</value></data>
+  <data name="Till2.Expected" xml:space="preserve"><value>Montant attendu</value></data>
+  <data name="Till2.Counted" xml:space="preserve"><value>Montant compté</value></data>
+  <data name="Till2.Gap" xml:space="preserve"><value>Écart</value></data>
+  <data name="Till2.Since" xml:space="preserve"><value>Après la clôture</value></data>
+  <data name="Till2.ClosedBy" xml:space="preserve"><value>Clôturée par</value></data>
+  <data name="Till2.Missing" xml:space="preserve"><value>Total manquant</value></data>
+  <data name="Till2.TooMuch" xml:space="preserve"><value>Total en trop</value></data>
+  <data name="Till2.CountBelowZero" xml:space="preserve"><value>Le montant compté ne peut pas être négatif.</value></data>
+  <data name="Till2.AskGap" xml:space="preserve"><value>L'écart est de {0}. Clôturer quand même la caisse ?</value></data>
+  <data name="Till2.AskReopen" xml:space="preserve"><value>Rouvrir la caisse de {0} du {1} ? La clôture et son écart seront annulés.</value></data>
+  <data name="Till2.ClosingTitle" xml:space="preserve"><value>Clôture de caisse</value></data>
+  <data name="Till2.CountedBy" xml:space="preserve"><value>Compté par {0} le {1} à {2}</value></data>
+  <data name="Till2.DebtsAt" xml:space="preserve"><value>Créances clients au {0}</value></data>
+  <data name="Till2.OwedAt" xml:space="preserve"><value>Dettes fournisseurs au {0}</value></data>
+  <data name="Till2.StockAt" xml:space="preserve"><value>Valeur du stock au {0}</value></data>
+  <data name="Err.more_than_left" xml:space="preserve"><value>Le versement dépasse ce qui reste à payer sur l'un des bons.</value></data>
+  <data name="Err.credit_needs_invoice" xml:space="preserve"><value>Une facture d'avoir se rapporte à une facture : ce bon n'est pas facturé.</value></data>
+  <data name="Err.till_closed" xml:space="preserve"><value>La caisse de cette personne est déjà clôturée pour ce jour.</value></data>
+  <data name="Act.PaymentChanged" xml:space="preserve"><value>Versement modifié</value></data>
+  <data name="Act.SafeCancelled" xml:space="preserve"><value>Mouvement du coffre annulé</value></data>
+  <data name="Act.TillFloat" xml:space="preserve"><value>Fond de caisse</value></data>
+  <data name="Act.TillFloatRemoved" xml:space="preserve"><value>Fond de caisse supprimé</value></data>
+  <data name="Act.TillClosed" xml:space="preserve"><value>Clôture de caisse</value></data>
+  <data name="Act.TillClosingCancelled" xml:space="preserve"><value>Clôture annulée</value></data>
+  <data name="Act.CreditNote" xml:space="preserve"><value>Facture d'avoir</value></data>
+  <data name="Act.CreditNoteCancelled" xml:space="preserve"><value>Facture d'avoir annulée</value></data>
+  <data name="Till2.DayOfSlip" xml:space="preserve"><value>Journée du {0}</value></data>
+  <data name="Menu.OwnerOnly" xml:space="preserve"><value>Réservé au propriétaire</value></data>
+  <data name="Set.Backup" xml:space="preserve"><value>Sauvegarde</value></data>
+  <data name="Backup.Title" xml:space="preserve"><value>Sauvegarder</value></data>
+  <data name="Backup.RestoreTitle" xml:space="preserve"><value>Restaurer une sauvegarde</value></data>
+  <data name="Backup.Last" xml:space="preserve"><value>Dernière sauvegarde sur ce PC</value></data>
+  <data name="Backup.LastCopy" xml:space="preserve"><value>Dernière copie hors de ce PC</value></data>
+  <data name="Backup.Never" xml:space="preserve"><value>jamais</value></data>
+  <data name="Backup.Target" xml:space="preserve"><value>Copier vers</value></data>
+  <data name="Backup.NoTarget" xml:space="preserve"><value>Aucune clé USB trouvée. Branchez-en une ou choisissez un dossier.</value></data>
+  <data name="Backup.Choose" xml:space="preserve"><value>Choisir…</value></data>
+  <data name="Backup.Run" xml:space="preserve"><value>Sauvegarder maintenant</value></data>
+  <data name="Backup.Explain" xml:space="preserve"><value>Le programme garde une sauvegarde par jour sur ce PC. Copiez-la aussi sur une clé USB : si ce PC tombe en panne, elle permet de tout retrouver sur un autre. Il faudra alors le code de récupération noté à l'installation.</value></data>
+  <data name="Backup.Making" xml:space="preserve"><value>Sauvegarde en cours…</value></data>
+  <data name="Backup.Copying" xml:space="preserve"><value>Copie en cours…</value></data>
+  <data name="Backup.Checking" xml:space="preserve"><value>Vérification de la copie…</value></data>
+  <data name="Backup.Done" xml:space="preserve"><value>Sauvegarde faite, copiée et vérifiée :
+{0}</value></data>
+  <data name="Backup.DoneHere" xml:space="preserve"><value>La sauvegarde est faite sur ce PC, mais elle n'est copiée nulle part ailleurs.</value></data>
+  <data name="Backup.CopyFailed" xml:space="preserve"><value>La sauvegarde est faite sur ce PC, mais la copie a échoué. Vérifiez la clé USB (place libre, protection en écriture).</value></data>
+  <data name="Backup.Reminder" xml:space="preserve"><value>Aucune copie de sauvegarde hors de ce PC depuis le {0}</value></data>
+  <data name="Backup.ReminderNever" xml:space="preserve"><value>Aucune sauvegarde copiée hors de ce PC</value></data>
+  <data name="Backup.ReminderError" xml:space="preserve"><value>La sauvegarde automatique a échoué. Vérifiez l'espace libre du disque.</value></data>
+  <data name="Backup.OnThisPc" xml:space="preserve"><value>Sauvegardes de ce PC</value></data>
+  <data name="Backup.FromFile" xml:space="preserve"><value>Autre fichier (clé USB)…</value></data>
+  <data name="Backup.Selected" xml:space="preserve"><value>Sauvegarde choisie</value></data>
+  <data name="Backup.Describe" xml:space="preserve"><value>{0}, faite le {1}</value></data>
+  <data name="Backup.Code" xml:space="preserve"><value>Code de récupération (seulement si la sauvegarde vient d'une autre installation)</value></data>
+  <data name="Backup.Restore" xml:space="preserve"><value>Restaurer</value></data>
+  <data name="Backup.Restoring" xml:space="preserve"><value>Restauration en cours. N'éteignez pas le PC…</value></data>
+  <data name="Backup.Confirm" xml:space="preserve"><value>Remettre le magasin comme il était le {0} ?
+Tout ce qui a été saisi depuis disparaît de l'écran. Une sauvegarde de l'état actuel est faite avant.</value></data>
+  <data name="Backup.ConfirmNew" xml:space="preserve"><value>Installer sur ce PC le magasin « {0} », sauvegardé le {1} ?</value></data>
+  <data name="Backup.Restored" xml:space="preserve"><value>Le magasin est restauré. Connectez-vous avec le nom et le mot de passe de cette sauvegarde.</value></data>
+  <data name="Backup.PickFirst" xml:space="preserve"><value>Choisissez d'abord une sauvegarde.</value></data>
+  <data name="Backup.Filter" xml:space="preserve"><value>Sauvegarde</value></data>
+  <data name="Backup.FromFirstRun" xml:space="preserve"><value>Restaurer une sauvegarde</value></data>
+  <data name="Backup.Kind.manuel" xml:space="preserve"><value>Manuelle</value></data>
+  <data name="Backup.Kind.auto" xml:space="preserve"><value>Automatique</value></data>
+  <data name="Backup.Kind.avant-restauration" xml:space="preserve"><value>Avant une restauration</value></data>
+  <data name="Backup.Kind.avant-mise-a-jour" xml:space="preserve"><value>Avant une mise à jour</value></data>
+  <data name="Err.backup_failed" xml:space="preserve"><value>La sauvegarde n'a pas pu être faite. Vérifiez l'espace libre du disque.</value></data>
+  <data name="Err.backup_running" xml:space="preserve"><value>Une sauvegarde ou une restauration est déjà en cours. Réessayez dans un instant.</value></data>
+  <data name="Err.backup_not_found" xml:space="preserve"><value>Cette sauvegarde n'existe plus.</value></data>
+  <data name="Err.backup_unreadable" xml:space="preserve"><value>Ce fichier est abîmé ou n'est pas une sauvegarde. Rien n'a été changé.</value></data>
+  <data name="Err.backup_newer" xml:space="preserve"><value>Cette sauvegarde vient d'une version plus récente du programme. Mettez d'abord le programme à jour.</value></data>
+  <data name="Err.backup_code_needed" xml:space="preserve"><value>Cette sauvegarde vient d'une autre installation. Tapez son code de récupération.</value></data>
+  <data name="Err.backup_code_wrong" xml:space="preserve"><value>Ce code de récupération n'ouvre pas cette sauvegarde. Vérifiez-le.</value></data>
+  <data name="Err.restore_failed" xml:space="preserve"><value>La restauration n'a pas pu être terminée. Le magasin est resté comme avant.</value></data>
+  <data name="Err.service_busy" xml:space="preserve"><value>Une restauration est en cours. Réessayez dans un instant.</value></data>
+  <data name="Print.Page" xml:space="preserve"><value>Page {0} / {1}</value></data>
+  <data name="Print.NoPrinter" xml:space="preserve"><value>L'imprimante « {0} » n'existe plus sur ce PC. Choisissez-en une autre dans Paramètres &gt; Accessoires.</value></data>
+  <data name="Print.Failed" xml:space="preserve"><value>L'impression n'est pas partie : l'imprimante « {0} » ne répond pas. Le document est bien enregistré.</value></data>
+  <data name="Print.Offline" xml:space="preserve"><value>L'imprimante « {0} » est éteinte ou débranchée. L'impression partira quand elle sera prête.</value></data>
+  <data name="Print.NoPaper" xml:space="preserve"><value>L'imprimante « {0} » n'a plus de papier.</value></data>
+  <data name="Err.photo_needed" xml:space="preserve"><value>Il manque la photo d'un article retourné ou abîmé. Rien n'a été enregistré.</value></data>
+  <data name="Set.ProofPhotos" xml:space="preserve"><value>Photo obligatoire pour les retours et les articles abîmés</value></data>
+  <data name="Set.TicketTaxNumbers" xml:space="preserve"><value>RC et NIF sur le ticket</value></data>
+  <data name="Set.TicketBarcode" xml:space="preserve"><value>Code-barres du numéro sur le ticket</value></data>
+  <data name="Set.TicketMessage" xml:space="preserve"><value>Message en bas du ticket</value></data>
+  <data name="Ticket.Total" xml:space="preserve"><value>TOTAL</value></data>
+  <data name="Ticket.Number" xml:space="preserve"><value>Ticket n°</value></data>
+  <data name="Ticket.Date" xml:space="preserve"><value>Date</value></data>
+  <data name="Ticket.Copy" xml:space="preserve"><value>DUPLICATA</value></data>
+  <data name="Ticket.Again" xml:space="preserve"><value>Ticket</value></data>
+  <data name="Ticket.FromAccount" xml:space="preserve"><value>Pris sur le solde du client</value></data>
+  <data name="Ticket.Received" xml:space="preserve"><value>Reçu ({0})</value></data>
+  <data name="Ticket.Change" xml:space="preserve"><value>Monnaie rendue</value></data>
+  <data name="Ticket.Left" xml:space="preserve"><value>Reste à payer</value></data>
+  <data name="Photo.Title" xml:space="preserve"><value>Photos des articles</value></data>
+  <data name="Photo.Button" xml:space="preserve"><value>Photos des articles...</value></data>
+  <data name="Photo.Done" xml:space="preserve"><value>Terminé</value></data>
+  <data name="Photo.None" xml:space="preserve"><value>Aucune photo</value></data>
+  <data name="Photo.Count" xml:space="preserve"><value>Photos : {0}</value></data>
+  <data name="Photo.Covered" xml:space="preserve"><value>Articles avec photo : {0} sur {1}</value></data>
+  <data name="Photo.See" xml:space="preserve"><value>Photos</value></data>
+  <data name="Photo.OfReturn" xml:space="preserve"><value>Photos du retour {0}</value></data>
+  <data name="Photo.OfArticle" xml:space="preserve"><value>Photos : {0}</value></data>
+  <data name="Photo.NoneKept" xml:space="preserve"><value>Aucune photo n'a été enregistrée.</value></data>
+  <data name="Photo.NotRead" xml:space="preserve"><value>Cette photo ne peut pas être lue pour le moment.</value></data>
+  <data name="Photo.Needed" xml:space="preserve"><value>Prenez au moins une photo de « {0} » avant de valider le retour.</value></data>
+  <data name="Photo.NeededNotSaved" xml:space="preserve"><value>Il faut au moins une photo de « {0} ». La quantité n'a pas été modifiée.</value></data>
+  <data name="Phone.Offer" xml:space="preserve"><value>Avec un téléphone</value></data>
+  <data name="Phone.OfferWords" xml:space="preserve"><value>Ce PC ouvre un petit Wi-Fi pour le téléphone. Internet n'est pas nécessaire.</value></data>
+  <data name="Phone.Open" xml:space="preserve"><value>Prendre avec le téléphone</value></data>
+  <data name="Phone.Opening" xml:space="preserve"><value>Ouverture du Wi-Fi...</value></data>
+  <data name="Phone.NoNetwork" xml:space="preserve"><value>Ce PC n'a pas de Wi-Fi allumé et n'est sur aucun réseau. Allumez le Wi-Fi, ou choisissez une photo depuis ce PC.</value></data>
+  <data name="Phone.JoinStep" xml:space="preserve"><value>1. Rejoindre le Wi-Fi</value></data>
+  <data name="Phone.JoinWords" xml:space="preserve"><value>Scannez ce code avec l'appareil photo du téléphone. Wi-Fi : {0}  Mot de passe : {1}</value></data>
+  <data name="Phone.Next" xml:space="preserve"><value>Le téléphone est connecté : suite</value></data>
+  <data name="Phone.PageStep" xml:space="preserve"><value>2. Ouvrir la page</value></data>
+  <data name="Phone.PageWords" xml:space="preserve"><value>Scannez ce code. Si le téléphone dit que ce Wi-Fi n'a pas internet, restez connecté. Adresse : {0}</value></data>
+  <data name="Phone.SameNetwork" xml:space="preserve"><value>Mettez le téléphone sur le même Wi-Fi que ce PC, puis scannez ce code. Adresse : {0}</value></data>
+  <data name="Phone.Back" xml:space="preserve"><value>Revoir le code du Wi-Fi</value></data>
+  <data name="Phone.Joined" xml:space="preserve"><value>Téléphone prêt</value></data>
+  <data name="Phone.JoinedWords" xml:space="preserve"><value>Prenez les photos : elles arrivent ici toutes seules.</value></data>
+  <data name="Phone.Blocked" xml:space="preserve"><value>Le pare-feu de Windows bloque le téléphone. Autorisez-le une fois ; Windows demandera l'accord de l'administrateur.</value></data>
+  <data name="Phone.Allow" xml:space="preserve"><value>Autoriser le téléphone</value></data>
+  <data name="Phone.Title" xml:space="preserve"><value>Photos des articles</value></data>
+  <data name="Phone.Explain" xml:space="preserve"><value>Prenez une photo de chaque article. Elle est envoyée tout de suite au PC.</value></data>
+  <data name="Phone.Take" xml:space="preserve"><value>Prendre une photo</value></data>
+  <data name="Phone.Sending" xml:space="preserve"><value>Envoi...</value></data>
+  <data name="Phone.Sent" xml:space="preserve"><value>Photo envoyée.</value></data>
+  <data name="Phone.Failed" xml:space="preserve"><value>Pas envoyée. Vérifiez que le téléphone est sur le Wi-Fi du PC, puis réessayez.</value></data>
+  <data name="Phone.Full" xml:space="preserve"><value>Il y a déjà assez de photos de cet article.</value></data>
+  <data name="Phone.Unreadable" xml:space="preserve"><value>Cette photo ne peut pas être lue. Prenez-en une autre.</value></data>
 </root>

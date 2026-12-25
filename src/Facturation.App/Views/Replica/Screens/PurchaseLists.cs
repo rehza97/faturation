@@ -18,7 +18,9 @@ internal static class PurchaseLists
         .RowButton("Edit", Texts.Get("Label.Modifier"), ListTools.EditGlyph, "#2C7BB6", Edit)
         .RowButton("Delete", Texts.Get("Label.Supprimer"), ListTools.RemoveGlyph, ListTools.Blue, Cancel)
         .RowButton("Items", Texts.Get("Label.ArticlesAchetes"), ListTools.DetailsGlyph, "#333B47", (w, d) => ListTools.Open(w, SalesLists.LinesOf(d)), true)
-        .RowButton("Document", Texts.Get("Label.VoirLeBon"), "\uE7C3", "#44546A", (w, d) => DocumentPreview.Show(w, ShopDocuments.For(d)))
+        .RowButton("Document", Texts.Get("Label.VoirLeBon"), "\uE7C3", "#44546A", PrintReceipt)
+        .Button("Received", Texts.Get("Label.ArticlesEntres"), "\uE8FD", "#44546A", w => ListTools.Open(w, ReceivedLists.All()))
+        .PrintsLine(PrintReceipt)
         .Filter(Texts.Get("Label.Filtre"), Texts.Get("Label.TousBRFactures"), 0, (o, d) => o == 0 || string.IsNullOrEmpty(d.InvoiceNumber) == (o == 1))
         .Filter(Texts.Get("Label.Supprimes"), Texts.Get("Label.NonOui"), 0, (o, d) => d.Cancelled == (o == 1))
         .Sort(Texts.Get("Label.ClasserPar"), Texts.Get("Label.ArrivageDateNBonNFacture"), 0, (o, all) => o == 1 ? all.OrderBy(d => d.Date) : o == 2 ? all.OrderBy(d => d.Number) : o == 3 ? all.OrderBy(d => d.InvoiceNumber) : all)
@@ -84,18 +86,51 @@ internal static class PurchaseLists
         .Sum(Texts.Get("Label.TotalPrixDAchat"), l => l.Cost * l.Quantity, ListTools.Navy, true)
         .Sum(Texts.Get("Label.TotalPrixDeVente"), l => l.Price * l.Quantity, ListTools.Green);
 
-    private static RecordListDefinition ReturnHistory() => new RecordListDefinition<TradeDocument>("SupplierReturns", Texts.Get("Label.RetoursFournisseurs"), () => ShopBook.Of(TradeKind.SupplierReturn))
-        .Dated(d => d.Date, PeriodKind.Year)
-        .RowButton("Document", Texts.Get("Label.VoirLeBon"), "\uE7C3", "#44546A", ShowSlip, true)
-        .Column(Texts.Get("Label.N"), 80, d => d.Number)
-        .When(d => d.Date)
-        .Column(Texts.Get("Label.Fournisseurs"), 190, d => d.Party.Name)
-        .Column(Texts.Get("Label.ConcerneLeBon"), 110, d => d.SourceNumber)
-        .Column(Texts.Get("Label.Designation"), 200, d => string.Join(", ", d.Lines.Select(l => l.Article.Name)))
-        .Quantity(Texts.Get("Label.Qte"), 60, d => d.Lines.Sum(l => l.Quantity))
-        .Column(Texts.Get("Label.Reglement"), 140, d => d.Refunded ? Texts.Get("Label.Rembourse") : Texts.Get("Label.DetteAllegee"))
-        .Amount(Texts.Get("Label.Montant"), 110, d => d.Gross)
-        .Sum(Texts.Get("Label.MontantTotal"), d => d.Gross, ListTools.Navy, true);
+    /// <summary>The returns to suppliers, one line per article sent back.</summary>
+    internal static RecordListDefinition ReturnHistory() => new RecordListDefinition<TradeLine>(
+            "SupplierReturns", Texts.Get("Label.RetoursFournisseurs"), () => ShopBook.Of(TradeKind.SupplierReturn).SelectMany(d => d.Lines))
+        .Dated(l => l.Document.Date, PeriodKind.Year)
+        .Button("Add", Texts.Get("Label.NouveauRetour"), ListTools.AddGlyph, ListTools.Blue, w => ListTools.Open(w, ReceivedItems()))
+        .RowButton("Cancel", Texts.Get("Label.Annuler"), ListTools.RemoveGlyph, ListTools.Red, CancelReturn)
+        .RowButton("Document", Texts.Get("Label.VoirLeBon"), "\uE7C3", "#44546A", (w, l) => ShowSlip(w, l.Document), true)
+        .PrintsLine((w, l) => ShowSlip(w, l.Document))
+        .Filter(Texts.Get("Label.Annules"), Texts.Get("Label.NonOui"), 0, (o, l) => l.Document.Cancelled == (o == 1))
+        .Column(Texts.Get("Label.N"), 50, l => l.Document.Number)
+        .When(l => l.Document.Date)
+        .Column(Texts.Get("Label.Designation"), 150, l => l.Name)
+        .Column(Texts.Get("Label.Fournisseurs"), 130, l => l.Document.Party.Name)
+        .Column(Texts.Get("Label.NBon"), 60, l => l.Document.SourceNumber)
+        .Column(Texts.Get("Purchase2.ArrivalDate"), 90, l => ScreenDates.Day(ShopBook.Find(TradeKind.Purchase, l.Document.SourceNumber)?.Date), HorizontalAlignment.Center)
+        .Amount(Texts.Get("Label.PrixDeVente"), 75, l => l.Price)
+        .Quantity(Texts.Get("Label.Qte"), 45, l => l.Quantity)
+        .Amount(Texts.Get("Label.PrixDAchat"), 75, l => l.Cost)
+        .Column(Texts.Get("Label.Reglement"), 95, l => l.Document.Refunded ? Texts.Get("Label.Rembourse") : Texts.Get("Label.DetteAllegee"))
+        .Column(Texts.Get("Label.Observation"), 90, l => l.Document.Remark)
+        .Amount(Texts.Get("Label.Montant"), 85, l => ShopTaxes.Line(l.Quantity, l.Cost))
+        .Total(Texts.Get("Label.Quantites"), all => ScreenAmounts.Quantity(all.Sum(l => l.Quantity)))
+        .Sum(Texts.Get("Label.MontantTotal"), l => ShopTaxes.Line(l.Quantity, l.Cost), ListTools.Navy, true);
+
+    /// <summary>Asks which prices the goods-received note shows, then shows it.</summary>
+    internal static void PrintReceipt(Window owner, TradeDocument purchase)
+    {
+        var chosen = ChoiceDialog.Ask(owner, Texts.Get("Label.BonDeReception"), Texts.Get("Receipt.Prices").Split('|'));
+        if (chosen >= 0)
+        {
+            DocumentPreview.Show(owner, ShopDocuments.Receipt(purchase, (ReceiptPrices)chosen));
+        }
+    }
+
+    private static async void CancelReturn(Window owner, TradeLine line)
+    {
+        if (line.Document.Cancelled)
+        {
+            ScreenCatalog.Notify(owner, Texts.Get("Err.already_done"));
+        }
+        else if (ScreenCatalog.Ask(owner, Texts.Format("Purchase2.AskCancelReturn", line.Document.Number), yesIsDefault: false, warning: true))
+        {
+            await ShopDesk.RunAsync(owner, () => ShopDesk.CancelAsync(line.Document));
+        }
+    }
 
     private static async void Return(Window owner, TradeLine line)
     {
@@ -146,24 +181,16 @@ internal static class PurchaseLists
     private static void ShowSlip(Window owner, TradeDocument back) =>
         DocumentPreview.Show(owner, ShopDocuments.SupplierReturn(back, ScreenCatalog.Ask(owner, Texts.Get("Label.ImprimerAvecLePrixDAchatOuiOuLePrixDeVenteNon"))));
 
-    private static async void Edit(Window owner, TradeDocument purchase)
+    /// <summary>Reopens the purchase in the window it was typed in.</summary>
+    private static void Edit(Window owner, TradeDocument purchase)
     {
-        var values = FormDialog.Ask(
-            owner,
-            Texts.Format("Label.BonP0", purchase.Number),
-            new[]
-            {
-                FormField.Text("Invoice", Texts.Get("Label.NDeLaFactureDuFournisseur"), purchase.InvoiceNumber),
-                FormField.Date("Due", Texts.Get("Label.Echeance"), purchase.DueDate ?? DateTime.Today),
-                FormField.Notes("Remark", Texts.Get("Label.Observation"), purchase.Remark),
-            },
-            2,
-            560,
-            320);
-        if (values != null)
+        if (purchase.Cancelled)
         {
-            await ShopDesk.RunAsync(owner, () => ShopDesk.EditAsync(purchase, purchase.Mode, values.Date("Due").Date, purchase.Carrier, values.Text("Remark"), values.Text("Invoice")));
+            ScreenCatalog.Notify(owner, Texts.Get("Label.CeBonEstDejaSupprime"));
+            return;
         }
+
+        ScreenCatalog.Show(new PurchaseScreen(purchase), owner, 1280, 800, maximized: true);
     }
 
     private static async void Cancel(Window owner, TradeDocument purchase)

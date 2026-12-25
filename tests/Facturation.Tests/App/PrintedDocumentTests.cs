@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using Facturation.App.Views.Replica;
 using Facturation.App.Views.Replica.Documents;
+using Facturation.App.Views.Replica.Lists;
 using Xunit;
 
 namespace Facturation.Tests.App;
@@ -45,7 +46,48 @@ public sealed class PrintedDocumentTests
         Assert.InRange(DocumentPages.Build(model, PaperKind.A4).Count, 3, 5);
         Assert.True(DocumentPages.Build(model, PaperKind.A5).Count > DocumentPages.Build(model, PaperKind.A4).Count);
         Assert.Single(DocumentPages.Build(model, PaperKind.Ticket));
+        var pieces = DocumentPages.Build(model, PaperKind.Ticket, 1122);
+        Assert.True(pieces.Count > 1);
+        Assert.All(pieces, p => Assert.True(p.ActualHeight <= 1122));
+        Assert.All(Enumerable.Range(1, 120), i => Assert.Single(pieces.SelectMany(TextsOf), t => t == "Article " + i));
         Assert.All(DocumentPages.Build(model, PaperKind.A4), p => Assert.InRange(p.ActualHeight, 1122, 1123));
+    });
+
+    [Fact]
+    public void The_foot_of_a_page_says_its_number_only() => OnScreenThread(() =>
+    {
+        var texts = DocumentPages.Build(LongModel(3), PaperKind.A4).SelectMany(TextsOf).ToList();
+        Assert.Contains("Page 1 / 1", texts);
+        Assert.DoesNotContain(texts, t => t.Contains("essai"));
+    });
+
+    [Theory]
+    [InlineData(302.4, 12, 0, 302.4, 1, -12)] // the whole roll can be printed: the text starts at its left edge
+    [InlineData(302.4, 12, 15, 278.4, 1, 3)] // just enough room
+    [InlineData(302.4, 12, 15, 139.2, 0.5, 9)] // a narrow roll: half the size
+    [InlineData(302.4, 12, 0, 0, 1, 0)] // a printer that does not say
+    public void A_ticket_is_moved_into_the_part_the_printer_can_reach(double width, double margin, double origin, double extent, double scale, double left)
+    {
+        var matrix = DocumentPrinter.FitWidth(width, margin, origin, extent).Value;
+        Assert.Equal(scale, matrix.M11, 6);
+        Assert.Equal(left, matrix.OffsetX, 6);
+    }
+
+    [Fact]
+    public void A_ticket_printer_that_is_gone_gives_a_sentence_and_none_chosen_does_nothing() => OnScreenThread(() =>
+    {
+        try
+        {
+            Assert.False(DocumentPrinter.TryPrintTicket(LongModel(1), out var problem));
+            Assert.Null(problem);
+            ShopSettings.Load(new[] { new KeyValuePair<string, string>("TicketPrinter", "No such printer") });
+            Assert.True(DocumentPrinter.TryPrintTicket(LongModel(1), out problem));
+            Assert.Contains("No such printer", problem);
+        }
+        finally
+        {
+            ShopSettings.Load(Array.Empty<KeyValuePair<string, string>>());
+        }
     });
 
     [Fact]
@@ -79,6 +121,36 @@ public sealed class PrintedDocumentTests
     });
 
     [Fact]
+    public void A_ticket_says_what_was_received_and_given_back_and_ends_with_the_shops_words() => OnScreenThread(() =>
+    {
+        try
+        {
+            ShopSettings.Load(new Dictionary<string, string> { ["ShopName"] = "Chez Exemple", ["ShopTaxNumber"] = "000123", ["TicketMessage"] = "À bientôt" });
+            var article = new ShopArticle("6001", "REF-001", "Clavier", "F", 10m, 4000m, 3000m);
+            var sale = new TradeDocument(TradeKind.Sale, "009/26", ShopParty.Anonymous, new[] { ShopBook.LineOf(article, 2m) }) { Paid = 8000m, Mode = "Espèce" };
+            string Text(PrintModel model) => string.Join("|", DocumentPages.Build(model, PaperKind.Ticket).SelectMany(TextsOf));
+
+            var first = Text(ShopDocuments.Ticket(sale, 10000m));
+            Assert.All(new[] { "Chez Exemple", "NIF : 000123", "Clavier", "2 x 4 000.00", "TOTAL", "Reçu (Espèce)", "10 000.00", "Monnaie rendue", "2 000.00", "À bientôt", "009/26" }, t => Assert.Contains(t, first));
+            Assert.DoesNotContain("DUPLICATA", first);
+            Assert.DoesNotContain("Reste", first);
+
+            var again = Text(ShopDocuments.Ticket(sale, isCopy: true));
+            Assert.Contains("DUPLICATA", again);
+            Assert.DoesNotContain("Monnaie", again);
+
+            var owed = new TradeDocument(TradeKind.Sale, "010/26", new ShopParty("Client", 0m), new[] { ShopBook.LineOf(article, 2m) }) { Paid = 1000m, BalanceBefore = 3000m, Mode = "Espèce" };
+            var onCredit = Text(ShopDocuments.Ticket(owed, 1000m));
+            Assert.Contains("Pris sur le solde du client", onCredit);
+            Assert.Matches("(3 000.00.*Reste à payer|Reste à payer.*4 000.00|4 000.00\\|Reste à payer)", onCredit);
+        }
+        finally
+        {
+            ShopSettings.Load(Array.Empty<KeyValuePair<string, string>>());
+        }
+    });
+
+    [Fact]
     public void Every_document_of_the_shop_can_be_laid_out_on_every_paper() => OnScreenThread(() =>
     {
         var article = new ShopArticle("6001", "REF-001", "Article", "F", 10m, 8000m, 5000m);
@@ -91,6 +163,12 @@ public sealed class PrintedDocumentTests
             ShopDocuments.Invoice(new SalesInvoice(new[] { new TradeDocument(TradeKind.Sale, "1", client, line) { InvoiceNumber = "1", Vat = 3040m, Stamp = 190m, Discount = 5m } })),
             ShopDocuments.SupplierReturn(new TradeDocument(TradeKind.SupplierReturn, "1", supplier, line), true),
             ShopDocuments.Voucher(new MoneyEntry { Kind = MoneyKind.ClientPayment, Party = client, Amount = 100m }),
+            ShopDocuments.CreditNote(new TradeDocument(TradeKind.CustomerReturn, "1", client, line) { InvoiceNumber = "AV_1", Vat = 3040m, Discount = 5m }),
+            ShopDocuments.Account(client, true),
+            ShopDocuments.SafeSlip(new MoneyEntry { Kind = MoneyKind.SafeOut, Amount = -100m }),
+            ShopDocuments.Closing(new TillClosing { Day = DateTime.Today, User = "Exemple", Float = 100m, Cash = 50m, Counted = 140m, ClosedBy = "Exemple", ClosedAt = DateTime.Now }),
+            ShopDocuments.TillSummary(new ScreenPeriod(PeriodKind.Day, DateTime.Today)),
+            ShopDocuments.ProfitSummary(new ScreenPeriod(PeriodKind.All, DateTime.Today)),
             ShopDocuments.Expense(new ExpenseRecord { Type = "Loyer", Recipient = "Exemple", Amount = 100m, Mode = "Espèce" }),
         };
         models.AddRange(new[] { TradeKind.CustomerReturn, TradeKind.Purchase, TradeKind.Order, TradeKind.Quote }.Select(k => ShopDocuments.For(new TradeDocument(k, "1", client, line))));

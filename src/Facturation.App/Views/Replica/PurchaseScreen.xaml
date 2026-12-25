@@ -31,16 +31,17 @@
         <!-- Title and the values chosen in the first step. -->
         <Grid Grid.Row="1">
             <Canvas>
-                <TextBlock Canvas.Left="10" Canvas.Top="2" FontSize="44" Text="{res:Text Purchase2.Title}" />
+                <TextBlock Canvas.Left="10" Canvas.Top="2" FontSize="44" x:Name="Heading" Text="{res:Text Purchase2.Title}" />
                 <TextBlock x:Name="Debt" Canvas.Left="315" Canvas.Top="46" FontSize="14" FontWeight="Bold" Foreground="#E00000" />
                 <TextBlock Canvas.Left="10" Canvas.Top="76" FontSize="14" Text="{res:Text Purchase2.Date}" />
                 <DatePicker Language="fr-FR" Height="28" MinHeight="0" Padding="2,0" VerticalContentAlignment="Center" x:Name="PurchaseDate" Canvas.Left="46" Canvas.Top="70" Width="112" FontSize="13" />
                 <TextBlock Canvas.Left="168" Canvas.Top="76" FontSize="14" Text="{res:Text Purchase2.Supplier}" />
-                <ComboBox Padding="5,0" VerticalContentAlignment="Center" x:Name="Supplier" Canvas.Left="254" Canvas.Top="72" Width="218" Height="26" MinHeight="0" FontSize="14" FontWeight="Bold" DisplayMemberPath="Name" SelectionChanged="OnSupplierChanged" auto:AutomationProperties.AutomationId="Purchase.ScreenSupplier" />
+                <ComboBox Padding="5,0" VerticalContentAlignment="Center" x:Name="Supplier" Canvas.Left="254" Canvas.Top="72" Width="190" Height="26" MinHeight="0" FontSize="14" FontWeight="Bold" DisplayMemberPath="Name" SelectionChanged="OnSupplierChanged" auto:AutomationProperties.AutomationId="Purchase.ScreenSupplier" />
+                <Button x:Name="SupplierPick" Style="{StaticResource FrameButton}" Canvas.Left="447" Canvas.Top="72" Width="25" Height="26" Content="..." Click="OnPickSupplier" auto:AutomationProperties.AutomationId="Purchase.PickSupplier" />
                 <TextBlock Canvas.Left="478" Canvas.Top="76" FontSize="14" Text="{res:Text Purchase2.NoteNo}" />
                 <TextBox x:Name="ReceiptNo" Canvas.Left="530" Canvas.Top="72" Width="82" Height="26" MinHeight="0" Padding="2,0" FontSize="15" FontWeight="Bold" auto:AutomationProperties.AutomationId="Purchase.ScreenReceiptNo" />
                 <TextBlock Canvas.Left="632" Canvas.Top="76" FontSize="14" Text="{res:Text Purchase2.FactNo}" />
-                <TextBox x:Name="InvoiceNo" Canvas.Left="690" Canvas.Top="72" Width="90" Height="26" MinHeight="0" Padding="2,0" FontSize="14" />
+                <TextBox x:Name="InvoiceNo" Canvas.Left="690" Canvas.Top="72" Width="90" Height="26" MinHeight="0" Padding="2,0" FontSize="14" auto:AutomationProperties.AutomationId="Purchase.ScreenInvoiceNo" />
             </Canvas>
             <StackPanel HorizontalAlignment="Right" Margin="0,14,80,0" Width="134">
                 <TextBlock FontSize="12" Text="{res:Text Purchase2.Barcode}" />
@@ -58,12 +59,16 @@
                 <StackPanel>
                     <TextBlock FontSize="13" Text="{res:Text Purchase2.SortBy}" />
                     <RadioButton GroupName="PurchaseSort" IsChecked="True" Checked="OnSort"><TextBlock FontSize="13" Text="{res:Text Purchase2.SortArrival}" /></RadioButton>
-                    <RadioButton x:Name="SortByName" GroupName="PurchaseSort" Checked="OnSort" auto:AutomationProperties.AutomationId="Purchase.SortName"><TextBlock FontSize="13" Text="{res:Text Purchase2.SortName}" /></RadioButton>
-                    <RadioButton GroupName="PurchaseSort" IsEnabled="False"><TextBlock FontSize="13" Text="{res:Text Purchase2.SortNew}" /></RadioButton>
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="SortByName" GroupName="PurchaseSort" Checked="OnSort" auto:AutomationProperties.AutomationId="Purchase.SortName"><TextBlock FontSize="13" Text="{res:Text Purchase2.SortName}" /></RadioButton>
+                        <RadioButton x:Name="SortByOther" Margin="12,0,0,0" GroupName="PurchaseSort" Click="OnOtherSort" auto:AutomationProperties.AutomationId="Purchase.SortOther"><TextBlock FontSize="13" Text="{res:Text Purchase2.SortOther}" /></RadioButton>
+                    </StackPanel>
+                    <RadioButton x:Name="OnlyNew" GroupName="PurchaseSort" Checked="OnSort" auto:AutomationProperties.AutomationId="Purchase.OnlyNew"><TextBlock FontSize="13" Text="{res:Text Purchase2.SortNew}" /></RadioButton>
                 </StackPanel>
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,4,0">
-                <Button Style="{StaticResource ToolButton}" Width="100" Tag="&#xE749;" Foreground="#44546A" Content="{res:Text List.Print}" IsEnabled="False" />
+                <Button Style="{StaticResource ToolButton}" Width="100" Tag="&#xE8A5;" Foreground="#1D7A46" Content="{res:Text Label.Excel}" Click="OnExcel" auto:AutomationProperties.AutomationId="Purchase.Excel" />
+                <Button Style="{StaticResource ToolButton}" Width="100" Tag="&#xE749;" Foreground="#44546A" Content="{res:Text List.Print}" Click="OnPrint" auto:AutomationProperties.AutomationId="Purchase.Print" />
                 <Button Style="{StaticResource ToolButton}" Width="100" Tag="&#xE711;" Foreground="#E03020" Content="{res:Text Sale2.MenuClose}" Click="OnFinish" auto:AutomationProperties.AutomationId="Purchase.Finish" />
             </StackPanel>
         </Grid>
@@ -72,6 +77,7 @@
         <Grid x:Name="Entry" Grid.Row="2" Visibility="Collapsed">
             <Canvas>
                     <TextBlock Canvas.Left="6" Canvas.Top="2" FontSize="13" FontWeight="Bold" Foreground="#101419" Text="{res:Text Purchase2.EntryArticle}" />
+                    <Button Style="{StaticResource FrameButton}" Canvas.Left="70" Canvas.Top="1" Width="24" Height="19" FontSize="11" Content="..." Click="OnArticleSheet" auto:AutomationProperties.AutomationId="Purchase.EntrySheet" />
                     <TextBlock x:Name="EntryName" Canvas.Left="102" Canvas.Top="1" FontSize="15" FontWeight="Bold" Foreground="#0000F0" auto:AutomationProperties.AutomationId="Purchase.EntryName" />
                     <TextBlock Canvas.Left="6" Canvas.Top="22" FontSize="13" FontWeight="Bold" Foreground="#101419" Text="{res:Text Purchase2.EntryRef}" />
                     <TextBlock x:Name="EntryReference" Canvas.Left="102" Canvas.Top="22" FontSize="14" FontWeight="Bold" Foreground="#C00080" auto:AutomationProperties.AutomationId="Purchase.EntryReference" />
@@ -80,16 +86,24 @@
                     <TextBlock Canvas.Left="6" Canvas.Top="86" FontSize="13" FontWeight="Bold" Foreground="#101419" Text="{res:Text Purchase2.EntryStock}" />
                     <TextBlock x:Name="EntryStock" Canvas.Left="90" Canvas.Top="86" FontSize="14" FontWeight="Bold" Foreground="#0000F0" auto:AutomationProperties.AutomationId="Purchase.EntryStock" />
                     <TextBlock Canvas.Left="334" Canvas.Top="0" FontSize="13" FontWeight="Bold" Foreground="#101419" Text="{res:Text Purchase2.EntryCost}" />
-                    <TextBlock Canvas.Left="396" Canvas.Top="1" FontSize="11" FontWeight="Normal" Foreground="#101419" Text="{res:Text Purchase2.EntryVat}" />
-                    <TextBox x:Name="EntryCost" Canvas.Left="334" Canvas.Top="18" Width="112" Height="28" MinHeight="0" Padding="2,0" FontSize="19" FontWeight="Bold" Foreground="#0000C8" auto:AutomationProperties.AutomationId="Purchase.EntryCost" />
+                    <TextBlock x:Name="EntryVat" Canvas.Left="370" Canvas.Top="1" FontSize="11" Foreground="#101419" />
+                    <RadioButton x:Name="CostNet" Canvas.Left="436" Canvas.Top="0" GroupName="PurchaseTax" IsChecked="True" Checked="OnTaxChosen" auto:AutomationProperties.AutomationId="Purchase.EntryHt"><TextBlock FontSize="11" Text="{res:Text Purchase2.Ht}" /></RadioButton>
+                    <RadioButton x:Name="CostWithVat" Canvas.Left="484" Canvas.Top="0" GroupName="PurchaseTax" Checked="OnTaxChosen" auto:AutomationProperties.AutomationId="Purchase.EntryTtc"><TextBlock FontSize="11" Text="{res:Text Purchase2.Ttc}" /></RadioButton>
+                    <TextBox x:Name="EntryDiscount" Canvas.Left="500" Canvas.Top="20" Width="46" Height="24" MinHeight="0" Padding="2,0" FontSize="13" ToolTip="{res:Text Purchase2.LineDiscount}" TextChanged="OnCostTyped" auto:AutomationProperties.AutomationId="Purchase.EntryDiscount" />
+                    <TextBlock Canvas.Left="549" Canvas.Top="24" FontSize="12" Text="- %" />
+                    <TextBlock x:Name="EntryNet" Canvas.Left="456" Canvas.Top="48" FontSize="12" FontWeight="Bold" Foreground="#C00050" auto:AutomationProperties.AutomationId="Purchase.EntryNet" />
+                    <TextBox x:Name="EntryMargin" Canvas.Left="500" Canvas.Top="76" Width="46" Height="24" MinHeight="0" Padding="2,0" FontSize="13" ToolTip="{res:Text Purchase2.MarginHint}" TextChanged="OnCostTyped" auto:AutomationProperties.AutomationId="Purchase.EntryMargin" />
+                    <TextBlock Canvas.Left="549" Canvas.Top="80" FontSize="12" Text="{res:Text Purchase2.MarginShort}" />
+                    <Button Style="{StaticResource FrameButton}" Canvas.Left="602" Canvas.Top="76" Width="110" Height="26" FontSize="12" Content="{res:Text Purchase2.Earlier}" Click="OnEarlierPurchases" auto:AutomationProperties.AutomationId="Purchase.EntryEarlier" />
+                    <TextBox x:Name="EntryCost" Canvas.Left="334" Canvas.Top="18" Width="112" Height="28" MinHeight="0" Padding="2,0" FontSize="19" FontWeight="Bold" Foreground="#0000C8" TextChanged="OnCostTyped" auto:AutomationProperties.AutomationId="Purchase.EntryCost" />
                     <TextBlock Canvas.Left="456" Canvas.Top="24" FontSize="12" FontWeight="Normal" Foreground="#101419" Text="{res:Text Purchase2.EntryUnit}" />
                     <TextBlock Canvas.Left="334" Canvas.Top="54" FontSize="13" FontWeight="Bold" Foreground="#101419" Text="{res:Text Purchase2.EntryPrice}" />
                     <TextBlock Canvas.Left="400" Canvas.Top="54" FontSize="13" FontWeight="Bold" Foreground="#0000F0" Text="{res:Text Sale2.PublicPrice}" />
                     <TextBox x:Name="EntryPrice" Canvas.Left="334" Canvas.Top="74" Width="112" Height="28" MinHeight="0" Padding="2,0" FontSize="19" FontWeight="Bold" Foreground="#0000C8" auto:AutomationProperties.AutomationId="Purchase.EntryPrice" />
                     <TextBlock Canvas.Left="456" Canvas.Top="80" FontSize="12" FontWeight="Normal" Foreground="#101419" Text="{res:Text Purchase2.EntryUnit}" />
-                    <TextBlock Canvas.Left="578" Canvas.Top="0" FontSize="14" FontWeight="Bold" Foreground="#101419" Text="{res:Text Sale2.ColQty}" />
-                    <TextBox x:Name="EntryQuantity" Canvas.Left="578" Canvas.Top="18" Width="98" Height="28" MinHeight="0" Padding="2,0" FontSize="19" FontWeight="Bold" Foreground="#0000C8" auto:AutomationProperties.AutomationId="Purchase.EntryQuantity" />
-                    <TextBlock Canvas.Left="686" Canvas.Top="24" FontSize="13" FontWeight="Normal" Foreground="#101419" Text="{res:Text Purchase2.EntryUnitShort}" />
+                    <TextBlock Canvas.Left="602" Canvas.Top="0" FontSize="14" FontWeight="Bold" Foreground="#101419" Text="{res:Text Sale2.ColQty}" />
+                    <TextBox x:Name="EntryQuantity" Canvas.Left="602" Canvas.Top="18" Width="98" Height="28" MinHeight="0" Padding="2,0" FontSize="19" FontWeight="Bold" Foreground="#0000C8" auto:AutomationProperties.AutomationId="Purchase.EntryQuantity" />
+                    <TextBlock Canvas.Left="710" Canvas.Top="24" FontSize="13" FontWeight="Normal" Foreground="#101419" Text="{res:Text Purchase2.EntryUnitShort}" />
             </Canvas>
             <StackPanel HorizontalAlignment="Right" Margin="0,20,70,0">
                 <Button Style="{StaticResource FrameButton}" Width="90" Height="34" Margin="0,0,0,10" FontSize="14" Content="{res:Text Return2.Ok}" IsDefault="True" Click="OnEntryOk" auto:AutomationProperties.AutomationId="Purchase.EntryOk" />

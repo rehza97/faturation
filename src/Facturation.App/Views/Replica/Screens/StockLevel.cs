@@ -29,6 +29,9 @@ internal sealed class StockLevel
     /// <summary>What remained.</summary>
     public decimal Quantity => In - Out;
 
+    /// <summary>What the stock was worth at the end of a day, at the purchase prices of now.</summary>
+    internal static decimal ValueAt(DateTime day) => All(day).Sum(l => l.Quantity * l.Article.Cost);
+
     /// <summary>Every article at the end of a day. The movements are read once for all of them.</summary>
     internal static IEnumerable<StockLevel> All(DateTime day)
     {

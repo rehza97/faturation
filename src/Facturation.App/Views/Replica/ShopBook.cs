@@ -105,7 +105,7 @@ internal static partial class ShopBook
         : number.ToString("000", CultureInfo.InvariantCulture) + ThisYear;
 
     /// <summary>The number the next invoice will most likely get. The number of a cancelled invoice stays used: it is never given again.</summary>
-    internal static string NextInvoiceNumber() => Free(new HashSet<string>(Invoices.Keys), "LastInvoice", !ShopSettings.Is("Numbering", 0), WithYear);
+    internal static string NextInvoiceNumber() => Free(new HashSet<string>(Invoices.Values.Where(i => i.Kind == "Invoice").Select(i => i.Number)), "LastInvoice", !ShopSettings.Is("Numbering", 0), WithYear);
 
     /// <summary>The account of a client or a supplier line by line, with the balance after each line. The last balance is the balance now.</summary>
     internal static IReadOnlyList<AccountLine> Statement(ShopParty party, bool isClient)
@@ -125,6 +125,7 @@ internal static partial class ShopBook
         lines.Insert(0, new AccountLine { Date = lines.Count == 0 ? DateTime.Now : lines[0].Date, What = Texts.Get("Label.SoldeInitial"), Balance = party.OpeningBalance });
         for (var i = 1; i < lines.Count; i++)
         {
+            lines[i].Party = party;
             lines[i].Balance = lines[i - 1].Balance + (isClient ? 1 : -1) * (lines[i].Payment - lines[i].Charge);
         }
 

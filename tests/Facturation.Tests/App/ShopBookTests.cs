@@ -5,8 +5,10 @@ using System.Threading.Tasks;
 using Facturation.App.Resources;
 using Facturation.App.Services;
 using Facturation.App.Views.Replica;
+using Facturation.App.Views.Replica.Photos;
 using Facturation.App.Views.Replica.Lists;
 using Facturation.App.Views.Replica.Screens;
+using Facturation.Contracts.Shop;
 using Facturation.Tests.Support;
 using Xunit;
 using static Facturation.Tests.Support.LiveShop;
@@ -19,6 +21,33 @@ public sealed class ShopBookTests
 {
     private static readonly string Cash = MoneyLists.Modes[0];
     private static readonly string Cheque = MoneyLists.Modes[2];
+
+    [Fact]
+    public async Task Photos_go_first_then_the_return_and_a_second_try_sends_none_twice()
+    {
+        using var shop = await LiveShop.OpenAsync();
+        Assert.Null(await SettingsStore.Current.SaveAsync(new Dictionary<string, string> { [PhotoRules.Setting] = "1" }));
+        await LiveShop.Saved(ShopDesk.SaveAsync(new ShopArticle("6001", "R1", "Clavier", "F", 5m, 800m, 500m)));
+        var article = ShopArticle.All.Single();
+        var back = new TradeDocument(TradeKind.CustomerReturn, null, ShopParty.Anonymous, new[] { new TradeLine(article, 1m, 800m, 0m) }) { Refunded = true };
+        var basket = new PhotoBasket(new[] { article });
+        Assert.NotNull((await ShopDesk.RecordAsync(back)).Problem);
+
+        var picture = new byte[] { 0xFF, 0xD8, 0xFF, 7, 8, 9 };
+        basket.TryAdd(article, picture);
+        await ShopDesk.WithPhotosAsync(basket.Photos, _ => Task.FromResult(ShopResult.Failed("refused")));
+        var first = basket.Photos[0].Id;
+        var saved = await LiveShop.SavedDocument(ShopDesk.WithPhotosAsync(basket.Photos, ids => ShopDesk.RecordAsync(back, photoIds: ids)));
+
+        var kept = Assert.Single(ShopBook.PhotosOf(saved.Id));
+        Assert.Equal(first, kept.Id);
+        Assert.Equal(picture, await ShopStore.Current.PhotoAsync(kept.Id));
+        Assert.StartsWith("Clavier", ShopBook.CaptionOf(kept));
+
+        // The same after a restart, when everything is read again.
+        await shop.SignInAsync(SecurityHarness.OwnerName, SecurityHarness.OwnerPassword);
+        Assert.Single(ShopBook.PhotosOf(saved.Id));
+    }
 
     [Fact]
     public async Task A_new_shop_is_empty_but_ready()
@@ -125,13 +154,13 @@ public sealed class ShopBookTests
         var account = await NewAccount();
         await Saved(ShopDesk.MoveSafeAsync(5000m, string.Empty));
         await Sell(client, 300m, new TradeLine(article, 2m, 800m, 0m));
-        await Saved(ShopDesk.PayAsync(client, 400m, Cash, DateTime.Now, string.Empty, null, string.Empty));
+        await Saved(ShopDesk.PayAsync(new MoneyEntry { Party = client, Amount = 400m, Mode = Cash }));
         await Saved(ShopDesk.RecordAsync(new TradeDocument(TradeKind.CustomerReturn, null, client, new[] { new TradeLine(article, 1m, 800m, 0m) })));
         await Saved(ShopDesk.CancelAsync(await Sell(client, 0m, new TradeLine(article, 9m, 800m, 0m))));
         var purchase = await SavedDocument(Buy(supplier, "T2", 500m, new TradeLine(article, 10m, 900m, 700m)));
         await Saved(ReturnTo(purchase, 1m));
         await Saved(ShopDesk.MoveBankAsync(account, null, 9000m, Cash, DateTime.Now, string.Empty));
-        await Saved(ShopDesk.PayAsync(supplier, 1000m, Cheque, DateTime.Now, string.Empty, account, "7"));
+        await Saved(ShopDesk.PayAsync(new MoneyEntry { Party = supplier, Amount = 1000m, Mode = Cheque, PieceNumber = "7" }, account));
 
         Assert.Equal(-250m - 1300m + 400m + 800m, client.Balance);
         Assert.Equal(7000m - 500m - 700m - 1000m, supplier.Balance);
@@ -210,7 +239,7 @@ public sealed class ShopBookTests
         await Saved(ShopDesk.CancelAsync(sale));
         Assert.Empty(ShopBook.Bank);
 
-        var payment = ShopBook.MoneyWith(await Saved(ShopDesk.PayAsync(client, 50m, Cheque, DateTime.Now, string.Empty, account, "V1")));
+        var payment = ShopBook.MoneyWith(await Saved(ShopDesk.PayAsync(new MoneyEntry { Party = client, Amount = 50m, Mode = Cheque, PieceNumber = "V1" }, account)));
         Assert.Same(payment, Assert.Single(ShopBook.Bank).Source);
         await Saved(ShopDesk.CancelPaymentAsync(payment));
         Assert.Empty(ShopBook.Bank);
@@ -341,24 +370,29 @@ public sealed class ShopBookTests
         var sale = await Sell(client, 100m, new TradeLine(article, 2m, 800m, 0m));
         await Saved(ShopDesk.MakeInvoiceAsync(new[] { sale }));
         await Sell(client, 0m, new TradeLine(article, 1m, 800m, 0m, delivered: false));
+        var credited = new TradeDocument(TradeKind.CustomerReturn, null, client, new[] { new TradeLine(article, 1m, 800m, 0m) }) { SourceNumber = sale.Number };
+        credited.Vat = ShopTaxes.Vat(credited.TaxedLines);
+        await Saved(ShopDesk.RecordAsync(credited, true));
+        await Saved(ShopDesk.SaveAsync(new TillFloat { Day = DateTime.Today, User = ShopBook.User, Amount = 100m }));
+        await Saved(ShopDesk.CloseTillAsync(new TillClosing { Day = DateTime.Today, User = ShopBook.User, Float = 100m, Cash = ShopBook.CashOf(ShopBook.User, DateTime.Today), Counted = 90m }));
         await Saved(ShopDesk.RecordAsync(new TradeDocument(TradeKind.CustomerReturn, null, client, new[] { new TradeLine(article, 1m, 800m, 0m) })));
-        await Saved(ShopDesk.PayAsync(client, 10m, Cash, DateTime.Now, string.Empty, null, string.Empty));
+        await Saved(ShopDesk.PayAsync(new MoneyEntry { Party = client, Amount = 10m, Mode = Cash }));
         var purchase = await SavedDocument(Buy(supplier, "A1", 100m, new TradeLine(article, 5m, 900m, 700m)));
         await Saved(ReturnTo(purchase, 1m));
-        await Saved(ShopDesk.PayAsync(supplier, 10m, Cash, DateTime.Now, string.Empty, null, string.Empty));
+        await Saved(ShopDesk.PayAsync(new MoneyEntry { Party = supplier, Amount = 10m, Mode = Cash }));
         await Saved(ShopDesk.CountAsync(new[] { article }, 40m, "Casse", string.Empty));
         var lists = new List<RecordListDefinition>
         {
-            SalesLists.SoldItems(), SalesLists.LinesOf(sale), PurchaseLists.History(), StockLists.Global(), StockLists.Count(), StockLists.Trace(article),
-            ArticleLists.Dictionary(), ArticleLists.Prices(), PartyLists.Clients(), PartyLists.Suppliers(), AccountLists.Statement(client, true),
+            SalesLists.LinesOf(sale), PurchaseLists.History(), PurchaseLists.ReturnHistory(), ArticleLists.ReceiptsOf(article), StockLists.Global(), StockLists.Count(), StockLists.Trace(article),
+            ArticleLists.Dictionary(), ArticleLists.Prices(), PartyLists.Clients(), PartyLists.Suppliers(), AccountLists.Statement(client, true), AccountLists.BarterStatement(client),
             MoneyLists.Expenses(), MoneyLists.Bank(), IntentLists.For(TradeKind.Order), IntentLists.For(TradeKind.Quote), HelpScreens.ActivityLog(),
         };
-        lists.AddRange(SalesLists.History().Concat(StockLists.Movements()).Concat(AccountLists.All()).Concat(MoneyLists.Till()));
+        lists.AddRange(SalesLists.History().Concat(StockLists.Movements()).Concat(AccountLists.All()).Concat(TillLists.All()).Concat(SoldLists.All()).Concat(ReceivedLists.All()));
 
         foreach (var list in lists)
         {
             var all = (list.RecordsIn?.Invoke(new ScreenPeriod(PeriodKind.All, DateTime.Today)) ?? list.Records()).ToList();
-            Assert.True(all.Count > 0 || list.Key is "Quotes", list.Key + " is empty");
+            Assert.True(all.Count > 0 || list.Key is "Quotes" or "RcvUnsold" or "RcvInvoiced", list.Key + " is empty");
             all.ForEach(r => list.DateOf?.Invoke(r));
             foreach (var filter in list.Filters)
             {

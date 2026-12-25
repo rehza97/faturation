@@ -38,11 +38,38 @@ public sealed class RowsPayload
 /// </summary>
 public sealed class RecordDocumentPayload
 {
-    /// <summary>The document with its lines. An identifier is only accepted for an order or a quote that is being changed.</summary>
+    /// <summary>The document with its lines. An identifier is only accepted for an order, a quote or a purchase that is being changed.</summary>
     public DocumentRow Document { get; set; }
 
-    /// <summary>True to make out the invoice at once (a sale).</summary>
+    /// <summary>True to make out the invoice at once (a sale), or the credit note (a return of goods that are on an invoice).</summary>
     public bool WantsInvoice { get; set; }
+
+    /// <summary>The photos of the goods of a client's return, sent before with <c>AddPhoto</c>.</summary>
+    public List<string> PhotoIds { get; set; } = new();
+}
+
+/// <summary>The content of <c>AddPhoto</c>: one picture, which waits for the return or the count that names it.</summary>
+public sealed class AddPhotoPayload
+{
+    /// <summary>The article on it.</summary>
+    public string ArticleId { get; set; }
+
+    /// <summary>The JPEG picture as base64 text.</summary>
+    public string Jpeg { get; set; }
+}
+
+/// <summary>The body of <c>GetPhoto</c>.</summary>
+public sealed class GetPhotoQuery
+{
+    /// <summary>The photo.</summary>
+    public string Id { get; set; }
+}
+
+/// <summary>The answer to <c>GetPhoto</c>.</summary>
+public sealed class PhotoContent
+{
+    /// <summary>The JPEG picture as base64 text.</summary>
+    public string Jpeg { get; set; }
 }
 
 /// <summary>The content of <c>EditDocument</c>: what can change on a sale or a purchase without touching an amount.</summary>
@@ -90,6 +117,15 @@ public sealed class RecordPaymentPayload
 
     /// <summary>The number of the cheque, transfer or slip.</summary>
     public string PieceNumber { get; set; } = string.Empty;
+
+    /// <summary>The client's bank.</summary>
+    public string PartyBank { get; set; } = string.Empty;
+
+    /// <summary>The notes or purchases it pays, with the part of each (only the document and the amount are read); empty for the account as a whole.</summary>
+    public List<PaymentShareRow> Shares { get; set; } = new();
+
+    /// <summary>The payment this one takes the place of, or null.</summary>
+    public string ReplacesId { get; set; }
 }
 
 /// <summary>The content of <c>MoveSafe</c>: money put in the safe or taken out by hand.</summary>
@@ -97,6 +133,12 @@ public sealed class MoveSafePayload
 {
     /// <summary>The amount in centimes, below zero when taken out.</summary>
     public long AmountMinor { get; set; }
+
+    /// <summary>When, or null for now.</summary>
+    public string Date { get; set; }
+
+    /// <summary>The shop's bank account the money comes from or goes to, or null.</summary>
+    public string AccountId { get; set; }
 
     /// <summary>The free remark.</summary>
     public string Remark { get; set; } = string.Empty;
@@ -129,6 +171,9 @@ public sealed class CountStockPayload
 {
     /// <summary>One entry per article. Only the article, the counted quantity, the reason and the remark are read.</summary>
     public List<CountRow> Items { get; set; } = new();
+
+    /// <summary>The photos of damaged goods, sent before with <c>AddPhoto</c>.</summary>
+    public List<string> PhotoIds { get; set; } = new();
 }
 
 /// <summary>The content of <c>SaveName</c>: adds a name to a short list, or renames it everywhere.</summary>
@@ -184,6 +229,18 @@ public sealed class ShopChanges
 
     /// <summary>Movements of money.</summary>
     public List<MoneyRow> Money { get; set; } = new();
+
+    /// <summary>What later payments pay.</summary>
+    public List<PaymentShareRow> Shares { get; set; } = new();
+
+    /// <summary>The money each till starts with.</summary>
+    public List<TillFloatRow> Floats { get; set; } = new();
+
+    /// <summary>The closed tills.</summary>
+    public List<TillClosingRow> Closings { get; set; } = new();
+
+    /// <summary>The photos of returned and damaged goods, without the pictures.</summary>
+    public List<PhotoRow> Photos { get; set; } = new();
 
     /// <summary>Lines of the bank book.</summary>
     public List<BankLineRow> BankLines { get; set; } = new();

@@ -46,6 +46,7 @@ public static class SettingsCatalog
         SettingDefinition.Text("TicketPrinter"),
         SettingDefinition.Text("LabelPrinter"),
         SettingDefinition.Choice("PrintTicket"),
+        SettingDefinition.Choice("TicketPreview", 1),
         SettingDefinition.Text("BackupDrive", string.Empty, 3),
         SettingDefinition.Choice("DrawerOnPrinter"),
         SettingDefinition.Text("DrawerPort", "COM1", 10),
@@ -117,6 +118,7 @@ public static class SettingsCatalog
         SettingDefinition.Choice("GlobalAlert", options: 3),
         SettingDefinition.Number("DefaultAlert", "0"),
         SettingDefinition.Choice("Pictures", 1),
+        SettingDefinition.Choice("ProofPhotos", 1),
         SettingDefinition.Choice("Expiry"),
 
         // At the sale.
@@ -132,6 +134,9 @@ public static class SettingsCatalog
         SettingDefinition.Choice("TicketCopies"),
         SettingDefinition.Choice("TicketVat"),
         SettingDefinition.Choice("TicketStamp"),
+        SettingDefinition.Choice("TicketTaxNumbers", 1),
+        SettingDefinition.Choice("TicketBarcode", 1),
+        SettingDefinition.Text("TicketMessage", "Merci de votre visite !", 300),
         SettingDefinition.Choice("ShowSeller"),
         SettingDefinition.Choice("ShowTtc"),
         SettingDefinition.Choice("VoucherBalance", 1),

@@ -25,11 +25,14 @@ internal static class DocumentCommands
             shop.Need(Role.Manager);
         }
 
-        var isIntent = document.Kind is "Order" or "Quote";
-        ShopRefusal.Unless((document.Id == null || isIntent) && (!payload.WantsInvoice || document.Kind == "Sale"), ShopErrors.InvalidField);
+        var canChange = document.Kind is "Order" or "Quote" or "Purchase";
+        ShopRefusal.Unless((document.Id == null || canChange) && (!payload.WantsInvoice || document.Kind is "Sale" or "CustomerReturn"), ShopErrors.InvalidField);
+        ShopRefusal.Unless(document.Kind == "CustomerReturn" || payload.PhotoIds is null or { Count: 0 }, ShopErrors.InvalidField);
         CheckFields(document);
         var party = PartyOf(shop, document);
-        PrepareLines(shop, document);
+        var old = document.Kind == "Purchase" && document.Id != null ? shop.Document(document.Id) : null;
+        ShopRefusal.Unless(old == null || old.Kind == document.Kind, ShopErrors.InvalidField);
+        PrepareLines(shop, document, old);
         CheckAmounts(shop, document, payload.WantsInvoice);
         document.Cancelled = false;
         document.UserName = shop.UserName;
@@ -41,10 +44,14 @@ internal static class DocumentCommands
                 RecordSale(shop, document, party, payload.WantsInvoice, hasher);
                 break;
             case "CustomerReturn":
-                RecordCustomerReturn(shop, document, party);
+                RecordCustomerReturn(shop, document, party, payload.WantsInvoice);
+                PhotoCommands.JoinReturn(shop, document, payload.PhotoIds);
+                break;
+            case "Purchase" when old != null:
+                PurchaseCommands.Change(shop, document, old, party);
                 break;
             case "Purchase":
-                RecordPurchase(shop, document, party);
+                PurchaseCommands.Record(shop, document, party);
                 break;
             case "SupplierReturn":
                 RecordSupplierReturn(shop, document, party);
@@ -54,7 +61,7 @@ internal static class DocumentCommands
                 break;
         }
 
-        shop.Log(document.Kind, document.Number);
+        shop.Log(old == null ? document.Kind : "DocumentChanged", document.Number);
         return document.Id;
     }
 
@@ -87,15 +94,25 @@ internal static class DocumentCommands
         return document.Id;
     }
 
-    /// <summary>Cancels a sale, a purchase, an order or a quote, and undoes what it did to the stock, the money and the account.</summary>
+    /// <summary>Cancels a sale, a purchase, a return, an order or a quote, and undoes what it did to the stock, the money and the account.</summary>
     internal static string Cancel(ShopWriter shop, RowPayload payload)
     {
         var document = shop.Document(payload.Id);
-        ShopRefusal.Unless(document.Kind is "Sale" or "Purchase" or "Order" or "Quote", ShopErrors.InvalidField);
+        ShopRefusal.Unless(document.Kind is "Sale" or "Purchase" or "CustomerReturn" or "SupplierReturn" or "Order" or "Quote", ShopErrors.InvalidField);
         if (document.Kind == "Sale" && document.InvoiceNumber != null)
         {
             ShopRefusal.Unless(!shop.IsOn("LockInvoiced") && NotesOf(shop, document.InvoiceNumber).Count == 1, ShopErrors.Invoiced);
             CancelInvoiceRow(shop, document.InvoiceNumber);
+        }
+
+        if (document.Kind == "CustomerReturn" && !document.Cancelled)
+        {
+            // The goods leave again with the client; the credit note, if there is one, no longer counts but keeps its number.
+            CheckStock(shop, document.Lines);
+            if (document.InvoiceNumber != null)
+            {
+                CancelInvoiceRow(shop, document.InvoiceNumber);
+            }
         }
 
         CancelOne(shop, document);
@@ -106,6 +123,7 @@ internal static class DocumentCommands
     internal static string CancelInvoice(ShopWriter shop, RowPayload payload)
     {
         var invoice = shop.Get(ShopTables.Invoices, payload.Id);
+        ShopRefusal.Unless(invoice.Kind == "Invoice", ShopErrors.InvalidField);
         CancelInvoiceRow(shop, invoice.Number);
         foreach (var note in NotesOf(shop, invoice.Number))
         {
@@ -178,46 +196,24 @@ internal static class DocumentCommands
         }
     }
 
-    private static void RecordCustomerReturn(ShopWriter shop, DocumentRow back, PartyRow client)
+    private static void RecordCustomerReturn(ShopWriter shop, DocumentRow back, PartyRow client, bool wantsCreditNote)
     {
         ShopRefusal.Unless(client != null || back.Refunded, ShopErrors.UnpaidNeedsClient);
         if (back.SourceNumber != null)
         {
             CheckReturnable(shop, back, "Sale");
+            TakeSoldCosts(back, SourceOf(shop, back, "Sale"));
         }
 
         back.Number = shop.NextNumber(back.Kind);
+        if (wantsCreditNote)
+        {
+            AddCreditNote(shop, back);
+        }
+
         Store(shop, back);
         MoveStock(shop, back, 1, StockMovementKind.Return);
         Settle(shop, back, client, "ClientRefund", 1);
-    }
-
-    /// <summary>The stock and the average cost go up line by line; the last cost and the sale price are the ones typed.</summary>
-    private static void RecordPurchase(ShopWriter shop, DocumentRow purchase, PartyRow supplier)
-    {
-        ShopRefusal.Unless(purchase.Number.Length > 0, ShopErrors.InvalidField);
-        ShopRefusal.Unless(shop.Where(ShopTables.Documents, "kind=@p0 AND number=@p1", purchase.Kind, purchase.Number).Count == 0, ShopErrors.Taken);
-        ShopRefusal.Unless(purchase.PaidMinor <= Gross(purchase), ShopErrors.AmountsDiffer);
-        Store(shop, purchase);
-        foreach (var line in purchase.Lines)
-        {
-            var article = shop.Get(ShopTables.Articles, line.ArticleId);
-            var onHand = Math.Max(0m, article.StockScaled);
-            article.CostMinor = shop.IsOn("WeightedCost")
-                ? (long)Math.Round((onHand * article.CostMinor + (decimal)line.QuantityScaled * line.CostMinor) / (onHand + line.QuantityScaled), 0, MidpointRounding.AwayFromZero)
-                : line.CostMinor;
-            article.LastCostMinor = line.CostMinor;
-            article.PriceMinor = line.PriceMinor;
-            shop.Save(ShopTables.Articles, article);
-            shop.MoveStock(line.ArticleId, line.QuantityScaled, StockMovementKind.Receipt, purchase.Id);
-        }
-
-        AddMoney(shop, purchase, supplier, "SupplierPayment", -purchase.PaidMinor);
-        if (supplier != null)
-        {
-            supplier.DueDate = purchase.DueDate ?? supplier.DueDate;
-            shop.MoveBalance(supplier, Gross(purchase) - purchase.PaidMinor, purchase.Kind);
-        }
     }
 
     private static void RecordSupplierReturn(ShopWriter shop, DocumentRow back, PartyRow supplier)
@@ -288,8 +284,8 @@ internal static class DocumentCommands
         return party;
     }
 
-    /// <summary>Checks the lines and freezes the name, the VAT rate and the cost of each article as they are now.</summary>
-    private static void PrepareLines(ShopWriter shop, DocumentRow document)
+    /// <summary>Checks the lines and freezes the name, the VAT rate and the cost of each article as they are now, or as they were on the purchase being changed.</summary>
+    private static void PrepareLines(ShopWriter shop, DocumentRow document, DocumentRow old)
     {
         ShopRefusal.Unless(document.Lines is { Count: > 0 and <= MostLines }, ShopErrors.InvalidLines);
         var number = 0;
@@ -301,8 +297,9 @@ internal static class DocumentCommands
             var article = shop.Get(ShopTables.Articles, line.ArticleId);
             ShopRefusal.Unless(article.Active, ShopErrors.NotFound);
             line.LineNo = ++number;
-            line.Label = article.Label;
-            line.TaxRateScaled = article.TaxRateScaled;
+            var before = old?.Lines.Find(l => l.ArticleId == line.ArticleId);
+            line.Label = before?.Label ?? article.Label;
+            line.TaxRateScaled = before?.TaxRateScaled ?? article.TaxRateScaled;
             line.Delivered = line.Delivered || document.Kind != "Sale";
             line.CostMinor = IsWithSupplier(document) ? line.CostMinor : shop.IsOn("ProfitBasis") ? article.CostMinor : article.LastCostMinor;
         }
@@ -313,18 +310,37 @@ internal static class DocumentCommands
     {
         var lines = LinesTotal(document);
         ShopRefusal.Unless(lines <= TradeMath.LargestAmount && document.DiscountMinor >= 0 && document.DiscountMinor <= lines, ShopErrors.InvalidLines);
-        var isReturn = document.Kind.EndsWith("Return", StringComparison.Ordinal);
-        ShopRefusal.Unless(!isReturn || (document.DiscountMinor == 0 && document.PaidMinor == 0 && !document.IsTaxIncluded), ShopErrors.AmountsDiffer);
-
+        CheckReturnAmounts(shop, document);
         var mayLeaveVatOut = !wantsInvoice && !document.IsTaxIncluded;
-        ShopRefusal.Unless((!isReturn && document.VatMinor == VatOf(document)) || (mayLeaveVatOut && document.VatMinor == 0), ShopErrors.AmountsDiffer);
+        ShopRefusal.Unless(document.VatMinor == VatOf(document) || (mayLeaveVatOut && document.VatMinor == 0), ShopErrors.AmountsDiffer);
 
         var stampSent = document.StampMinor;
         document.StampMinor = 0;
-        var isCashInvoice = wantsInvoice && document.Mode == PayModes.Cash;
-        ShopRefusal.Unless(stampSent == (isCashInvoice ? TradeMath.Stamp(Gross(document), shop.Setting) : 0m), ShopErrors.AmountsDiffer);
+        var isCashInvoice = wantsInvoice && document.Kind == "Sale" && document.Mode == PayModes.Cash;
+
+        // On a supplier's invoice the person says whether the supplier counted the stamp duty.
+        var mayHaveStamp = document.Kind == "Purchase" && document.InvoiceNumber != null && document.Mode == PayModes.Cash;
+        ShopRefusal.Unless(
+            (stampSent == 0 && !isCashInvoice) || ((isCashInvoice || mayHaveStamp) && stampSent == TradeMath.Stamp(Gross(document), shop.Setting)), ShopErrors.AmountsDiffer);
         document.StampMinor = stampSent;
         ShopRefusal.Unless(!isCashInvoice || !TradeMath.IsTooMuchCash(Gross(document), shop.Setting), ShopErrors.TooMuchCash);
+    }
+
+    /// <summary>
+    /// A client gets back what was asked for the goods: the same kind of price as on the old note, less the note's discount in proportion, and no VAT
+    /// that was never charged. A return to a supplier is settled at the purchase price typed.
+    /// </summary>
+    private static void CheckReturnAmounts(ShopWriter shop, DocumentRow back)
+    {
+        if (!back.Kind.EndsWith("Return", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var source = back.Kind == "CustomerReturn" && back.SourceNumber != null ? SourceOf(shop, back, "Sale") : null;
+        var discount = source == null ? 0 : (long)TradeMath.Share(source.DiscountMinor, LinesTotal(back), LinesTotal(source));
+        ShopRefusal.Unless(back.PaidMinor == 0 && back.DiscountMinor == discount && back.IsTaxIncluded == (source?.IsTaxIncluded ?? false), ShopErrors.AmountsDiffer);
+        ShopRefusal.Unless(back.VatMinor == 0 || (back.Kind == "CustomerReturn" && (source == null || source.VatMinor > 0)), ShopErrors.AmountsDiffer);
     }
 
     private static void CheckStock(ShopWriter shop, IEnumerable<LineRow> lines)
@@ -371,11 +387,27 @@ internal static class DocumentCommands
     /// <summary>No more may come back than was delivered on the old document, less what came back already.</summary>
     private static void CheckReturnable(ShopWriter shop, DocumentRow back, string sourceKind)
     {
-        var source = shop.Where(ShopTables.Documents, "kind=@p0 AND number=@p1", sourceKind, back.SourceNumber).SingleOrDefault();
-        ShopRefusal.Unless(source is { Cancelled: false } && source.PartyId == back.PartyId, ShopErrors.NotFound);
-        var given = shop.WithLines(source).Lines.Where(l => l.Delivered).ToLookup(l => l.ArticleId, l => l.QuantityScaled);
+        var source = SourceOf(shop, back, sourceKind);
+        var given = source.Lines.Where(l => l.Delivered).ToLookup(l => l.ArticleId, l => l.QuantityScaled);
         var taken = ReturnsOf(shop, source).SelectMany(r => shop.WithLines(r).Lines).Concat(back.Lines).ToLookup(l => l.ArticleId, l => l.QuantityScaled);
         ShopRefusal.Unless(back.Lines.All(l => taken[l.ArticleId].Sum() <= given[l.ArticleId].Sum()), ShopErrors.TooManyReturned);
+    }
+
+    /// <summary>Goods come back at what they had cost when they were sold, so the profit of that sale is taken back exactly.</summary>
+    private static void TakeSoldCosts(DocumentRow back, DocumentRow source)
+    {
+        foreach (var line in back.Lines)
+        {
+            line.CostMinor = source.Lines.First(l => l.ArticleId == line.ArticleId).CostMinor;
+        }
+    }
+
+    /// <summary>The old document a return comes from, with its lines, or a refusal.</summary>
+    private static DocumentRow SourceOf(ShopWriter shop, DocumentRow back, string sourceKind)
+    {
+        var source = shop.Where(ShopTables.Documents, "kind=@p0 AND number=@p1", sourceKind, back.SourceNumber).SingleOrDefault();
+        ShopRefusal.Unless(source is { Cancelled: false } && source.PartyId == back.PartyId, ShopErrors.NotFound);
+        return shop.WithLines(source);
     }
 
     private static PartyRow ClientWithTaxNumbers(PartyRow client)
@@ -388,13 +420,15 @@ internal static class DocumentCommands
 
     // ---- Writing ----
 
-    private static void Store(ShopWriter shop, DocumentRow document)
+    /// <summary>Adds a document with its lines.</summary>
+    internal static void Store(ShopWriter shop, DocumentRow document)
     {
         shop.Add(ShopTables.Documents, document, keepsCommand: true);
         StoreLines(shop, document);
     }
 
-    private static void StoreLines(ShopWriter shop, DocumentRow document)
+    /// <summary>Adds the lines of a document.</summary>
+    internal static void StoreLines(ShopWriter shop, DocumentRow document)
     {
         foreach (var line in document.Lines)
         {
@@ -403,7 +437,8 @@ internal static class DocumentCommands
         }
     }
 
-    private static void MoveStock(ShopWriter shop, DocumentRow document, int direction, StockMovementKind kind)
+    /// <summary>Moves the stock of every delivered line: 1 for goods that come in, -1 for goods that go out.</summary>
+    internal static void MoveStock(ShopWriter shop, DocumentRow document, int direction, StockMovementKind kind)
     {
         foreach (var line in document.Lines.Where(l => l.Delivered))
         {
@@ -411,7 +446,8 @@ internal static class DocumentCommands
         }
     }
 
-    private static void AddMoney(ShopWriter shop, DocumentRow document, PartyRow party, string kind, long signedMinor) => shop.AddMoney(
+    /// <summary>Records the money of a document.</summary>
+    internal static void AddMoney(ShopWriter shop, DocumentRow document, PartyRow party, string kind, long signedMinor) => shop.AddMoney(
         new MoneyRow { Kind = kind, Date = document.Date, Mode = document.Mode, PartyId = party?.Id, Name = party?.Name ?? string.Empty, AmountMinor = signedMinor, DocumentId = document.Id },
         document.AccountId,
         document.PieceNumber);
@@ -467,13 +503,32 @@ internal static class DocumentCommands
         });
     }
 
+    /// <summary>Makes out the credit note of a return: it names the invoice it corrects and says the same about both sides.</summary>
+    private static void AddCreditNote(ShopWriter shop, DocumentRow back)
+    {
+        var source = back.SourceNumber == null ? null : SourceOf(shop, back, "Sale");
+        ShopRefusal.Unless(source?.InvoiceNumber != null, ShopErrors.CreditNeedsInvoice);
+        var note = shop.Where(ShopTables.Invoices, "number=@p0", source.InvoiceNumber).Single();
+        note.Kind = "CreditNote";
+        note.SourceNumber = note.Number;
+        note.Number = shop.NextNumber(note.Kind);
+        note.Date = back.Date;
+        note.VatMinor = back.VatMinor;
+        note.StampMinor = 0;
+        note.TotalMinor = Gross(back);
+        note.NetMinor = note.TotalMinor - note.VatMinor;
+        shop.Add(ShopTables.Invoices, note);
+        (back.InvoiceNumber, back.InvoiceDate) = (note.Number, note.Date);
+        shop.Log("CreditNote", note.Number);
+    }
+
     private static void CancelInvoiceRow(ShopWriter shop, string number)
     {
         var invoice = shop.Where(ShopTables.Invoices, "number=@p0", number).Single();
         ShopRefusal.Unless(!invoice.Cancelled, ShopErrors.AlreadyDone);
         invoice.Cancelled = true;
         shop.Save(ShopTables.Invoices, invoice);
-        shop.Log("InvoiceCancelled", number);
+        shop.Log(invoice.Kind == "Invoice" ? "InvoiceCancelled" : "CreditNoteCancelled", number);
     }
 
     private static void CancelOne(ShopWriter shop, DocumentRow document)
@@ -482,18 +537,29 @@ internal static class DocumentCommands
         ShopRefusal.Unless(ReturnsOf(shop, document).Count == 0, ShopErrors.HasReturns);
         document.Cancelled = true;
         shop.Save(ShopTables.Documents, document);
-        if (document.Kind is "Sale" or "Purchase")
+        if (document.Kind is not ("Order" or "Quote"))
         {
-            var isSale = document.Kind == "Sale";
-            MoveStock(shop, document, isSale ? 1 : -1, StockMovementKind.Cancellation);
-            shop.CancelMoney(shop.Where(ShopTables.Money, "document_id=@p0", document.Id));
-            if (document.PartyId != null)
-            {
-                shop.MoveBalance(shop.Get(ShopTables.Parties, document.PartyId), (isSale ? 1 : -1) * (Gross(document) - document.PaidMinor), "Cancellation");
-            }
+            Undo(shop, document);
         }
 
         shop.Log("DocumentCancelled", document.Number);
+    }
+
+    /// <summary>Gives back what a cancelled document did to the costs, the stock, the money and the account.</summary>
+    private static void Undo(ShopWriter shop, DocumentRow document)
+    {
+        if (document.Kind == "Purchase")
+        {
+            PurchaseCosts.Replace(shop, new DocumentRow { Id = document.Id });
+        }
+
+        var hadComeIn = document.Kind is "Purchase" or "CustomerReturn";
+        MoveStock(shop, document, hadComeIn ? -1 : 1, StockMovementKind.Cancellation);
+        shop.CancelMoney(shop.Where(ShopTables.Money, "document_id=@p0", document.Id));
+        if (document.PartyId != null && !document.Refunded)
+        {
+            shop.MoveBalance(shop.Get(ShopTables.Parties, document.PartyId), (hadComeIn ? -1 : 1) * (Gross(document) - document.PaidMinor), "Cancellation");
+        }
     }
 
     /// <summary>The money of the document follows its new mode. Money that no longer goes through the bank leaves the bank book.</summary>
@@ -518,8 +584,9 @@ internal static class DocumentCommands
     private static List<DocumentRow> NotesOf(ShopWriter shop, string invoiceNumber) =>
         shop.Where(ShopTables.Documents, "invoice_number=@p0", invoiceNumber).Where(d => d.Kind == "Sale").ToList();
 
-    private static List<DocumentRow> ReturnsOf(ShopWriter shop, DocumentRow source) =>
-        shop.Where(ShopTables.Documents, "source_number=@p0", source.Number).Where(d => d.Kind == (source.Kind == "Sale" ? "CustomerReturn" : "SupplierReturn") && source.Kind is "Sale" or "Purchase").ToList();
+    /// <summary>The returns made from a document and not cancelled.</summary>
+    internal static List<DocumentRow> ReturnsOf(ShopWriter shop, DocumentRow source) =>
+        shop.Where(ShopTables.Documents, "source_number=@p0", source.Number).Where(d => !d.Cancelled && d.Kind == (source.Kind == "Sale" ? "CustomerReturn" : "SupplierReturn") && source.Kind is "Sale" or "Purchase").ToList();
 
     // ---- Amounts ----
 
@@ -533,7 +600,7 @@ internal static class DocumentCommands
         document.Lines.Select(l => new KeyValuePair<decimal, long>(LineAmount(document, l), l.TaxRateScaled)), document.DiscountMinor, document.IsTaxIncluded);
 
     /// <summary>The total with tax and stamp duty. When the prices hold the VAT it is already inside.</summary>
-    private static long Gross(DocumentRow document) =>
+    internal static long Gross(DocumentRow document) =>
         (long)LinesTotal(document) - document.DiscountMinor + (document.IsTaxIncluded ? 0 : document.VatMinor) + document.StampMinor;
 
     private static string NullIfEmpty(string text) => text.Length == 0 ? null : text;

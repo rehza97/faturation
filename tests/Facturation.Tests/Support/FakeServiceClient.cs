@@ -178,6 +178,8 @@ public sealed class FakeServiceClient : IServiceClient
     public Task<ClientResult<ShopChanges>> GetShopChangesAsync(ShopChangesQuery query) =>
         Task.FromResult(ShopResults.Count > 0 ? ShopResults.Dequeue() : ClientResult<ShopChanges>.Success(new ShopChanges()));
 
+    public Task<ClientResult<PhotoContent>> GetPhotoAsync(string id) => Task.FromResult(ClientResult<PhotoContent>.Success(new PhotoContent { Jpeg = string.Empty }));
+
     public Task<ClientResult<UsersInfo>> ListUsersAsync() => Task.FromResult(UsersResult);
 
     public Task<ClientResult<RecoveryCodeInfo>> GetRecoveryCodeAsync() => Task.FromResult(RecoveryResult);
@@ -187,4 +189,16 @@ public sealed class FakeServiceClient : IServiceClient
         ConfirmCalls++;
         return Task.FromResult(ConfirmResult);
     }
+
+    public ClientResult<BackupsInfo> BackupsResult { get; set; } = ClientResult<BackupsInfo>.Success(new BackupsInfo());
+
+    public Task<ClientResult<BackupsInfo>> GetBackupsAsync() => Task.FromResult(BackupsResult);
+
+    public Task<ClientResult<BackupTask>> StartBackupAsync() => Task.FromResult(ClientResult<BackupTask>.Failure(BackupErrors.Running));
+
+    public Task<ClientResult<BackupTask>> StartRestoreAsync(StartRestoreBody body) => Task.FromResult(ClientResult<BackupTask>.Failure(BackupErrors.Running));
+
+    public Task<ClientResult<BackupProgress>> GetBackupProgressAsync(BackupTask task) => Task.FromResult(ClientResult<BackupProgress>.Failure("not_found"));
+
+    public Task<ClientResult> BackupCopiedAsync() => Task.FromResult(ClientResult.Success());
 }

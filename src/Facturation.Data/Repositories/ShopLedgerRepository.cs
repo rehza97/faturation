@@ -56,7 +56,7 @@ public sealed class ShopLedgerRepository
         return command.ExecuteScalar() as string;
     }
 
-    /// <summary>Removes the lines of an order or a quote before its new lines are written. The database refuses this for any other document.</summary>
+    /// <summary>Removes the lines of an order, a quote or a purchase before its new lines are written. The database refuses this for any other document, and for a purchase whose old version was not kept.</summary>
     public void RemoveLines(UnitOfWork unit, Guid shopId, string documentId)
     {
         using var command = unit.CreateCommand("DELETE FROM trade_line WHERE document_id=@id AND shop_id=@shop");

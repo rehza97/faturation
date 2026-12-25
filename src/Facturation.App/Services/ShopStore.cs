@@ -90,6 +90,13 @@ internal sealed class ShopStore
         return null;
     }
 
+    /// <summary>Reads one picture; null when it cannot be read now.</summary>
+    internal async Task<byte[]> PhotoAsync(string id)
+    {
+        var answer = await _client.GetPhotoAsync(id);
+        return answer.Ok ? Convert.FromBase64String(answer.Value.Jpeg) : null;
+    }
+
     /// <summary>Sends one change and reads the result back.</summary>
     /// <param name="name">The command.</param>
     /// <param name="payload">Its content.</param>
@@ -167,7 +174,11 @@ internal sealed class ShopStore
         all.Expenses.AddRange(part.Expenses);
         all.Money.AddRange(part.Money);
         all.BankLines.AddRange(part.BankLines);
+        all.Shares.AddRange(part.Shares);
+        all.Floats.AddRange(part.Floats);
+        all.Closings.AddRange(part.Closings);
         all.Counts.AddRange(part.Counts);
+        all.Photos.AddRange(part.Photos);
         all.Activity.AddRange(part.Activity);
     }
 }

@@ -51,6 +51,24 @@ public static class RpcOperations
     /// <summary>Reads what changed in the shop since the last time (any signed-in role).</summary>
     public const string GetShopChanges = "GetShopChanges";
 
+    /// <summary>The picture of one photo of returned or damaged goods (any signed-in role). Body: <see cref="Shop.GetPhotoQuery"/>. Answer: <see cref="Shop.PhotoContent"/>.</summary>
+    public const string GetPhoto = "GetPhoto";
+
     /// <summary>The shop's saved settings. Any signed-in role. No body. Answer: <see cref="SettingsInfo"/>.</summary>
     public const string GetSettings = "GetSettings";
+
+    /// <summary>The backups kept on this PC. Owner only, or anyone while no shop exists yet. Answer: <see cref="BackupsInfo"/>.</summary>
+    public const string GetBackups = "GetBackups";
+
+    /// <summary>Starts a backup. Owner only. Answer: <see cref="BackupTask"/>.</summary>
+    public const string StartBackup = "StartBackup";
+
+    /// <summary>Says that a backup was copied to a USB key or another folder. Owner only.</summary>
+    public const string BackupCopied = "BackupCopied";
+
+    /// <summary>Starts to restore a backup. Owner only, or anyone while no shop exists yet. Body: <see cref="StartRestoreBody"/>. Answer: <see cref="BackupTask"/>.</summary>
+    public const string StartRestore = "StartRestore";
+
+    /// <summary>How far a backup or restore is. Needs no sign-in, because a restore ends every session; it tells nothing without the identifier. Body: <see cref="BackupTask"/>. Answer: <see cref="BackupProgress"/>.</summary>
+    public const string GetBackupProgress = "GetBackupProgress";
 }

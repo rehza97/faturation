@@ -19,7 +19,10 @@ public sealed class ShopDatabase
     private readonly string _connectionString;
 
     /// <summary>Prepares access to the database file at <paramref name="path"/>, encrypted with <paramref name="key"/>.</summary>
-    public ShopDatabase(string path, string key)
+    /// <param name="path">The file.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="pooled">False for a file that must be free again as soon as its connection is closed (a copy being checked).</param>
+    public ShopDatabase(string path, string key, bool pooled = true)
     {
         SQLitePCL.Batteries_V2.Init();
         _connectionString = new SqliteConnectionStringBuilder
@@ -27,6 +30,7 @@ public sealed class ShopDatabase
             DataSource = path,
             Password = key,
             Mode = SqliteOpenMode.ReadWriteCreate,
+            Pooling = pooled,
 
             // The provider applies this wait to every command and overrides any busy_timeout pragma, so it is the one that counts.
             DefaultTimeout = BusyWaitSeconds,
@@ -63,8 +67,7 @@ public sealed class ShopDatabase
         Execute(connection, "CREATE TABLE IF NOT EXISTS schema_version(name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)");
 
         var assembly = Assembly.GetExecutingAssembly();
-        var scripts = assembly.GetManifestResourceNames().Where(name => name.EndsWith(".sql", StringComparison.Ordinal)).OrderBy(name => name);
-        foreach (var script in scripts)
+        foreach (var script in Scripts())
         {
             if (WasApplied(connection, script))
             {
@@ -84,6 +87,55 @@ public sealed class ShopDatabase
         command.CommandText = "SELECT COUNT(*) FROM schema_version";
         return Convert.ToInt32(command.ExecuteScalar());
     }
+
+    /// <summary>The number of structure scripts this program knows. A database with more comes from a newer program.</summary>
+    public static int KnownScripts => Scripts().Length;
+
+    /// <summary>True for an existing database that <see cref="Migrate"/> would change. A brand-new file gives false: there is nothing to protect yet.</summary>
+    public bool NeedsUpgrade()
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT count(*) FROM sqlite_master WHERE name='schema_version'";
+        return (long)command.ExecuteScalar() > 0 && Scripts().Any(script => !WasApplied(connection, script));
+    }
+
+    /// <summary>True when the key opens the file and its content is sound.</summary>
+    public bool IsSound()
+    {
+        try
+        {
+            using var connection = Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "PRAGMA quick_check(1)";
+            return (string)command.ExecuteScalar() == "ok";
+        }
+        catch (SqliteException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Copies this database over the one of <paramref name="target"/>, in one transaction: it is copied whole or not at all, even if the power fails.
+    /// The two may have different keys; the copy is encrypted with the target's own. Work can go on in this database meanwhile.
+    /// </summary>
+    public void CopyTo(ShopDatabase target)
+    {
+        using var from = Open();
+        using var to = target.Open();
+        from.BackupDatabase(to);
+    }
+
+    /// <summary>Puts everything in the one database file, without the companion files SQLite uses while it works. Call it when nobody else has the file open.</summary>
+    public void FoldIntoOneFile()
+    {
+        using var connection = Open();
+        Execute(connection, "PRAGMA journal_mode=DELETE;");
+    }
+
+    private static string[] Scripts() => Assembly.GetExecutingAssembly().GetManifestResourceNames()
+        .Where(name => name.EndsWith(".sql", StringComparison.Ordinal)).OrderBy(name => name, StringComparer.Ordinal).ToArray();
 
     private static bool WasApplied(SqliteConnection connection, string script)
     {

@@ -165,6 +165,9 @@ internal sealed class TradeDocument
     /// <summary>The total without tax.</summary>
     public decimal Net => LinesTotal - Discount - (IsTaxIncluded ? Vat : 0m);
 
+    /// <summary>The part of the total without tax that belongs to one line, after the discount on the whole document.</summary>
+    public decimal NetOf(TradeLine line) => LinesTotal == 0 ? 0m : decimal.Round(Net * AmountOf(line) / LinesTotal, 2, MidpointRounding.AwayFromZero);
+
     /// <summary>The total with tax and stamp duty.</summary>
     public decimal Gross => Net + Vat + Stamp;
 

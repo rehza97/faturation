@@ -1,10 +1,8 @@
 using System;
-using System.Printing;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Documents;
 using System.Windows.Media;
 using Facturation.App.Resources;
 using Facturation.App.Views.Replica.Forms;
@@ -89,54 +87,19 @@ internal sealed class DocumentPreview : UserControl
         _zoom.ScaleY = scale;
     }
 
+    /// <summary>A ticket goes to the printer of the settings at once; anything else, or a ticket without a chosen printer, asks which printer.</summary>
     private void Print()
     {
-        var dialog = new PrintDialog();
-        if (_paper == PaperKind.Ticket)
+        if (_paper != PaperKind.Ticket || !DocumentPrinter.TryPrintTicket(_model, out var problem))
         {
-            ChooseTicketPrinter(dialog);
+            var dialog = new PrintDialog();
+            problem = dialog.ShowDialog() == true ? DocumentPrinter.Send(_model, _paper, dialog.PrintQueue, dialog.PrintTicket) : null;
         }
 
-        if (dialog.ShowDialog() != true)
+        if (problem != null)
         {
-            return;
+            ScreenCatalog.Notify(Window.GetWindow(this), problem);
         }
-
-        var document = new FixedDocument();
-        foreach (var page in DocumentPages.Build(_model, _paper))
-        {
-            var sheet = new FixedPage { Width = page.ActualWidth, Height = page.ActualHeight, Children = { page } };
-            document.Pages.Add(new PageContent { Child = sheet });
-        }
-
-        var first = document.Pages[0].Child;
-        document.DocumentPaginator.PageSize = new Size(first.Width, first.Height);
-        dialog.PrintTicket.PageMediaSize = _paper switch
-        {
-            PaperKind.A4 => new PageMediaSize(PageMediaSizeName.ISOA4),
-            PaperKind.A5 => new PageMediaSize(PageMediaSizeName.ISOA5),
-            _ => new PageMediaSize(first.Width, first.Height),
-        };
-        dialog.PrintDocument(document.DocumentPaginator, _model.Title + " " + _model.Number);
-    }
-
-    /// <summary>Proposes the ticket printer and the number of tickets of the settings; the person can still choose another one.</summary>
-    private static void ChooseTicketPrinter(PrintDialog dialog)
-    {
-        var name = ShopSettings.Text("TicketPrinter");
-        if (name.Length > 0)
-        {
-            try
-            {
-                dialog.PrintQueue = new LocalPrintServer().GetPrintQueue(name);
-            }
-            catch (PrintSystemException)
-            {
-                // The printer was removed or renamed: the dialog keeps the printer Windows proposes.
-            }
-        }
-
-        dialog.PrintTicket.CopyCount = ShopSettings.IsOn("TicketCopies") ? 2 : 1;
     }
 
     private void SavePdf()

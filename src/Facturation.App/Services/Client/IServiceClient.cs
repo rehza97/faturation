@@ -65,6 +65,9 @@ public interface IServiceClient
     /// <summary>Reads what changed in the shop since the given place (any signed-in role). Ask again with the returned place while there is more.</summary>
     Task<ClientResult<ShopChanges>> GetShopChangesAsync(ShopChangesQuery query);
 
+    /// <summary>Reads one picture of returned or damaged goods (any signed-in role).</summary>
+    Task<ClientResult<PhotoContent>> GetPhotoAsync(string id);
+
     /// <summary>Lists the shop's users (owner only).</summary>
     Task<ClientResult<UsersInfo>> ListUsersAsync();
 
@@ -73,4 +76,19 @@ public interface IServiceClient
 
     /// <summary>Tells the service the recovery code was written down (owner only).</summary>
     Task<ClientResult> ConfirmRecoverySavedAsync();
+
+    /// <summary>Reads the backups kept on this PC (owner only, or anyone before the shop exists).</summary>
+    Task<ClientResult<BackupsInfo>> GetBackupsAsync();
+
+    /// <summary>Starts a backup (owner only).</summary>
+    Task<ClientResult<BackupTask>> StartBackupAsync();
+
+    /// <summary>Starts to restore a backup (owner only, or anyone before the shop exists).</summary>
+    Task<ClientResult<BackupTask>> StartRestoreAsync(StartRestoreBody body);
+
+    /// <summary>Asks how far a backup or restore is.</summary>
+    Task<ClientResult<BackupProgress>> GetBackupProgressAsync(BackupTask task);
+
+    /// <summary>Tells the service that a backup was copied elsewhere (owner only).</summary>
+    Task<ClientResult> BackupCopiedAsync();
 }

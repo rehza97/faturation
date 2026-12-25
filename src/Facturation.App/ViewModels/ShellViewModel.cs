@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Facturation.App.Resources;
+using Facturation.App.Services;
 using Facturation.App.Services.Client;
 using Facturation.Contracts.Rpc;
 
@@ -23,6 +24,7 @@ public sealed class ShellViewModel : ViewModelBase
     private SignInInfo _user;
     private bool _stopped;
     private string _statusText;
+    private string _backupText = string.Empty;
 
     /// <summary>Creates the shell.</summary>
     /// <param name="client">The link to the service.</param>
@@ -32,6 +34,7 @@ public sealed class ShellViewModel : ViewModelBase
     public ShellViewModel(IServiceClient client, Action<Action> post = null, Func<TimeSpan, Task> delay = null, Func<SignInInfo, Task> prepare = null)
     {
         _client = client;
+        Backups = new BackupDesk(client);
         _post = post ?? (action => action());
         _delay = delay ?? Task.Delay;
         _prepare = prepare ?? (_ => Task.CompletedTask);
@@ -70,6 +73,16 @@ public sealed class ShellViewModel : ViewModelBase
     {
         get => _statusText;
         private set => Set(ref _statusText, value);
+    }
+
+    /// <summary>Makes and restores backups through the service.</summary>
+    internal BackupDesk Backups { get; }
+
+    /// <summary>For the owner: a reminder that no backup was copied away from this PC lately. Empty when all is well.</summary>
+    public string BackupText
+    {
+        get => _backupText;
+        private set => Set(ref _backupText, value);
     }
 
     /// <summary>True while someone is signed in.</summary>
@@ -137,6 +150,16 @@ public sealed class ShellViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Works the reminder out again.</summary>
+    public async Task RefreshBackupReminderAsync() => BackupText = CanManageUsers ? await Backups.ReminderAsync() : string.Empty;
+
+    /// <summary>After a restore: nobody is signed in any more and the shop is another one, so the program starts from the beginning.</summary>
+    public Task StartAgainAsync()
+    {
+        EndSession();
+        return StartAsync();
+    }
+
     /// <summary>Stops the retry loop (when the window closes).</summary>
     public void Stop() => _stopped = true;
 
@@ -147,6 +170,7 @@ public sealed class ShellViewModel : ViewModelBase
         _user = info;
         RaiseUserChanged();
         await _prepare(info);
+        await RefreshBackupReminderAsync();
         if (info.RecoveryCodePending)
         {
             var recovery = new RecoveryCodeViewModel(_client, ShowHomeAsync);
@@ -270,6 +294,7 @@ public sealed class ShellViewModel : ViewModelBase
     private void EndSession()
     {
         _user = null;
+        BackupText = string.Empty;
         RaiseUserChanged();
     }
 

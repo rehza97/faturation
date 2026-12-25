@@ -102,6 +102,9 @@ internal sealed class PrintModel
     /// <summary>The places to sign.</summary>
     public IReadOnlyList<string> Signatures { get; set; } = Array.Empty<string>();
 
+    /// <summary>What it says on a till roll, or null when the usual layout is made narrow instead.</summary>
+    public TicketContent Ticket { get; set; }
+
     /// <summary>The paper proposed first.</summary>
     public PaperKind Paper { get; set; } = ShopSettings.Is("PaperSize", 1) ? PaperKind.A5 : PaperKind.A4;
 }

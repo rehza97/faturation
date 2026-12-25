@@ -30,10 +30,10 @@ internal static partial class ShopBook
     /// <summary>The money of a client or a supplier, oldest first.</summary>
     internal static IEnumerable<MoneyEntry> MoneyOf(ShopParty party) => (_moneyByParty ??= Money.ToLookup(m => m.Party))[party];
 
-    /// <summary>The returns made from an old document.</summary>
+    /// <summary>The returns made from an old document and not cancelled.</summary>
     internal static IEnumerable<TradeDocument> ReturnsOf(TradeDocument source) =>
         (_returnsBySource ??= Documents.Where(d => d.SourceNumber != null).ToLookup(d => d.SourceNumber))[source.Number]
-        .Where(r => r.Kind == (source.Kind == TradeKind.Sale ? TradeKind.CustomerReturn : TradeKind.SupplierReturn));
+        .Where(r => !r.Cancelled && r.Kind == (source.Kind == TradeKind.Sale ? TradeKind.CustomerReturn : TradeKind.SupplierReturn));
 
     /// <summary>A saved document, or null.</summary>
     internal static TradeDocument DocumentWith(string id) => Known(DocumentsById, id);
@@ -43,6 +43,9 @@ internal static partial class ShopBook
 
     /// <summary>The saved invoice with this number: its identifier, or null.</summary>
     internal static string InvoiceIdOf(string number) => Known(Invoices, number)?.Id;
+
+    /// <summary>The number of the invoice a credit note corrects, or null.</summary>
+    internal static string InvoiceCorrectedBy(string creditNumber) => Known(Invoices, creditNumber)?.SourceNumber;
 
     /// <summary>The client as the invoice was made out, whatever the client's sheet says today; null when the invoice is not saved.</summary>
     internal static ShopParty BuyerOf(string invoiceNumber) => Known(Invoices, invoiceNumber) is not { } invoice ? null : new ShopParty(invoice.BuyerName, 0m)
@@ -59,12 +62,12 @@ internal static partial class ShopBook
     /// <summary>Forgets everything, before another person signs in.</summary>
     internal static void Clear()
     {
-        foreach (var part in new System.Collections.IDictionary[] { ArticlesById, PartiesById, DocumentsById, MoneyById, ExpensesById, BankById, AccountsById, NamesById, Invoices })
+        foreach (var part in new System.Collections.IDictionary[] { ArticlesById, PartiesById, DocumentsById, MoneyById, ExpensesById, BankById, AccountsById, NamesById, Invoices, SharesById, PhotosById, FloatsById, ClosingsById })
         {
             part.Clear();
         }
 
-        foreach (var list in new System.Collections.IList[] { Documents, Money, Expenses, Bank, Accounts, Adjustments, Activity, ShopArticle.All, ShopParty.Clients, ShopParty.Suppliers })
+        foreach (var list in new System.Collections.IList[] { Documents, Money, Expenses, Bank, Accounts, Adjustments, Activity, Floats, Closings, ShopArticle.All, ShopParty.Clients, ShopParty.Suppliers })
         {
             list.Clear();
         }
@@ -93,7 +96,11 @@ internal static partial class ShopBook
         changes.Expenses.ForEach(Take);
         TakeMoney(changes.Money);
         TakeBank(changes.BankLines);
+        changes.Shares.ForEach(s => SharesById[s.Id] = s);
+        changes.Floats.ForEach(Take);
+        changes.Closings.ForEach(Take);
         Adjustments.AddRange(changes.Counts.Select(ToAdjustment));
+        changes.Photos.ForEach(p => PhotosById[p.Id] = p);
         Activity.AddRange(changes.Activity.Select(a => new ActivityRecord { User = a.UserName, Date = ReadMoment(a.Date), Theme = Texts.Get("Act." + a.Theme), What = a.What }));
         ForgetLookups();
         Changed?.Invoke();
@@ -104,6 +111,9 @@ internal static partial class ShopBook
         _documentsByParty = null;
         _moneyByParty = null;
         _returnsBySource = null;
+        _photosByOwner = null;
+        _sharesByDocument = null;
+        _sharesByPayment = null;
     }
 
     private static T Known<T>(Dictionary<string, T> rows, string id)
@@ -172,7 +182,10 @@ internal static partial class ShopBook
         party.Phone = row.Phone;
         party.Mobile = row.Mobile;
         party.Email = row.Email;
+        party.Fax = row.Fax;
         party.Bank = row.Bank;
+        party.Swift = row.Swift;
+        party.RegisteredOn = ReadDay(row.RegisteredOn);
         party.TradeRegister = row.TradeRegister;
         party.TaxNumber = row.TaxNumber;
         party.TaxArticle = row.TaxArticle;
@@ -224,6 +237,7 @@ internal static partial class ShopBook
         var kind = (TradeKind)Enum.Parse(typeof(TradeKind), row.Kind);
         var isNew = !DocumentsById.ContainsKey(row.Id);
         var document = KnownOrNew(DocumentsById, row.Id, () => new TradeDocument(kind, row.Number, null, Enumerable.Empty<TradeLine>()) { Id = row.Id });
+        document.Number = row.Number;
         document.Party = PartyOf(row.PartyId, document.IsWithSupplier);
         document.Date = ReadMoment(row.Date);
         document.User = row.UserName;
@@ -288,6 +302,9 @@ internal static partial class ShopBook
             money.Amount = ShopUnits.FromCentimes(row.AmountMinor);
             money.Number = row.Number;
             money.Remark = row.Remark;
+            money.PartyBank = row.PartyBank;
+            money.PieceNumber = row.PieceNumber;
+            money.Cancelled = row.Cancelled;
             money.BalanceBefore = ShopUnits.FromCentimes(row.BalanceBeforeMinor);
             if (isNew && !row.Cancelled)
             {
@@ -332,6 +349,7 @@ internal static partial class ShopBook
 
     private static StockAdjustment ToAdjustment(CountRow row) => new()
     {
+        Id = row.Id,
         Article = ArticlesById[row.ArticleId],
         Date = ReadMoment(row.Date),
         User = row.UserName,

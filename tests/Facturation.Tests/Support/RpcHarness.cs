@@ -4,6 +4,8 @@ using System.IO.Pipes;
 using Facturation.Contracts.Rpc;
 using Facturation.Data.Keys;
 using Facturation.Platform.Ipc;
+using Facturation.Platform.Paths;
+using Facturation.Service.Backup;
 using Facturation.Service.Rpc;
 
 namespace Facturation.Tests.Support;
@@ -24,8 +26,11 @@ public sealed class RpcHarness : IDisposable
         Keys = new DatabaseKeyStore(keyFolder, Path.Combine(keyFolder, "none.db"));
         Keys.LoadOrCreate(); // leaves a recovery code waiting to be confirmed
 
+        Paths = new AppPaths(Service.Folder);
+        Paths.EnsureCreated();
+        Backups = new BackupService(Paths, Service.Database, SecurityHarness.DatabaseKey, Keys, Service.Sessions, Service.Clock, null);
         Dispatcher = new RpcDispatcher(Service.Pipeline, Service.SignIn, Service.Sessions, Service.FirstRun, Keys, Service.Database,
-            Service.Clock, null, DeviceIdentity.FromInstallationId("inst-test"));
+            Service.Clock, null, DeviceIdentity.FromInstallationId("inst-test"), Backups);
         Server = new PipeServer(PipeName, Dispatcher, Log);
         Server.Start();
     }
@@ -39,6 +44,10 @@ public sealed class RpcHarness : IDisposable
     public DatabaseKeyStore Keys { get; }
 
     public RpcDispatcher Dispatcher { get; }
+
+    public AppPaths Paths { get; }
+
+    public BackupService Backups { get; }
 
     public PipeServer Server { get; }
 

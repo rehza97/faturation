@@ -22,6 +22,9 @@ public sealed class ShopTable<T>
         .Where(p => p.CanWrite && (p.PropertyType == typeof(string) || p.PropertyType == typeof(long) || p.PropertyType == typeof(int) || p.PropertyType == typeof(bool)))
         .ToDictionary(p => ColumnOf(p.Name), StringComparer.Ordinal);
 
+    /// <summary>How each column of a read goes into a row, in the order of <see cref="Properties"/>. Compiled once: a large shop has hundreds of thousands of rows.</summary>
+    private static readonly Action<SqliteDataReader, T>[] Fillers = Properties.Values.Select((p, i) => FillerFor(p, i)).ToArray();
+
     private readonly string _table;
     private readonly string _source;
     private string[] _written;
@@ -39,11 +42,12 @@ public sealed class ShopTable<T>
     public T Find(UnitOfWork unit, Guid shopId, string id) => id == null ? null : Where(unit, shopId, "id=@p0", id).FirstOrDefault();
 
     /// <summary>The rows that match a condition, for example <c>"kind=@p0 AND number=@p1"</c>, in no promised order.</summary>
-    public List<T> Where(UnitOfWork unit, Guid shopId, string condition, params object[] values) => Read(unit, shopId, condition, values);
+    public List<T> Where(UnitOfWork unit, Guid shopId, string condition, params object[] values) => Read(unit, shopId, "shop_id=@shop AND " + condition, values);
 
     /// <summary>The rows changed after a place, oldest change first. Several rows can share a change number, so the place is a number and an identifier.</summary>
+    /// <remarks>The plus sign keeps the database from choosing an index on the shop, which would read and sort the whole table for every part.</remarks>
     public List<T> Since(UnitOfWork unit, Guid shopId, long changeNo, string id, int limit) =>
-        Read(unit, shopId, "(change_no, id) > (@p0, @p1) ORDER BY change_no, id LIMIT @p2", changeNo, id ?? string.Empty, limit);
+        Read(unit, shopId, "+shop_id=@shop AND (change_no, id) > (@p0, @p1) ORDER BY change_no, id LIMIT @p2", changeNo, id ?? string.Empty, limit);
 
     /// <summary>Adds a row.</summary>
     /// <param name="unit">The transaction.</param>
@@ -83,14 +87,29 @@ public sealed class ShopTable<T>
         _ => value,
     };
 
-    private static object FromCell(object cell, Type type)
+    private static Action<SqliteDataReader, T> FillerFor(PropertyInfo property, int column)
     {
-        if (cell is DBNull)
+        Action<T, TValue> Setter<TValue>() => (Action<T, TValue>)property.GetSetMethod().CreateDelegate(typeof(Action<T, TValue>));
+        if (property.PropertyType == typeof(string))
         {
-            return null;
+            var setText = Setter<string>();
+            return (reader, row) => setText(row, reader.IsDBNull(column) ? null : reader.GetString(column));
         }
 
-        return type == typeof(string) ? cell : type == typeof(bool) ? Convert.ToInt64(cell, CultureInfo.InvariantCulture) != 0 : Convert.ChangeType(cell, type, CultureInfo.InvariantCulture);
+        if (property.PropertyType == typeof(bool))
+        {
+            var setFlag = Setter<bool>();
+            return (reader, row) => setFlag(row, reader.GetInt64(column) != 0);
+        }
+
+        if (property.PropertyType == typeof(int))
+        {
+            var setNumber = Setter<int>();
+            return (reader, row) => setNumber(row, reader.GetInt32(column));
+        }
+
+        var setLong = Setter<long>();
+        return (reader, row) => setLong(row, reader.GetInt64(column));
     }
 
     /// <summary>The columns of the table that the row type has. Asked from the database once.</summary>
@@ -122,9 +141,9 @@ public sealed class ShopTable<T>
         command.Parameters.AddWithValue("@shop_id", shopId.ToString());
     }
 
-    private List<T> Read(UnitOfWork unit, Guid shopId, string rest, params object[] values)
+    private List<T> Read(UnitOfWork unit, Guid shopId, string condition, params object[] values)
     {
-        using var command = unit.CreateCommand($"SELECT {string.Join(", ", Properties.Keys)} FROM {_source} WHERE shop_id=@shop AND {rest}");
+        using var command = unit.CreateCommand($"SELECT {string.Join(", ", Properties.Keys)} FROM {_source} WHERE {condition}");
         command.Parameters.AddWithValue("@shop", shopId.ToString());
         for (var i = 0; i < values.Length; i++)
         {
@@ -136,10 +155,9 @@ public sealed class ShopTable<T>
         while (reader.Read())
         {
             var row = new T();
-            var column = 0;
-            foreach (var property in Properties.Values)
+            foreach (var fill in Fillers)
             {
-                property.SetValue(row, FromCell(reader.GetValue(column++), property.PropertyType));
+                fill(reader, row);
             }
 
             rows.Add(row);

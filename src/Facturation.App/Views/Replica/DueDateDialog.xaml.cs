@@ -12,13 +12,19 @@ public partial class DueDateDialog : UserControl
 
     /// <summary>Creates the dialog; the first choice is one week.</summary>
     /// <param name="start">The day the delay starts.</param>
-    public DueDateDialog(DateTime start)
+    /// <param name="agreed">The day agreed earlier, proposed first, or null.</param>
+    public DueDateDialog(DateTime start, DateTime? agreed = null)
     {
         _start = start.Date;
         DueDate = _start.AddDays(7);
         InitializeComponent();
         CustomDate.SelectedDate = DueDate;
         ShowDate();
+        if (agreed != null)
+        {
+            Custom.IsChecked = true;
+            CustomDate.SelectedDate = agreed;
+        }
     }
 
     /// <summary>The date chosen.</summary>

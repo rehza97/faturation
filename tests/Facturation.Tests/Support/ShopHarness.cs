@@ -17,7 +17,12 @@ public sealed class ShopHarness : IDisposable
     private readonly SecurityHarness _security = new();
     private readonly Dictionary<Role, ActorContext> _actors = new();
 
-    public ShopHarness() => _actors[Role.Owner] = _security.Owner;
+    /// <summary>Opens a shop where photos of returns are optional; the tests about photos turn them on.</summary>
+    public ShopHarness()
+    {
+        _actors[Role.Owner] = _security.Owner;
+        Set(PhotoRules.Setting, "0");
+    }
 
     /// <summary>The database, clock and pipeline below.</summary>
     public SecurityHarness Security => _security;
@@ -61,8 +66,12 @@ public sealed class ShopHarness : IDisposable
             all.Invoices.AddRange(part.Invoices);
             all.Expenses.AddRange(part.Expenses);
             all.Money.AddRange(part.Money);
+            all.Shares.AddRange(part.Shares);
+            all.Floats.AddRange(part.Floats);
+            all.Closings.AddRange(part.Closings);
             all.BankLines.AddRange(part.BankLines);
             all.Counts.AddRange(part.Counts);
+            all.Photos.AddRange(part.Photos);
             all.Names.AddRange(part.Names);
             all.Activity.AddRange(part.Activity);
             query.Cursors = part.Cursors;

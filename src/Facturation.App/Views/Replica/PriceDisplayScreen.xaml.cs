@@ -4,7 +4,7 @@ using System.Windows.Input;
 
 namespace Facturation.App.Views.Replica;
 
-/// <summary>The customer-facing price display: a code and Enter show the made-up article and its price. Esc closes it.</summary>
+/// <summary>The customer-facing price display: a code and Enter show the article and its price. Esc closes it.</summary>
 public partial class PriceDisplayScreen : UserControl
 {
     /// <summary>Creates the screen.</summary>

@@ -115,8 +115,17 @@ public sealed class PartyRow : ShopRow
     /// <summary>The e-mail address.</summary>
     public string Email { get; set; } = string.Empty;
 
+    /// <summary>The fax number.</summary>
+    public string Fax { get; set; } = string.Empty;
+
     /// <summary>The bank.</summary>
     public string Bank { get; set; } = string.Empty;
+
+    /// <summary>The bank's international code (SWIFT).</summary>
+    public string Swift { get; set; } = string.Empty;
+
+    /// <summary>When the sheet was made, or null for one older than this field. The service writes it.</summary>
+    public string RegisteredOn { get; set; }
 
     /// <summary>The trade register number (RC).</summary>
     public string TradeRegister { get; set; } = string.Empty;
@@ -262,9 +271,15 @@ public sealed class DocumentRow : ShopRow
     public List<LineRow> Lines { get; set; } = new();
 }
 
-/// <summary>A sales invoice: what it said about both sides and its totals, frozen when it was made out.</summary>
+/// <summary>A sales invoice or a credit note: what it said about both sides and its totals, frozen when it was made out.</summary>
 public sealed class InvoiceRow : ShopRow
 {
+    /// <summary>"Invoice" or "CreditNote".</summary>
+    public string Kind { get; set; } = "Invoice";
+
+    /// <summary>The invoice a credit note corrects, or null.</summary>
+    public string SourceNumber { get; set; }
+
     /// <summary>The number.</summary>
     public string Number { get; set; }
 
@@ -317,7 +332,7 @@ public sealed class InvoiceRow : ShopRow
 /// <summary>Money that came in (above zero) or went out (below zero).</summary>
 public sealed class MoneyRow : ShopRow
 {
-    /// <summary>"Sale", "ClientPayment", "SupplierRefund", "SupplierPayment", "Expense", "ClientRefund", "SafeIn" or "SafeOut".</summary>
+    /// <summary>"Sale", "ClientPayment", "SupplierRefund", "SupplierPayment", "Expense", "ClientRefund", "SafeIn", "SafeOut" or "TillGap".</summary>
     public string Kind { get; set; }
 
     /// <summary>When.</summary>
@@ -350,10 +365,79 @@ public sealed class MoneyRow : ShopRow
     /// <summary>The document it belongs to, or null.</summary>
     public string DocumentId { get; set; }
 
+    /// <summary>The client's bank, for a cheque or a transfer.</summary>
+    public string PartyBank { get; set; } = string.Empty;
+
+    /// <summary>The number of the cheque, transfer or slip.</summary>
+    public string PieceNumber { get; set; } = string.Empty;
+
+    /// <summary>The closing that found this difference, or null.</summary>
+    public string ClosingId { get; set; }
+
     /// <summary>The expense it belongs to, or null.</summary>
     public string ExpenseId { get; set; }
 
     /// <summary>True once cancelled.</summary>
+    public bool Cancelled { get; set; }
+}
+
+/// <summary>The part of a later payment that pays one note or purchase.</summary>
+public sealed class PaymentShareRow : ShopRow
+{
+    /// <summary>The payment.</summary>
+    public string MoneyId { get; set; }
+
+    /// <summary>The note or purchase.</summary>
+    public string DocumentId { get; set; }
+
+    /// <summary>The part, always above zero.</summary>
+    public long AmountMinor { get; set; }
+}
+
+/// <summary>The money a person starts a day with.</summary>
+public sealed class TillFloatRow : ShopRow
+{
+    /// <summary>The day.</summary>
+    public string Date { get; set; }
+
+    /// <summary>Whose till.</summary>
+    public string UserName { get; set; } = string.Empty;
+
+    /// <summary>The amount.</summary>
+    public long AmountMinor { get; set; }
+
+    /// <summary>False once removed.</summary>
+    public bool Active { get; set; } = true;
+}
+
+/// <summary>The count that closes the till of a person for a day.</summary>
+public sealed class TillClosingRow : ShopRow
+{
+    /// <summary>The day.</summary>
+    public string Date { get; set; }
+
+    /// <summary>Whose till.</summary>
+    public string UserName { get; set; } = string.Empty;
+
+    /// <summary>The money it started with.</summary>
+    public long FloatMinor { get; set; }
+
+    /// <summary>The cash taken less the cash given that day.</summary>
+    public long CashMinor { get; set; }
+
+    /// <summary>What was found.</summary>
+    public long CountedMinor { get; set; }
+
+    /// <summary>The free remark.</summary>
+    public string Remark { get; set; } = string.Empty;
+
+    /// <summary>Who counted.</summary>
+    public string ClosedBy { get; set; } = string.Empty;
+
+    /// <summary>When it was counted.</summary>
+    public string ClosedAt { get; set; }
+
+    /// <summary>True once opened again.</summary>
     public bool Cancelled { get; set; }
 }
 
@@ -433,6 +517,25 @@ public sealed class BankLineRow : ShopRow
 
     /// <summary>True once cancelled.</summary>
     public bool Cancelled { get; set; }
+}
+
+/// <summary>A photo of an article that came back or was damaged. The picture itself is asked for apart.</summary>
+public sealed class PhotoRow : ShopRow
+{
+    /// <summary>When it was sent.</summary>
+    public string Date { get; set; }
+
+    /// <summary>Who sent it.</summary>
+    public string UserName { get; set; } = string.Empty;
+
+    /// <summary>The article.</summary>
+    public string ArticleId { get; set; }
+
+    /// <summary>The return it belongs to, or null.</summary>
+    public string DocumentId { get; set; }
+
+    /// <summary>The stock correction it belongs to, or null.</summary>
+    public string CountId { get; set; }
 }
 
 /// <summary>A stock count that differed from the quantity on hand.</summary>

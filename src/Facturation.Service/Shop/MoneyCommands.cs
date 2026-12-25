@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using Facturation.Contracts.Shop;
 using Facturation.Core;
@@ -11,7 +12,10 @@ internal static class MoneyCommands
     /// <summary>The list of expense types in the table of names.</summary>
     internal const string ExpenseType = "ExpenseType";
 
-    /// <summary>Records a later payment by a client, or to a supplier.</summary>
+    /// <summary>
+    /// Records a later payment by a client, or to a supplier, on the whole account or on chosen notes. A payment that replaces another one keeps
+    /// its number; the old one stays in the database, cancelled.
+    /// </summary>
     internal static string RecordPayment(ShopWriter shop, RecordPaymentPayload payload)
     {
         var party = shop.Party(payload.PartyId);
@@ -21,7 +25,10 @@ internal static class MoneyCommands
         }
 
         ShopRefusal.Unless(PayModes.IsPaid(payload.Mode), ShopErrors.InvalidField);
+        var shares = payload.Shares ?? new List<PaymentShareRow>();
+        var replaced = Replace(shop, party, payload.ReplacesId);
         var signed = (party.IsSupplier ? -1 : 1) * Positive(payload.AmountMinor);
+        PaymentShares.Check(shop, party, shares, payload.AmountMinor);
         var money = new MoneyRow
         {
             Kind = party.IsSupplier ? "SupplierPayment" : "ClientPayment",
@@ -32,39 +39,97 @@ internal static class MoneyCommands
             AmountMinor = signed,
             BalanceBeforeMinor = party.BalanceMinor,
             Remark = ShopWriter.Clean(payload.Remark, 1000),
-            Number = shop.NextNumber("Payment"),
+            PartyBank = ShopWriter.Clean(payload.PartyBank),
+            Number = replaced?.Number ?? shop.NextNumber("Payment"),
         };
         shop.AddMoney(money, shop.AccountFor(payload.Mode, payload.AccountId), ShopWriter.Clean(payload.PieceNumber));
+        PaymentShares.Store(shop, money.Id, shares);
         var owesNothing = party.IsSupplier ? party.BalanceMinor + signed <= 0 : party.BalanceMinor + signed >= 0;
         party.DueDate = owesNothing ? null : party.DueDate;
         shop.MoveBalance(party, signed, money.Kind);
-        shop.Log("Payment", party.Name);
+        shop.Log(replaced == null ? "Payment" : "PaymentChanged", party.Name);
         return money.Id;
+    }
+
+    /// <summary>Cancels the payment that a corrected one takes the place of; gives null when there is none.</summary>
+    private static MoneyRow Replace(ShopWriter shop, PartyRow party, string moneyId)
+    {
+        if (moneyId == null)
+        {
+            return null;
+        }
+
+        shop.Need(Role.Manager);
+        var old = LaterPayment(shop, moneyId);
+        ShopRefusal.Unless(old.PartyId == party.Id, ShopErrors.InvalidField);
+        shop.CancelMoney(new[] { old });
+        shop.MoveBalance(party, -old.AmountMinor, "PaymentCancelled");
+        return old;
+    }
+
+    /// <summary>A payment made on its own, not at once with a sale or a purchase, and not cancelled yet.</summary>
+    private static MoneyRow LaterPayment(ShopWriter shop, string moneyId)
+    {
+        var money = shop.Get(ShopTables.Money, moneyId);
+        ShopRefusal.Unless(money.Kind is "ClientPayment" or "SupplierPayment" && money.DocumentId == null, ShopErrors.InvalidField);
+        ShopRefusal.Unless(!money.Cancelled, ShopErrors.AlreadyDone);
+        return money;
     }
 
     /// <summary>Cancels a later payment: the account gets its old balance back.</summary>
     internal static string CancelPayment(ShopWriter shop, RowPayload payload)
     {
-        var money = shop.Get(ShopTables.Money, payload.Id);
-        ShopRefusal.Unless(money.Kind is "ClientPayment" or "SupplierPayment" && money.DocumentId == null, ShopErrors.InvalidField);
-        ShopRefusal.Unless(!money.Cancelled, ShopErrors.AlreadyDone);
+        var money = LaterPayment(shop, payload.Id);
         shop.CancelMoney(new[] { money });
         shop.MoveBalance(shop.Party(money.PartyId), -money.AmountMinor, "PaymentCancelled");
         shop.Log("PaymentCancelled", money.Name);
         return money.Id;
     }
 
-    /// <summary>Puts money in the safe or takes some out. Only the cash that is there can be taken.</summary>
+    /// <summary>Puts money in the safe or takes some out, from or to one of the shop's bank accounts when one is given. Only what is there can be taken.</summary>
     internal static string MoveSafe(ShopWriter shop, MoveSafePayload payload)
     {
         var isIn = payload.AmountMinor > 0;
         Positive(isIn ? payload.AmountMinor : -Math.Max(payload.AmountMinor, -long.MaxValue));
-        var cash = shop.Ledger.Number(shop.Unit, shop.ShopId, "SELECT SUM(amount_minor) FROM money_entry WHERE shop_id=@shop AND mode=0 AND cancelled=0");
-        ShopRefusal.Unless(isIn || cash + payload.AmountMinor >= 0, ShopErrors.NotEnoughCash);
-        var money = new MoneyRow { Kind = isIn ? "SafeIn" : "SafeOut", Date = shop.Now, Name = ShopWriter.Clean(payload.Remark, 1000), AmountMinor = payload.AmountMinor };
+        ShopRefusal.Unless(isIn || Cash(shop) + payload.AmountMinor >= 0, ShopErrors.NotEnoughCash);
+        var date = payload.Date == null ? shop.Now : ShopWriter.ReadMoment(payload.Date);
+        var money = new MoneyRow { Kind = isIn ? "SafeIn" : "SafeOut", Date = date, Name = ShopWriter.Clean(payload.Remark, 1000), AmountMinor = payload.AmountMinor };
         shop.AddMoney(money, null, string.Empty);
+        if (payload.AccountId != null)
+        {
+            ShopRefusal.Unless(shop.Get(ShopTables.Accounts, payload.AccountId).Active, ShopErrors.NotFound);
+            CheckBank(shop, payload.AccountId, -payload.AmountMinor);
+            shop.AddBankLine(new BankLineRow { Date = date, AccountId = payload.AccountId, Name = money.Name, AmountMinor = -payload.AmountMinor, MoneyId = money.Id });
+        }
+
         shop.Log("Safe", InDinars(payload.AmountMinor));
         return money.Id;
+    }
+
+    /// <summary>Cancels a movement of the safe and what it wrote in the bank book.</summary>
+    internal static string CancelSafe(ShopWriter shop, RowPayload payload)
+    {
+        var money = shop.Get(ShopTables.Money, payload.Id);
+        ShopRefusal.Unless(money.Kind is "SafeIn" or "SafeOut", ShopErrors.InvalidField);
+        ShopRefusal.Unless(!money.Cancelled, ShopErrors.AlreadyDone);
+        ShopRefusal.Unless(money.AmountMinor < 0 || Cash(shop) >= money.AmountMinor, ShopErrors.NotEnoughCash);
+        shop.CancelMoney(new[] { money });
+        shop.Log("SafeCancelled", InDinars(money.AmountMinor));
+        return money.Id;
+    }
+
+    /// <summary>All the cash of the shop, in the drawers and in the safe.</summary>
+    private static long Cash(ShopWriter shop) =>
+        shop.Ledger.Number(shop.Unit, shop.ShopId, "SELECT SUM(amount_minor) FROM money_entry WHERE shop_id=@shop AND mode=0 AND cancelled=0");
+
+    /// <summary>Refuses to take more from an account than there is, when the settings say so.</summary>
+    private static void CheckBank(ShopWriter shop, string accountId, long signedMinor)
+    {
+        if (signedMinor < 0 && shop.IsOn("BankBlock"))
+        {
+            var balance = shop.Ledger.Number(shop.Unit, shop.ShopId, "SELECT SUM(amount_minor) FROM bank_line WHERE shop_id=@shop AND account_id=@value AND cancelled=0", accountId);
+            ShopRefusal.Unless(balance + signedMinor >= 0, ShopErrors.NotEnoughInBank);
+        }
     }
 
     /// <summary>Adds an expense, or changes one: the money of the old version is cancelled and the new amount goes out.</summary>
@@ -120,11 +185,7 @@ internal static class MoneyCommands
         Positive(isIn ? payload.AmountMinor : -Math.Max(payload.AmountMinor, -long.MaxValue));
         ShopRefusal.Unless(PayModes.IsPaid(payload.Mode) && (payload.TargetId == null || (!isIn && payload.TargetId != payload.AccountId)), ShopErrors.InvalidField);
         ShopRefusal.Unless(shop.Get(ShopTables.Accounts, payload.AccountId).Active, ShopErrors.NotFound);
-        if (!isIn && shop.IsOn("BankBlock"))
-        {
-            var balance = shop.Ledger.Number(shop.Unit, shop.ShopId, "SELECT SUM(amount_minor) FROM bank_line WHERE shop_id=@shop AND account_id=@value AND cancelled=0", payload.AccountId);
-            ShopRefusal.Unless(balance + payload.AmountMinor >= 0, ShopErrors.NotEnoughInBank);
-        }
+        CheckBank(shop, payload.AccountId, payload.AmountMinor);
 
         BankLineRow Line(string account, long amount) =>
             new() { Date = ShopWriter.ReadMoment(payload.Date), AccountId = account, Mode = payload.Mode, Name = ShopWriter.Clean(payload.Name), AmountMinor = amount };

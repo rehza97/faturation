@@ -9,6 +9,7 @@ namespace Facturation.Platform.Paths;
 /// Who may write where (set by the installer, installer/facturation.iss):
 /// <list type="bullet">
 /// <item><see cref="LogsFolder"/> and <see cref="ErrorQueueFolder"/>: the Users group may write (the App runs as the cashier).</item>
+/// <item><see cref="IncomingBackupsFolder"/>: the Users group may write; <see cref="BackupsFolder"/>: it may only read.</item>
 /// <item><see cref="DataFolder"/> (the database): SYSTEM and Administrators only.</item>
 /// <item>The root, <see cref="SettingsFile"/> and <see cref="InstallationIdFile"/>: Users may only read. The installer writes the last two.</item>
 /// </list>
@@ -36,6 +37,12 @@ public sealed class AppPaths
     /// <summary>Error reports waiting to be uploaded. Survives restarts and being offline.</summary>
     public string ErrorQueueFolder => Path.Combine(RootFolder, "error-queue");
 
+    /// <summary>The backups the service makes. The Users group may read them (they are encrypted) and copy them to a USB key.</summary>
+    public string BackupsFolder => Path.Combine(RootFolder, "backups");
+
+    /// <summary>Where the App puts a backup from elsewhere for the service to read. The Users group may write.</summary>
+    public string IncomingBackupsFolder => Path.Combine(RootFolder, "backups-incoming");
+
     /// <summary>Machine settings (cloud address, shop name).</summary>
     public string SettingsFile => Path.Combine(RootFolder, "settings.json");
 
@@ -53,5 +60,7 @@ public sealed class AppPaths
         Directory.CreateDirectory(DataFolder);
         Directory.CreateDirectory(LogsFolder);
         Directory.CreateDirectory(ErrorQueueFolder);
+        Directory.CreateDirectory(BackupsFolder);
+        Directory.CreateDirectory(IncomingBackupsFolder);
     }
 }

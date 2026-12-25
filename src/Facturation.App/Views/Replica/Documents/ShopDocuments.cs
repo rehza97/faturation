@@ -5,14 +5,30 @@ using Facturation.App.Resources;
 
 namespace Facturation.App.Views.Replica.Documents;
 
+/// <summary>The prices shown on a goods-received note, in the order the question offers them.</summary>
+internal enum ReceiptPrices
+{
+    /// <summary>Quantities only.</summary>
+    None,
+
+    /// <summary>Purchase and sale prices.</summary>
+    Both,
+
+    /// <summary>Purchase prices.</summary>
+    Cost,
+
+    /// <summary>Sale prices, without anything that tells what the goods cost.</summary>
+    Sale,
+}
+
 /// <summary>Turns the shop's records into printable documents.</summary>
-internal static class ShopDocuments
+internal static partial class ShopDocuments
 {
     /// <summary>The usual document of a sale, return, purchase, order or quote.</summary>
     internal static PrintModel For(TradeDocument document) => document.Kind switch
     {
         TradeKind.CustomerReturn => CustomerReturn(document),
-        TradeKind.Purchase => Receipt(document),
+        TradeKind.Purchase => Receipt(document, ReceiptPrices.Cost),
         TradeKind.SupplierReturn => SupplierReturn(document, true),
         TradeKind.Order or TradeKind.Quote => Intent(document),
         _ => DeliveryNote(document),
@@ -52,8 +68,12 @@ internal static class ShopDocuments
     };
 
     /// <summary>A till ticket. VAT and stamp duty stand on their own lines only when the settings ask for it.</summary>
-    internal static PrintModel Ticket(TradeDocument sale) => new()
+    /// <param name="sale">The sale.</param>
+    /// <param name="received">The cash the client handed over, or null when it is not known any more; what was given back follows from it.</param>
+    /// <param name="isCopy">True for a ticket printed again later.</param>
+    internal static PrintModel Ticket(TradeDocument sale, decimal? received = null, bool isCopy = false) => new()
     {
+        Ticket = TicketOf(sale, received, isCopy),
         Title = Texts.Get("Label.TicketDeCaisse"),
         Number = Texts.Format("Label.NP0", sale.Number),
         Date = sale.Date,
@@ -64,6 +84,62 @@ internal static class ShopDocuments
         Notes = NotesOf(sale),
         Paper = PaperKind.Ticket,
     };
+
+    private static TicketContent TicketOf(TradeDocument sale, decimal? received, bool isCopy)
+    {
+        var details = new List<PrintFigure>
+        {
+            new(Texts.Get("Ticket.Number"), sale.Number),
+            new(Texts.Get("Ticket.Date"), ScreenDates.Day(sale.Date) + "  " + ScreenDates.Hour(sale.Date)),
+        };
+        if (sale.Party != ShopParty.Anonymous)
+        {
+            details.Add(new PrintFigure(Texts.Get("Label.Client"), sale.Party.Name));
+        }
+
+        var taxNumbers = new[] { ("RC", "ShopRegister"), ("NIF", "ShopTaxNumber") }.Where(n => ShopSettings.Text(n.Item2).Length > 0).Select(n => n.Item1 + " : " + ShopSettings.Text(n.Item2));
+        return new TicketContent
+        {
+            TaxNumbers = ShopSettings.IsOn("TicketTaxNumbers") ? string.Join("\n", taxNumbers) : string.Empty,
+            Mark = isCopy ? Texts.Get("Ticket.Copy") : string.Empty,
+            Details = details,
+            Items = sale.Lines.Select(l => new TicketItem(l.Name, ScreenAmounts.Quantity(l.Quantity) + " x " + ScreenAmounts.Format(l.Price), ScreenAmounts.Format(l.Price * l.Quantity))).ToList(),
+            Totals = Totals(sale, ShopSettings.IsOn("TicketVat"), ShopSettings.IsOn("TicketStamp")),
+            Payments = TicketPayments(sale, received),
+            Message = ShopSettings.Text("TicketMessage"),
+            Barcode = ShopSettings.IsOn("TicketBarcode") ? sale.Number : string.Empty,
+        };
+    }
+
+    /// <summary>What the client handed over and got back, what the client's own money with the shop paid, and what is still owed.</summary>
+    private static List<PrintFigure> TicketPayments(TradeDocument sale, decimal? received)
+    {
+        var figures = new List<PrintFigure>();
+        var fromAccount = System.Math.Min(sale.Unpaid, System.Math.Max(0m, sale.BalanceBefore));
+        if (fromAccount > 0)
+        {
+            figures.Add(new PrintFigure(Texts.Get("Ticket.FromAccount"), ScreenAmounts.Format(fromAccount)));
+        }
+
+        var given = received > sale.Paid ? received.Value : sale.Paid;
+        figures.Add(new PrintFigure(Texts.Format("Ticket.Received", sale.Mode), ScreenAmounts.Format(given)));
+        if (given > sale.Paid)
+        {
+            figures.Add(new PrintFigure(Texts.Get("Ticket.Change"), ScreenAmounts.Format(given - sale.Paid), true));
+        }
+
+        if (sale.Unpaid > fromAccount)
+        {
+            figures.Add(new PrintFigure(Texts.Get("Ticket.Left"), ScreenAmounts.Format(sale.Unpaid - fromAccount), true));
+        }
+
+        if (sale.Party != ShopParty.Anonymous && ShopSettings.IsOn("PrintDebts"))
+        {
+            figures.Add(new PrintFigure(Texts.Get("Label.NouveauSoldeDuClient"), Dinars(sale.BalanceBefore + sale.Paid - sale.Gross)));
+        }
+
+        return figures;
+    }
 
     private static List<PrintFigure> SaleFigures(TradeDocument sale, bool withVat, bool withStamp)
     {
@@ -154,6 +230,7 @@ internal static class ShopDocuments
     internal static PrintModel Voucher(MoneyEntry payment)
     {
         var isClient = payment.Kind == MoneyKind.ClientPayment;
+        var notes = ShopBook.NotesPaidBy(payment);
         return new PrintModel
         {
             Title = Texts.Get("Label.BonDeVersement"),
@@ -169,7 +246,8 @@ internal static class ShopDocuments
             Notes = new[]
             {
                 Texts.Format("Label.LaSommeDeP0", AmountInWords.Write(System.Math.Abs(payment.Amount))),
-                Texts.Format("Label.ModeDeReglementP0", payment.Mode),
+                Texts.Format("Label.ModeDeReglementP0", string.Join(" ", new[] { payment.Mode, payment.PartyBank, payment.PieceNumber }.Where(t => t.Length > 0))),
+                notes.Count == 0 ? string.Empty : Texts.Format("Debt2.VoucherNotes", string.Join(", ", notes.Select(n => $"{n.Key.Number} ({Dinars(n.Value)})"))),
                 payment.Remark,
             },
             Signatures = new[] { isClient ? Texts.Get("Label.LeClient") : Texts.Get("Label.LeFournisseur"), Texts.Get("Label.LeCaissier") },
@@ -207,29 +285,77 @@ internal static class ShopDocuments
         Party = PartyOf(back.Party, Texts.Get("Label.Client")),
         Columns = LineColumns(Texts.Get("Label.PrixU"), false),
         Rows = LineRows(back.Lines, false, false),
-        Figures = new[] { new PrintFigure(Texts.Get("Label.TotalDuRetour"), Dinars(back.Gross), true) },
-        Notes = new[] { back.Refunded ? Texts.Get("Label.RembourseEnEspeces") : Texts.Get("Label.PorteAuCompteDuClient"), back.Remark },
+        Figures = ReturnFigures(back),
+        Notes = new[] { Texts.Get(back.Refunded ? "Label.RembourseEnEspeces" : "Label.PorteAuCompteDuClient"), back.Remark, back.Cancelled ? Texts.Get("Label.DOCUMENTANNULE") : string.Empty },
         Signatures = new[] { Texts.Get("Label.LeClient"), Texts.Get("Label.LeVendeur") },
     };
 
-    private static PrintModel Receipt(TradeDocument purchase)
+    /// <summary>The note of goods received from a supplier.</summary>
+    internal static PrintModel Receipt(TradeDocument purchase, ReceiptPrices prices) => new()
     {
+        Title = Texts.Get("Label.BonDeReception"),
+        Number = Texts.Format("Label.NP0", purchase.Number),
+        Concerning = string.IsNullOrEmpty(purchase.InvoiceNumber) ? string.Empty : Texts.Format("Label.FactureDuFournisseurP0", purchase.InvoiceNumber),
+        Date = purchase.Date,
+        Party = PartyOf(purchase.Party, Texts.Get("Label.Fournisseur")),
+        Columns = ReceiptColumns(prices),
+        Rows = ReceiptRows(purchase.Lines, prices),
+        Figures = ReceiptFigures(purchase, prices),
+        Notes = new[] { CountOf(purchase.Lines), purchase.Remark, purchase.Cancelled ? Texts.Get("Label.DOCUMENTANNULE") : string.Empty },
+        Signatures = new[] { Texts.Get("Label.LeFournisseur"), Texts.Get("Label.LeMagasinier") },
+    };
+
+    /// <summary>The lines of a purchase that is still being typed: a list to check the goods with, not a document.</summary>
+    internal static PrintModel PurchaseDraft(ShopParty supplier, string number, System.DateTime date, IReadOnlyList<TradeLine> lines) => new()
+    {
+        Title = Texts.Get("Purchase2.DraftTitle"),
+        Number = number,
+        Date = date,
+        Party = PartyOf(supplier, Texts.Get("Label.Fournisseur")),
+        Columns = ReceiptColumns(ReceiptPrices.Both),
+        Rows = ReceiptRows(lines, ReceiptPrices.Both),
+        Figures = new[] { new PrintFigure(Texts.Get("Label.TotalHT"), Dinars(lines.Sum(l => ShopTaxes.Line(l.Quantity, l.Cost))), true) },
+        Notes = new[] { Texts.Get("Purchase2.DraftNote") },
+    };
+
+    private static IReadOnlyList<PrintColumn> ReceiptColumns(ReceiptPrices prices)
+    {
+        var columns = LineColumns(Texts.Get(prices == ReceiptPrices.Sale ? "Label.PrixDeVente" : "Label.PrixDAchat"), false, prices != ReceiptPrices.None).ToList();
+        if (prices == ReceiptPrices.Both)
+        {
+            columns.Insert(columns.Count - 1, new PrintColumn(Texts.Get("Label.PrixDeVente"), 100, HorizontalAlignment.Right));
+        }
+
+        return columns;
+    }
+
+    private static IReadOnlyList<IReadOnlyList<string>> ReceiptRows(IReadOnlyList<TradeLine> lines, ReceiptPrices prices)
+    {
+        var rows = LineRows(lines, false, prices != ReceiptPrices.Sale, prices != ReceiptPrices.None);
+        return prices != ReceiptPrices.Both ? rows : rows.Select((row, i) =>
+        {
+            var withSale = row.ToList();
+            withSale.Insert(withSale.Count - 1, ScreenAmounts.Format(lines[i].Price));
+            return (IReadOnlyList<string>)withSale;
+        }).ToList();
+    }
+
+    private static IReadOnlyList<PrintFigure> ReceiptFigures(TradeDocument purchase, ReceiptPrices prices)
+    {
+        if (prices == ReceiptPrices.None)
+        {
+            return new List<PrintFigure>();
+        }
+
+        if (prices == ReceiptPrices.Sale)
+        {
+            return new[] { new PrintFigure(Texts.Get("Label.TotalPrixDeVente"), Dinars(purchase.Lines.Sum(l => ShopTaxes.Line(l.Quantity, l.Price))), true) };
+        }
+
         var figures = Totals(purchase);
         figures.Add(new PrintFigure(Texts.Get("Label.Verse"), Dinars(purchase.Paid)));
         figures.Add(new PrintFigure(Texts.Get("Label.ResteSurCeBon"), Dinars(purchase.Unpaid)));
-        return new PrintModel
-        {
-            Title = Texts.Get("Label.BonDeReception"),
-            Number = Texts.Format("Label.NP0", purchase.Number),
-            Concerning = string.IsNullOrEmpty(purchase.InvoiceNumber) ? string.Empty : Texts.Format("Label.FactureDuFournisseurP0", purchase.InvoiceNumber),
-            Date = purchase.Date,
-            Party = PartyOf(purchase.Party, Texts.Get("Label.Fournisseur")),
-            Columns = LineColumns(Texts.Get("Label.PrixDAchat"), false),
-            Rows = LineRows(purchase.Lines, false, true),
-            Figures = figures,
-            Notes = new[] { CountOf(purchase.Lines), purchase.Remark },
-            Signatures = new[] { Texts.Get("Label.LeFournisseur"), Texts.Get("Label.LeMagasinier") },
-        };
+        return figures;
     }
 
     private static PrintModel Intent(TradeDocument document)

@@ -102,6 +102,15 @@ public sealed class SessionStore
         }
     }
 
+    /// <summary>Signs everybody out, for example because the shop was replaced by a backup.</summary>
+    public void Clear()
+    {
+        lock (_lock)
+        {
+            _sessions.Clear();
+        }
+    }
+
     private UserRecord ReadUser(Guid userId)
     {
         using var unit = new UnitOfWork(_database, forReadingOnly: true);

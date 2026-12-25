@@ -45,6 +45,8 @@ Name: "{autodesktop}\{#AppName}";  Filename: "{app}\app\Facturation.App.exe"; Co
 Name: "{#DataDir}";              Permissions: users-readexec
 Name: "{#DataDir}\logs";         Permissions: users-modify
 Name: "{#DataDir}\error-queue";  Permissions: users-modify
+Name: "{#DataDir}\backups";          Permissions: users-readexec; Components: server
+Name: "{#DataDir}\backups-incoming"; Permissions: users-modify;   Components: server
 ; The database folder is created only on the server and locked down below (SYSTEM and Administrators only).
 Name: "{#DataDir}\data";         Components: server
 
@@ -56,7 +58,12 @@ Filename: "{sys}\sc.exe"; Parameters: "create FacturationService binPath= ""{app
 Filename: "{sys}\sc.exe"; Parameters: "description FacturationService ""Base de données et synchronisation de Facturation & Caisse"""; Flags: runhidden; Components: server
 Filename: "{sys}\sc.exe"; Parameters: "start FacturationService"; Flags: runhidden; Components: server
 
+; Lets a phone send photos of returned goods to the app (same rule name as PhoneFirewall.cs). Removed first, so an upgrade keeps one.
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Facturation - photos par telephone"""; Flags: runhidden; Components: app
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Facturation - photos par telephone"" dir=in action=allow protocol=TCP program=""{app}\app\Facturation.App.exe"" remoteip=localsubnet profile=any"; Flags: runhidden; Components: app
+
 [UninstallRun]
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Facturation - photos par telephone"""; Flags: runhidden; RunOnceId: "ClosePhoneRule"
 Filename: "{sys}\sc.exe"; Parameters: "stop FacturationService";   Flags: runhidden; RunOnceId: "StopService"
 Filename: "{sys}\sc.exe"; Parameters: "delete FacturationService"; Flags: runhidden; RunOnceId: "DeleteService"
 

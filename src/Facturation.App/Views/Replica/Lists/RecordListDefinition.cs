@@ -62,6 +62,9 @@ internal sealed class RecordFilter
     /// <summary>The choices.</summary>
     public string[] Options { get; set; }
 
+    /// <summary>True to show the choices in a drop-down, for names that can be many.</summary>
+    public bool IsList { get; set; }
+
     /// <summary>The number of the choice made.</summary>
     public int Selected { get; set; }
 
@@ -126,6 +129,9 @@ internal class RecordListDefinition
 
     /// <summary>The figures under the list.</summary>
     public List<RecordTotal> Totals { get; } = new();
+
+    /// <summary>Prints the selected record, or null. With it, "Imprimer" first asks for the line or the whole list.</summary>
+    public Action<Window, object> PrintRecord { get; set; }
 
     /// <summary>The colours explained under the list: colour and meaning.</summary>
     public List<(string Colour, string Meaning)> Legend { get; } = new();
@@ -216,6 +222,18 @@ internal sealed class RecordListDefinition<T> : RecordListDefinition
         return this;
     }
 
+    /// <summary>Adds a drop-down that keeps the records with one of the names. Without any name to choose from there is nothing to filter, and nothing is added.</summary>
+    public RecordListDefinition<T> FilterBy(string caption, IEnumerable<string> names, Func<T, string> nameOf)
+    {
+        var options = names.Where(n => !string.IsNullOrEmpty(n)).Distinct().OrderBy(n => n, StringComparer.CurrentCulture).Prepend(Texts.Get("List.All")).ToArray();
+        if (options.Length > 1)
+        {
+            Filters.Add(new RecordFilter { Caption = caption, Options = options, IsList = true, Apply = (option, records) => option == 0 ? records : records.Where(r => nameOf((T)r) == options[option]) });
+        }
+
+        return this;
+    }
+
     /// <summary>Adds round buttons that choose the order. The options are separated by "|".</summary>
     public RecordListDefinition<T> Sort(string caption, string options, int selected, Func<int, IEnumerable<T>, IEnumerable<T>> order)
     {
@@ -238,6 +256,13 @@ internal sealed class RecordListDefinition<T> : RecordListDefinition
     public RecordListDefinition<T> Explain(string colour, string meaning)
     {
         Legend.Add((colour, meaning));
+        return this;
+    }
+
+    /// <summary>Lets "Imprimer" print the selected record alone.</summary>
+    public RecordListDefinition<T> PrintsLine(Action<Window, T> print)
+    {
+        PrintRecord = (w, r) => print(w, (T)r);
         return this;
     }
 

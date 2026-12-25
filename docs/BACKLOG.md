@@ -47,13 +47,16 @@ Left over from users and sign-in (ADR 0012). Nothing here is broken today; each 
 **Left over from customers (ADR 0015), marked by the owner on 2026-12-23**
 - [ ] **IMPORTANT** Customer list speed was measured with up to 500 000 customers on the development PC (ADR 0016); the screen was only seen with 4. Creating a customer reads every code (553 ms at 500 000): moves to a counter in the invoicing step.
 - [ ] **IMPORTANT** Accented and Arabic names were not typed on a real keyboard; no touch or small screen; no person has used the customers screen.
-- [ ] **IMPORTANT** Customer statement and purchase history do not exist yet. The balance now exists (ADR 0017) and shows on the customers screen, but a customer cannot pay a debt later yet ("collect a payment" is the first thing after the cash drawer).
+- [x] Customer statement and collecting a debt later: done 2026-12-25 (ADR 0021).
 - [ ] **IMPORTANT** Buyer fields for formal invoices (national ID, tax number) must be confirmed with the accountant before invoices are issued (blueprint 7B). Invoices ARE issued now (ADR 0017) with the customer's name and code only.
 
 **Left over from invoicing and payment (ADR 0017), 2026-12-23**
 - [ ] **IMPORTANT** Stamp duty (droit de timbre) is NOT charged. The owner chose to leave it out of Beta 0.1. The rule and the rate must be confirmed with the accountant; it must be added before the first real cash invoice in a shop where the law requires it.
 - [ ] **IMPORTANT** Tax: prices are tax-inclusive (TTC) and the tax of each line is cut out of the price and rounded half-up to the centime (the invoice total is the sum of the rounded lines). The 19 % default and this rounding rule (6a, 6b) are NOT confirmed by an accountant.
-- [ ] **IMPORTANT** Nothing prints. No receipt, no A4 invoice, no reprint (E21), no PDF. The history screen shows an invoice but cannot print it. Nothing was tried with a real printer or a real barcode scanner.
+- [ ] **IMPORTANT** Printing (ADR 0022): a ticket was sent from its preview and without one through "Microsoft Print to PDF"; nothing was printed on PAPER yet, because the owner has no printer (2026-12-25). The roll, its cut and its margins on the real 80 mm printer, and A4/A5 through the Windows print window, are still to be seen.
+- [ ] **IMPORTANT** Photos by phone (ADR 0023): the owner took photos with a real phone on 2026-12-25 and they arrived on the articles. The model of phone was not noted; the other kind (Android or iPhone) is still to be tried.
+- [ ] **IMPORTANT** Photos by phone: the firewall rule was added with the button on the development PC (2026-12-25); the rule made by the installer was never tried. A PC without Wi-Fi and without a network has no way to add a photo: the setting must be turned off there.
+- [ ] **IMPORTANT** What a till ticket must say by law in Algeria is not confirmed; ask the accountant.
 - [ ] **IMPORTANT** No person has used the till. The sale screen is crowded at 1100 x 720 (the right side scrolls) and was never seen on a small or touch screen. It was driven by UI Automation only.
 - [ ] **IMPORTANT** The starting value of the customer-code counter for a database that already had customers is set by SQL in migration 007; only the fallback loop that skips taken codes is tested, not the migration SQL itself.
 - [ ] **IMPORTANT** The business date of an invoice is the Windows local date, with no shop timezone setting; a clock moved back inside the same year is not detected (only a move to an earlier YEAR is refused, E22).
@@ -84,7 +87,8 @@ records are **kept forever**; **existing licences keep their sold terms** when a
 - [ ] Screens, left over from step 4 (ADR 0013): tap-to-pick user tiles at sign-in; keyboard shortcuts; check layout on a small or touch screen; a "Signaler un problème" link on the error and wait screens; show the connection state with a colour; an auto-update prompt when the service says `client_incompatible`; pipe ownership check (the first pipe instance flag is not set, so a program started earlier by an administrator account could squat the name; low risk, closed by installer ACLs)
 - [ ] Licence client: activate, DPAPI-stored entitlement, offline verify, `LicenseState` (warn_only / block_selling / read_only), offline-grace counter (E47 E76-E79)
 - [ ] Updater: check at start, owner approval, signature + installer hash, never mid-session / open drawer, backup before migration, mandatory-release postponement (7 days), report update events (E63 E129)
-- [ ] Local backup + verified restore; sync outbox in the same transaction; uploader; daily snapshot; "last backup" visible (E42 E47-E54 E58 E59 E70 E110)
+- [x] Local backup and verified restore, backup of the day, "last backup" visible, backup before a migration - done 2026-12-25 (ADR 0022)
+- [ ] Sync outbox in the same transaction; uploader; daily snapshot to the cloud (E42 E47-E53)
 - [ ] Support bundle export; health screen; support session (E130)
 - [ ] Shop business date + clock-rollback detection (E22); date/number formatting; "Signaler un problème" button
 - [ ] Test helper: temporary encrypted database
@@ -111,15 +115,15 @@ records are **kept forever**; **existing licences keep their sold terms** when a
   - [x] Paging and server-side search for products and customers (ADR 0016), found and fixed by the load test on 2026-12-23
   - [ ] Stock deduction by sales, returns, damaged goods, several locations (P3 and later)
 - [x] P2 customers (ADR 0015) - done 2026-12-23: create (cashier too), change and switch off (manager/owner), automatic or typed code, search by name/code/phone, private notes hidden from cashiers. Left (all v1 unless noted):
-  - [ ] Customer balance, statement, purchase history and payments tabs (need invoices and payments)
+  - [x] Customer balance, statement, purchase history and payments - done 2026-12-25 (ADR 0021)
   - [ ] Change a customer's code; merge duplicate customers; CSV import of customers
   - [ ] Per-customer credit limit
   - [ ] Log who read the private notes
   - [ ] National ID / tax number fields for formal invoices (confirm the buyer fields with the accountant, blueprint 7B)
   - [x] Refuse a switched-off customer on a new sale (done in the invoice step, ADR 0017)
 - [x] P3 invoice and payment (ADR 0017) - done 2026-12-23: one `IssueInvoice` command (lines, payments and customer in one transaction), continuous number per year, frozen lines, stock taken out, split payments cash/card/bank, credit sale on a named customer's account, minimal drawer session, history screen, balance on the customer screen. Left (all v1 unless noted):
-  - [ ] Collect a later payment on an unpaid invoice (oldest first) and a customer statement - first item after the cash drawer
-  - [ ] Credit notes, returns and cancelling a sale (an issued invoice can never be edited; corrections will be credit notes)
+  - [x] Collect a later payment on an unpaid invoice and a customer statement - done 2026-12-25 (ADR 0021)
+  - [x] Credit notes, returns and cancelling a sale - done 2026-12-25 (ADR 0019, 0021)
   - [ ] Discounts (per line and per invoice)
   - [ ] Overpayment, change given and customer credit
   - [ ] Parked (saved) baskets; quotes
@@ -130,35 +134,67 @@ records are **kept forever**; **existing licences keep their sold terms** when a
   - [ ] Show the invoice number and the user who issued it in the history detail; list the payments of an invoice
   - [ ] Invoice quick integrity check takes 9.5 s at 500 000 products: run it off-peak, not at start
   - [ ] Full-text search if text search must stay fast beyond 500 000 rows
-- [ ] Sahel-style interface (owner decision 2026-12-24, see docs/UI_SCREEN_PLAN.md): shell, home menu and menu bar are built; every menu entry has its screen since 2026-12-25 (made-up data, see the lines below). Layout and workflow only, no copied artwork or texts
-- [ ] P4 cash drawer (closing, counting, expenses, withdrawals, discrepancy; Thursday) and customer credit collection - P5 reporting - P7 QA and deployment (148 acceptance tests E01-E148)
+- [ ] Sahel-style interface (owner decision 2026-12-24, see docs/UI_SCREEN_PLAN.md): shell, home menu and menu bar are built; every menu entry has its screen since 2026-12-25 (saved data since ADR 0019). Layout and workflow only, no copied artwork or texts
+- [x] P4 cash drawer (opening float, counting and closing, expenses, safe, difference) and customer credit collection - done 2026-12-25 (ADR 0019, 0021)
+- [ ] P5 reporting - P7 QA and deployment (148 acceptance tests E01-E148)
 
 - [x] Every home menu entry now has its screen, with its buttons, forms, filters, totals, Excel export and print preview; printable documents exist (delivery note, ticket, invoice, return, receipt, supplier return, voucher, expense, order, quote, any list) - done 2026-12-25, on made-up data.
-- [ ] **IMPORTANT** The new screens work on one made-up shop held in memory. NOTHING there is saved: it all disappears when the program closes. To connect to the service: articles, sales, payments, invoices, clients, till. To write first, because the service has no logic for them: returns, suppliers, purchases, supplier returns, discounts, due dates, credit limits, expenses, bank, orders, quotes, stock counts, rights per screen, activity log.
-- [ ] **IMPORTANT** The home entries Clients and Caisse now open the made-up screens. The screens that really save are under Outils > Données enregistrées (sale, articles, clients, invoices, till).
-- [ ] **IMPORTANT** Tax and stamp duty in the new screens are example rules, not confirmed by the accountant. They also differ from the service: here prices are before tax and stamp duty is charged; in the service prices include tax and there is no stamp duty (ADR 0017). The rule is chosen (before tax, ADR 0018); the service must be changed to it before connecting.
+- [x] The new screens save through the service: articles, clients, suppliers, sales, returns, purchases, orders, quotes, invoices, payments, safe, expenses, bank, counts - done 2026-12-25 (ADR 0019).
+- [x] Every home entry opens the screen that really saves; the menu "Données enregistrées" is gone - done 2026-12-25.
+- [ ] **IMPORTANT** Tax and stamp duty in the new screens are example rules, not confirmed by the accountant.
 - [ ] **IMPORTANT** No document was printed on paper: only the preview and the PDF file were checked. Ticket width and margins need a real 80 mm printer.
 - [ ] The PDF holds one picture per page: its text cannot be selected or searched.
 - [ ] Rights per screen: the ticks are kept in memory and block nothing.
-- [ ] Still greyed: Sauvegarder, Restaurer, Aide à distance, XML import, Arabic. Not drawn: barcode labels, document layout designer, article pictures, expiry dates and lots, serial numbers, scale, customer display and cash drawer hardware.
-- [ ] Sale and purchase parts still without effect: photo, hover tip, "Trace", "Prix" and "Fiche technique" in the line editor, "..." next to the supplier, new-articles filter, price categories; stamp duty on a supplier invoice always shows 0; the drawer password is not checked.
+- [ ] Still greyed: Aide à distance, XML import, Arabic. Not drawn: barcode labels, document layout designer, article pictures, expiry dates and lots, serial numbers, scale, customer display and cash drawer hardware.
+- [ ] Sale and purchase parts still without effect: photo, hover tip, "Trace", "Prix" and "Fiche technique" in the line editor, price categories; the drawer password is not checked.
 - [ ] Excel files: only .xlsx is read, not the old .xls. Files were written and read back by the program; not opened in Excel itself.
 - [ ] Not yet compared with the reference: Modifier on a purchase line, an empty quantity, a fully paid purchase, choosing twice the same article, the purchase Importer menu, OK on the drawer password. My behaviour there is my own choice.
 - [x] Suppliers and purchases are IN version 1 (owner, 2026-12-25, ADR 0018).
 - [ ] **IMPORTANT** Owner, 2026-12-25: build every feature the reference program has. The missing ones are the open lines of this section. Order: articles, clients, sales, invoices and till in the service with prices before tax; suppliers and purchases; debts, returns, till closing; the rest.
+- [x] Suppliers, purchases and supplier returns, second part (ADR 0020, migration 010) - built 2026-12-25: a saved purchase can be reopened and changed, with the old version kept and the average cost worked out again; price with or without VAT, discount and margin per line; earlier prices of an article; "..." next to the supplier; new-articles filter and other sort orders; Excel and control list; supplier invoice number, stamp duty and discount in percent or amount at payment; goods-received note with four price choices; eight reports under "Articles entrés"; cancelling a supplier return; fax, SWIFT, AI, NIS and registration day of a supplier.
+- [ ] Purchases, left out of that part:
+  - [ ] No screen shows the old versions of a changed purchase; they are only in the database
+  - [ ] The contents of the eight reports are my reading of their names, not compared column by column with the reference
+  - [ ] The profit of sales already made is not worked out again after a purchase is changed
+  - [ ] "Catégories" in the entry strip (waits for price categories); language of a supplier (waits for Arabic)
+  - [ ] Purchase invoices from XML or old .xls files
+- [x] Debts, client returns, credit notes and the till (ADR 0021, migration 011) - built 2026-12-25: payment on the account or on ticked notes, with the client's bank and piece number; a payment can be corrected; movements of all clients and of all suppliers; filters by city, category, mode and user; one list for a client who is a supplier; "Reste" on notes and invoices; refund with or without VAT; credit note with its own numbers; cancelling a client return; six reports on articles sold; one line per day in the till; opening floats; count and closing with the difference; safe to and from the bank; till summary and profit summary for any period.
+- [ ] Debts, returns and till, left out of that part:
+  - [ ] **IMPORTANT** The form of the credit note, and whether stamp duty is given back on a return, must be confirmed with the accountant
+  - [ ] A credit note has no window of its own to choose several returns: one return gives one credit note, and a return made without one cannot get one later
+  - [ ] The payment table lists notes with their invoice number; a grouped invoice is ticked note by note
+  - [ ] No PC name in the till list (one PC in v1); no filter by client on the sold articles (the search box finds the client)
+  - [ ] No sort by carrier in the debts; no counting help by banknotes and coins
+  - [ ] Closing does not block later sales of that day; the cash that moved after the count is shown in red
+  - [ ] A till can be closed for a person only when that name already appears on something recorded, or is the person signed in
+- [x] Photos of returned and damaged goods with the phone, and the new ticket (ADR 0023, migration 012) - built 2026-12-25: photo compulsory by setting, hotspot and QR codes, page for the phone, photos seen again from the returns and from the stock journal; ticket with received cash, change, message and barcode, printed again as DUPLICATA.
+- [ ] Photos and ticket, left out of ADR 0023:
+  - [ ] Damaged goods that a client brings back go into the stock like good ones; they must be taken out with a stock correction afterwards
+  - [ ] No photos on returns to a supplier; photos are not printed on the return note and cannot be added to a return made earlier
+  - [ ] The phone works while the photo window is open only; article pictures in the catalogue do not use it yet
+  - [ ] The cash received is not stored, so a second ticket shows no change
+  - [ ] The barcode of the ticket was read from the screen, not from paper, and not yet with a scanner in "retour sur un ancien bon"
+- [ ] Backup and restore, left out of ADR 0022:
+  - [ ] **IMPORTANT** When the database is too damaged for the service to start, there is no window to restore: the data folder must be moved aside by hand
+  - [ ] **IMPORTANT** The recovery code can be shown only once; there is no way to make a new one if the owner loses the paper
+  - [ ] Only the owner can back up; a right per person comes with the rights step. No automatic copy to the USB key: the owner must press the button
+  - [ ] Time and size on a large shop were not measured; free space is not checked beforehand (a full disk gives a refusal)
+- [ ] Printing, left out: opening the cash drawer through the ticket printer, labels, a fixed printer for A4, choice of ticket width, text that can be selected in the PDF files
 - [x] Settings: all seven tabs, saved by the service (migration 008), owner only; checked in the real program after a restart - done 2026-12-25.
-- [x] Payment window: seven modes with bank fields; a cheque enters the bank list (made-up shop, in memory) - done 2026-12-25.
-- [ ] Settings saved but without effect, listed on the screen under "sans effet pour le moment": language, scanner, keyboard, customer display, direct scale, label printer, backup drive, cash drawer, euro prices, TAP, reset of note numbers, credit-note and client-order numbers, COM bulletin, cartons, extra tax, invoice stock check, discounted note, tax regime, document models, 2D articles, pictures, expiry dates, fixed favourites, opening hour, time zone, scale price, serial numbers, ordered-article check, label sale.
-- [ ] Settings with effect act on the made-up shop only; the old connected screens (Outils > Données enregistrées) ignore them, except the shop name.
+- [x] Client form in two sizes: Particulier (name, phone, address, town, credit) and Entreprise (all fields) - done 2026-12-25. The type itself is not saved: a client with a business detail opens as Entreprise, so an Entreprise saved without any opens as Particulier.
+- [x] Payment window: seven modes with bank fields; a cheque enters the bank list - done 2026-12-25.
+- [ ] Settings saved but without effect, listed on the screen under "sans effet pour le moment": language, scanner, keyboard, customer display, direct scale, label printer, cash drawer, euro prices, TAP, reset of note numbers, client-order numbers, COM bulletin, cartons, extra tax, invoice stock check, discounted note, tax regime, document models, 2D articles, pictures, expiry dates, fixed favourites, opening hour, time zone, scale price, serial numbers, ordered-article check, label sale.
+- [x] The settings with an effect act on the saved shop, on the screens and in the service - done 2026-12-25.
 - [ ] Settings not tried by hand in the real program: logo, ticket printer, two tickets, scale barcode, quantity window, credit code, quick payment with Space, beeps.
 - [x] Reference program explored live, every screen reachable without risk (2026-12-25): private manual outside this repository, `my_projects\sahel-study\live\SAHEL-manual.pdf`.
 - [ ] Found there and missing here (compared by reading the screen texts, not by running both side by side):
   - [ ] Articles: kit composition with cost and margin; one price per client category (up to 5); price pack (N units with a discount); one to three classification fields with their own names
   - [ ] Prices: change by % for the filtered list, restore the old prices, sale % limited in time
   - [ ] Sale: invoice stock check (articles bought without an invoice)
-  - [ ] Payments: one payment spread over chosen notes or invoices
+  - [x] Payments: one payment spread over chosen notes or invoices - done 2026-12-25 (ADR 0021)
   - [ ] Quotes: deposit, delivery delay, guarantee, validity, exchange clause; printing with photos and technical text
-  - [ ] Till: opening float per day and user. Stock count: entered / not entered mode. Periods: from-hour and to-hour
+  - [x] Till: opening float per day and user - done 2026-12-25 (ADR 0021)
+  - [ ] Stock count: entered / not entered mode. Periods: from-hour and to-hour
   - [ ] Printing choices: cartons, goods-received statement, line range (quantities only, removal note and header are done); "stamp duty to expect" line on unpaid invoices
   - [ ] Rights: hide the purchase price, forbid discounts, limit to some families, scanner only; forbidden menu entries should disappear
 - [ ] **IMPORTANT** Must NOT be copied from the reference: printing an unregistered paper as an invoice, giving a cancelled invoice number again, settling an account that is already in credit (it doubles the credit).
@@ -174,12 +210,17 @@ records are **kept forever**; **existing licences keep their sold terms** when a
 
 ## D. Built but NOT verified (be honest about these)
 
-**Saving the shop for real (2026-12-25): the screens send every change to the service and read it back. All automatic tests pass, some of them over a real pipe and a real encrypted database.**
-- [ ] **verify** Drive the real program: sale, purchase, return, payment, invoice, cancel, Excel import, then restart and check that everything is still there. NOT done yet: the windows themselves were compiled, not clicked.
-- [ ] **verify** Migration 009 on an existing database that already has articles and customers.
-- [ ] **verify** Speed and message size with a big shop: the whole shop is read at sign-in. Also check the query plans of the new tables.
-- [ ] **v1** Write ADR 0019 (one saved shop, a copy in the screens, prices without tax) and update `UI_SCREEN_PLAN.md`.
-- [ ] **v1** Older texts in this file that call the screens "made-up" or "in memory" must be reviewed.
+**Saving the shop for real (2026-12-25): the screens send every change to the service and read it back. All 829 automatic tests pass, some of them over a real pipe and a real encrypted database.**
+- [x] The real program was driven on a new scratch shop (2026-12-25): articles, client, supplier, credit sale, cash invoice, purchase, expense, cancelled note and invoice, stock count, refused safe withdrawal, Excel import, activity log, with three restarts in between. Totals were checked by hand.
+- [x] Purchases, second part, driven in the real program on the scratch shop (2026-12-25): purchase with a supplier invoice in cash, reopened and corrected, control list, received note, eight reports, supplier return and its cancellation, refusal below the returned quantity. Debts were checked by hand.
+- [ ] **verify** Purchases, not clicked: the "..." supplier pickers, "Autre..." sort, the article sheet from the strip, Excel button, VAT tick, cheque or transfer to a supplier, the print choice down to paper.
+- [ ] **verify** Not clicked in the windows yet: bank operations, order and quote (they are only covered by automatic tests). No real person has used it, no real barcode reader.
+- [x] Debts, returns and till driven in the real program on the scratch shop (2026-12-25): credit invoice, payment on a ticked note, too large an amount refused, payment corrected, return with credit note and its cancellation, six sold reports, float, money in the safe, closing with a difference, second closing refused, till opened again, profit summary. The totals of the day were checked by hand. Migration 011 ran on that existing shop.
+- [ ] **verify** Not clicked there: payment to a supplier on purchases, cheque or transfer with a bank account, "..." in the payment window, safe to bank, cash refund, free return, TROC detail, correcting or removing a float, signed in as a cashier. Automatic tests cover the saving, not the windows. Nothing printed on paper. Speed of the new lists on a shop with many years of notes was not measured.
+- [x] Backup and restore driven in the real program on scratch shops (2026-12-25): backup copied to a folder and checked, a later change undone by the restore, safety copy kept; and a second, empty installation started from that kind of file: refused without the code and with a wrong one, opened with the right one, with a new recovery code of its own.
+- [ ] **verify** Not tried: a real USB key (a folder was used), a second real PC, the installed Windows service with its folder rights (the console service was used), a power cut during a restore, the backup before a real update.
+- [x] Migration 009 on an older database: tested on a small one made for the test (articles, stock, clients, debts) - done 2026-12-25. Customer notes stay in the old table and are not shown.
+- [ ] **v1** Shorter sign-in for an old shop: 20,000 sales are read in 2.7 s, 100,000 in 16 s (measured 2026-12-25, `Load/ShopLoadTest.cs`). A wrong index and slow row reading were found and fixed on the way.
 - [ ] **v1** Remove the first connected screens (sale, products, customers, invoices, cash) and their commands. Their menu lines are gone, the code is still there. Invoices made with them are not shown in the new lists.
 - [ ] **v1** A cashier's screens can read costs and purchases until the rights per screen are built.
 - verify - Admin panel pages (Plans, Customers, Licenses, Devices, Login/2FA, Releases, Errors, Security, Audit) compile but were **never opened in a browser**

@@ -59,6 +59,21 @@ public static class ShopErrors
     /// <summary>More would come back than was sold or received.</summary>
     public const string TooManyReturned = "too_many_returned";
 
+    /// <summary>A changed purchase would hold less than what went back to the supplier.</summary>
+    public const string BelowReturned = "below_returned";
+
+    /// <summary>More would be paid on a note than what is left to pay on it.</summary>
+    public const string MoreThanLeft = "more_than_left";
+
+    /// <summary>A credit note was asked for goods that are not on an invoice.</summary>
+    public const string CreditNeedsInvoice = "credit_needs_invoice";
+
+    /// <summary>The till of this person is already closed for that day.</summary>
+    public const string TillClosed = "till_closed";
+
+    /// <summary>Goods came back or were damaged and there is no photo of them.</summary>
+    public const string PhotoNeeded = "photo_needed";
+
     /// <summary>There is not enough cash in the till.</summary>
     public const string NotEnoughCash = "not_enough_cash";
 

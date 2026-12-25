@@ -66,6 +66,7 @@ internal static class PartyCommands
         item.Active = true;
         item.BalanceMinor = old.BalanceMinor;
         item.DueDate = old.DueDate;
+        item.RegisteredOn = item.Id == null ? shop.Now : old.RegisteredOn;
         if (item.Id == null)
         {
             shop.Add(ShopTables.Parties, item);
@@ -86,7 +87,9 @@ internal static class PartyCommands
         item.Phone = ShopWriter.Clean(item.Phone, 64);
         item.Mobile = ShopWriter.Clean(item.Mobile, 64);
         item.Email = ShopWriter.Clean(item.Email);
+        item.Fax = ShopWriter.Clean(item.Fax, 64);
         item.Bank = ShopWriter.Clean(item.Bank);
+        item.Swift = ShopWriter.Clean(item.Swift, 64);
         item.TradeRegister = ShopWriter.Clean(item.TradeRegister, 64);
         item.TaxNumber = ShopWriter.Clean(item.TaxNumber, 64);
         item.TaxArticle = ShopWriter.Clean(item.TaxArticle, 64);

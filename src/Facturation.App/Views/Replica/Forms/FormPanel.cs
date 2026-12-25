@@ -20,6 +20,7 @@ internal sealed class FormPanel : Grid
     private readonly Dictionary<string, Func<string>> _readers = new();
     private readonly Dictionary<string, Control> _controls = new();
     private readonly Dictionary<string, TextBlock> _infos = new();
+    private readonly List<FrameworkElement> _cells = new();
 
     /// <summary>Builds the controls.</summary>
     /// <param name="fields">The fields, in order: they fill a row, then the next one.</param>
@@ -32,32 +33,18 @@ internal sealed class FormPanel : Grid
             ColumnDefinitions.Add(new ColumnDefinition());
         }
 
-        int row = 0, column = 0;
         foreach (var field in fields)
         {
-            if (field.IsWide && column > 0)
-            {
-                row++;
-                column = 0;
-            }
-
             var cell = Build(field);
             cell.Margin = new Thickness(0, 0, 18, 8);
-            SetRow(cell, row);
-            SetColumn(cell, column);
-            SetColumnSpan(cell, field.IsWide ? columns : 1);
+            _cells.Add(cell);
             Children.Add(cell);
-            column += field.IsWide ? columns : 1;
-            if (column >= columns)
-            {
-                row++;
-                column = 0;
-            }
         }
 
-        for (var i = 0; i <= row; i++)
+        Arrange();
+        if (fields.Any(f => f.DecidedBy != null))
         {
-            RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            ValueChanged += Arrange;
         }
     }
 
@@ -70,13 +57,16 @@ internal sealed class FormPanel : Grid
     /// <summary>Changes a text that cannot be typed.</summary>
     public void SetInfo(string key, string text) => _infos[key].Text = text;
 
+    /// <summary>Changes what stands in a box.</summary>
+    public void SetText(string key, string text) => ((TextBox)_controls[key]).Text = text;
+
     /// <summary>Puts the cursor in the first box.</summary>
     public void FocusFirst() => _controls.Values.FirstOrDefault(c => c is TextBox or ComboBox or PasswordBox)?.Focus();
 
     /// <summary>Finds the first field that is missing or cannot be read, puts the cursor there and says what is wrong; null when all is well.</summary>
     public string FindProblem()
     {
-        foreach (var field in _fields.Where(f => _readers.ContainsKey(f.Key)))
+        foreach (var field in _fields.Where(f => _readers.ContainsKey(f.Key) && IsShown(f)))
         {
             var value = _readers[field.Key]().Trim();
             var problem = field.IsRequired && value.Length == 0 ? "Form.Missing"
@@ -90,6 +80,46 @@ internal sealed class FormPanel : Grid
         }
 
         return null;
+    }
+
+    private bool IsShown(FormField field) =>
+        field.DecidedBy == null || _readers[field.DecidedBy]() == field.ShownWithOption.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>Places the shown fields one after the other, so that a hidden one leaves no gap.</summary>
+    private void Arrange()
+    {
+        int row = 0, column = 0, columns = ColumnDefinitions.Count;
+        for (var i = 0; i < _fields.Count; i++)
+        {
+            var (field, cell) = (_fields[i], _cells[i]);
+            cell.Visibility = IsShown(field) ? Visibility.Visible : Visibility.Collapsed;
+            if (cell.Visibility != Visibility.Visible)
+            {
+                continue;
+            }
+
+            if (field.IsWide && column > 0)
+            {
+                row++;
+                column = 0;
+            }
+
+            SetRow(cell, row);
+            SetColumn(cell, column);
+            SetColumnSpan(cell, field.IsWide ? columns : 1);
+            column += field.IsWide ? columns : 1;
+            if (column >= columns)
+            {
+                row++;
+                column = 0;
+            }
+        }
+
+        RowDefinitions.Clear();
+        for (var i = 0; i <= row; i++)
+        {
+            RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        }
     }
 
     private FrameworkElement Build(FormField field)

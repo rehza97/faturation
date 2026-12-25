@@ -35,6 +35,15 @@ internal sealed class MoneyEntry
     /// <summary>The free remark.</summary>
     public string Remark { get; set; } = string.Empty;
 
+    /// <summary>The client's bank, for a cheque or a transfer.</summary>
+    public string PartyBank { get; set; } = string.Empty;
+
+    /// <summary>The number of the cheque, transfer or slip.</summary>
+    public string PieceNumber { get; set; } = string.Empty;
+
+    /// <summary>True once cancelled. Such an entry is in no list.</summary>
+    public bool Cancelled { get; set; }
+
     /// <summary>The balance just before, for a later payment.</summary>
     public decimal BalanceBefore { get; set; }
 
@@ -68,6 +77,9 @@ internal enum MoneyKind
 
     /// <summary>Taken from the safe by hand.</summary>
     SafeOut,
+
+    /// <summary>Missing or too much when a till was counted.</summary>
+    TillGap,
 }
 
 /// <summary>A general expense: rent, transport, salary...</summary>
@@ -154,6 +166,9 @@ internal sealed class BankAccount
 /// <summary>A stock count that differed from the quantity on hand.</summary>
 internal sealed class StockAdjustment
 {
+    /// <summary>The identifier.</summary>
+    public string Id { get; set; }
+
     /// <summary>Who recorded it.</summary>
     public string User { get; set; } = ShopBook.User;
 
@@ -234,6 +249,9 @@ internal sealed class AccountLine
 
     /// <summary>When.</summary>
     public DateTime Date { get; set; }
+
+    /// <summary>Whose account.</summary>
+    public ShopParty Party { get; set; }
 
     /// <summary>What it is.</summary>
     public string What { get; set; }

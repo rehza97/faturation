@@ -2,6 +2,7 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using Facturation.App.Resources;
+using Facturation.App.Views.Replica.Screens;
 
 namespace Facturation.App.Views.Replica;
 
@@ -32,6 +33,12 @@ public partial class NewPurchaseDialog : UserControl
         Debt.Text = debt > 0 ? Texts.Format("Purchase2.Debt", ScreenAmounts.WithSymbol(debt)) : string.Empty;
     }
 
+    private void OnPickSupplier(object sender, RoutedEventArgs e)
+    {
+        Supplier.IsDropDownOpen = false;
+        Supplier.SelectedItem = ListTools.Pick<ShopParty>(Window.GetWindow(this), PartyLists.Suppliers()) ?? Supplier.SelectedItem;
+    }
+
     private void OnNext(object sender, RoutedEventArgs e)
     {
         var window = Window.GetWindow(this);
@@ -42,7 +49,7 @@ public partial class NewPurchaseDialog : UserControl
             return;
         }
 
-        if (ReceiptNo.Text.Trim().Length == 0 || ShopBook.Find(TradeKind.Purchase, ReceiptNo.Text) != null)
+        if (!PurchaseScreen.IsFreeNumber(ReceiptNo.Text))
         {
             ScreenCatalog.Notify(window, Texts.Get("Label.CeNumeroDeBonEstVideOuDejaUtilise"));
             ReceiptNo.Focus();

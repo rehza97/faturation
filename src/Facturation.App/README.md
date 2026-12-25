@@ -14,6 +14,7 @@
 - `ViewModels/InvoicesViewModel` + `Views/Invoices/InvoicesView` - invoice history, search, detail (read only).
 - `ViewModels/CashSessionViewModel` + `Views/Cash/CashSessionView` - open the drawer with a float (manager or owner).
 - `ViewModels/PageState` - page and "newest answer wins" bookkeeping shared by the products and customers screens (ADR 0016).
+- `Services/Phone` - the small Wi-Fi of this PC, the page a phone opens and the photos it sends (ADR 0023). The page is `Resources/Phone/photos.html`; `Views/Replica/Photos` holds its windows.
 - `Services/Printing`, `Services/Camera` - hardware.
 - `Resources/` - `Strings/Strings.resx` holds ALL user-visible French text; read it with `Texts.Get("Key")`. Never write a literal string in XAML or code.
 - `App.xaml.cs` starts the diagnostics (log, error reporter, background uploader) and catches screen-thread errors. Screens add steps with `App.Breadcrumbs.Add("screen", "Invoices")`.

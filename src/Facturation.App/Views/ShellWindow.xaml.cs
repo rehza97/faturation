@@ -28,6 +28,26 @@ public partial class ShellWindow : Window
     /// <summary>A menu line that opens a screen; its Tag names the screen.</summary>
     private void OnScreen(object sender, RoutedEventArgs e) => ScreenCatalog.Open((string)((FrameworkElement)sender).Tag, this);
 
+    /// <summary>The backup window; the reminder in the bottom bar follows what was done there.</summary>
+    private async void OnBackup(object sender, RoutedEventArgs e)
+    {
+        var shell = (ShellViewModel)DataContext;
+        ScreenCatalog.Show(new BackupScreen(shell.Backups), this, 640, 430);
+        await shell.RefreshBackupReminderAsync();
+    }
+
+    private async void OnRestore(object sender, RoutedEventArgs e) => await RestoreAsync();
+
+    /// <summary>The restore window, also offered on the first-run screen. After a restore everybody signs in again.</summary>
+    internal async System.Threading.Tasks.Task RestoreAsync()
+    {
+        var shell = (ShellViewModel)DataContext;
+        if (ScreenCatalog.Show(new RestoreScreen(shell.Backups), this, 760, 560).IsRestored)
+        {
+            await shell.StartAgainAsync();
+        }
+    }
+
     private void OnQuit(object sender, RoutedEventArgs e) => Close();
 
     private void OnCalculator(object sender, RoutedEventArgs e) => Process.Start("calc.exe");

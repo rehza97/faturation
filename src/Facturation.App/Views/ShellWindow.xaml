@@ -55,8 +55,8 @@
                         </MenuItem>
                         <MenuItem Header="{res:Text Menu.ActivityLog}" Tag="ActivityLog" Click="OnScreen" auto:AutomationProperties.AutomationId="Menu.ActivityLog" />
                         <MenuItem Header="{res:Text Menu.Data}">
-                            <MenuItem Header="{res:Text Menu.Backup}" IsEnabled="False" ToolTip="{res:Text Menu.NotYet}" ToolTipService.ShowOnDisabled="True" />
-                            <MenuItem Header="{res:Text Menu.Restore}" IsEnabled="False" ToolTip="{res:Text Menu.NotYet}" ToolTipService.ShowOnDisabled="True" />
+                            <MenuItem Header="{res:Text Menu.Backup}" IsEnabled="{Binding CanManageUsers}" ToolTip="{res:Text Menu.OwnerOnly}" ToolTipService.ShowOnDisabled="True" Click="OnBackup" auto:AutomationProperties.AutomationId="Menu.Backup" />
+                            <MenuItem Header="{res:Text Menu.Restore}" IsEnabled="{Binding CanManageUsers}" ToolTip="{res:Text Menu.OwnerOnly}" ToolTipService.ShowOnDisabled="True" Click="OnRestore" auto:AutomationProperties.AutomationId="Menu.Restore" />
                             <MenuItem Header="{res:Text Menu.ExcelImport}" Tag="ExcelImport" Click="OnScreen" auto:AutomationProperties.AutomationId="Menu.ExcelImport" />
                             <MenuItem Header="{res:Text Menu.ExcelExport}" Tag="ExcelExport" Click="OnScreen" auto:AutomationProperties.AutomationId="Menu.ExcelExport" />
                         </MenuItem>
@@ -76,6 +76,8 @@
             <DockPanel LastChildFill="False">
                 <TextBlock DockPanel.Dock="Left" FontSize="12" Foreground="{StaticResource TextDark}" TextWrapping="NoWrap"
                            auto:AutomationProperties.AutomationId="Shell.User" Text="{Binding UserText}" />
+                <TextBlock DockPanel.Dock="Left" Margin="24,0,0,0" FontSize="12" FontWeight="Bold" Foreground="#C62828" TextWrapping="NoWrap"
+                           auto:AutomationProperties.AutomationId="Shell.Backup" Text="{Binding BackupText}" />
                 <TextBlock DockPanel.Dock="Right" FontSize="12" Foreground="{StaticResource TextMuted}" auto:AutomationProperties.AutomationId="Shell.Status"
                            Text="{Binding StatusText}" />
             </DockPanel>

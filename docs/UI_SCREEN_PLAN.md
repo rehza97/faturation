@@ -2,7 +2,7 @@
 
 The owner decided on 2026-12-24 that the whole interface is shown before Beta 0.1: the layout and the workflow follow the reference study (`my_projects\sahel-study`), every planned screen is visible, and a feature that is not built yet is shown **greyed out with the tip "Bientôt disponible"**. Only the layout and workflow are followed. I use my own icons, colours and French wording, and I do not copy the reference product's artwork, texts or print layouts.
 
-Status: **sample** = the screen works, on a made-up shop held in memory, nothing is saved; **built** = works end to end, **grey** = visible but disabled, **todo** = not drawn yet.
+Status: **built** = works end to end and is saved by the service (ADR 0019), **sample** = the screen works but blocks or saves nothing yet, **grey** = visible but disabled, **todo** = not drawn yet.
 
 ## 1. Shell
 | Part | Status |
@@ -11,8 +11,8 @@ Status: **sample** = the screen works, on a made-up shop held in memory, nothing
 | Menu bar Fichier / Outils / Aide; "Fermer" on an open screen | built |
 | Fichier: change user, quit | built |
 | Outils: calculator, users and passwords | built |
-| Outils: rights per screen, activity log, Excel import and export, settings | sample |
-| Outils: "Données enregistrées", the screens that really save | built |
+| Outils: activity log, Excel import and export, settings | built |
+| Outils: rights per screen | sample |
 | Outils: backup, restore | grey |
 | Aide: documentation, about | built |
 | Aide: remote help | grey |
@@ -21,18 +21,18 @@ Status: **sample** = the screen works, on a made-up shop held in memory, nothing
 ## 2. Home menu
 | Block | Entry | Status |
 |---|---|---|
-| Ventes | Vente (till) | sample |
-| | Historique des ventes | sample |
-| | Retours clients | sample |
-| Achats | Nouvel achat | sample |
-| | Historique des achats, Retours fournisseurs | sample |
-| Stocks | Stock global, Mouvements, Inventaire | sample |
-| Fiches | Articles | sample |
-| | Tarifs, Fournisseurs | sample |
-| | Clients | sample |
-| | Règlements et dettes | sample |
-| | Caisse | sample |
-| | Dépenses, Commandes, Devis, Banque | sample |
+| Ventes | Vente (till) | built |
+| | Historique des ventes | built |
+| | Retours clients | built |
+| Achats | Nouvel achat | built |
+| | Historique des achats, Retours fournisseurs | built |
+| Stocks | Stock global, Mouvements, Inventaire | built |
+| Fiches | Articles | built |
+| | Tarifs, Fournisseurs | built |
+| | Clients | built |
+| | Règlements et dettes | built |
+| | Caisse | built |
+| | Dépenses, Commandes, Devis, Banque | built |
 | | Utilisateurs (owner) | built |
 | Sortie | Se déconnecter | built |
 
@@ -53,8 +53,8 @@ Seen on 2026-12-24 in the study screenshots (sheets 1-34 of 53 viewed; the last 
 | Credit steps | confirm credit amount, then due-date choice (1 week, 1 month, 2, 3, custom) |
 | Historique des ventes | tabs delivery notes / invoices; filters (invoiced, cancelled, paid, regime, category, driver); buttons modify, cancel, BL to invoice, group, articles sold, Excel, print; colour legend; totals |
 | Retours clients | choose free return or from an old note; same layout as the sale; settlement window (refund or reduce credit, HT or TTC, credit note) |
-| Nouvel achat | small header window (supplier, date, receipt number, supplier invoice number), then a purchase grid with margin %, sale price, purchase price, quantity, totals; closing window to pay the supplier; due-date window |
-| Historique des achats, Retours fournisseurs | same list pattern; return dialog with quantity, price, mode (reduce debt / refund) |
+| Nouvel achat | small header window (supplier, date, receipt number, supplier invoice number), then a purchase grid with margin %, sale price, purchase price, quantity, totals; closing window to pay the supplier; due-date window. The same grid reopens a saved purchase (ADR 0020) |
+| Historique des achats, Retours fournisseurs | same list pattern; "Articles entrés" opens eight reports as tabs; return dialog with quantity, price, mode (reduce debt / refund); a return can be cancelled |
 | Stocks: global, mouvements, inventaire | list with in / out / on hand / alert / value; movements by date with entries and exits side by side; count screen with change-quantity box, journal and reset |
 | Articles (dictionary) | list with sort and filter, picture preview; article form with name, technical note, family, references, price pack, VAT, barcode, picture, type (article, service, production, kit), favourite, unit |
 | Liste des prix | purchase price, last cost, sale price, margin, VAT, quantity; red flag when sale price is at or below cost; modify and details buttons |
@@ -79,3 +79,8 @@ Screens 149-223 of the study (settings retests) were not looked at one by one; A
 - 2026-12-25: every remaining screen drawn from the study: purchase and sales histories, supplier returns, stock (global, movements, count), articles, prices, suppliers, clients, payments and debts, till and profit, expenses, bank, orders, quotes, favourites, settings, rights, activity log, Excel import and export, documentation. All share one made-up shop, so a sale moves the stock, the till and the client's account. Printable documents with preview and PDF. Checked: 737 unit tests, 92 steps in the real program, pictures read, one PDF opened. Not checked: paper, touch screen, Excel itself, and no new side-by-side comparison with the reference program: these screens follow the study.
 - 2026-12-25: the reference program was explored live, screen by screen, and written up in a private manual kept outside this repository. No screen was changed here; the missing features are listed in `docs/BACKLOG.md`, section B.
 - 2026-12-25: settings rebuilt with every option of the reference on seven tabs and saved by the service; payment window with seven modes and bank fields; amounts, numbers, documents and sale steps follow the settings (ADR 0018). Checked in the real program: a refused value, a save kept after a restart, a cheque sale. The shop data itself is still made up.
+- 2026-12-25: every screen now saves through the service and reads back what was saved (ADR 0019).
+- 2026-12-25: debts, client returns, credit notes and the till rebuilt after the reference (ADR 0021): payment window with a table of notes to tick, movements of all accounts, refund window whose choices now work, credit notes list, six sold-article reports, till by day, floats and closings.
+- 2026-12-25: client form with two types, Particulier (short) and Entreprise (all fields).
+- 2026-12-25: photos of returned and damaged articles with a phone (QR code, Wi-Fi made by the PC); new ticket layout with change, message and barcode (ADR 0023).
+- 2026-12-25: Sauvegarder and Restaurer work (ADR 0022), also from the first-run screen; reminder in the bottom bar; tickets are shown first or go straight to the printer of the settings, as the owner chooses.

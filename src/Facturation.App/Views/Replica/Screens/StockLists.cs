@@ -5,6 +5,8 @@ using System.Windows;
 using Facturation.App.Resources;
 using Facturation.App.Views.Replica.Forms;
 using Facturation.App.Views.Replica.Lists;
+using Facturation.App.Views.Replica.Photos;
+using Facturation.Contracts.Shop;
 
 namespace Facturation.App.Views.Replica.Screens;
 
@@ -68,7 +70,9 @@ internal static class StockLists
         .Total(Texts.Get("Label.EnStock"), all => ScreenAmounts.Quantity(all.Sum(a => a.Stock)))
         .Sum(Texts.Get("Label.ValeurDuStock"), a => a.Stock * a.Cost, ListTools.Navy, true);
 
-    private static RecordListDefinition Journal() => new RecordListDefinition<StockAdjustment>("Journal", Texts.Get("Label.JournalDesModifications"), () => ShopBook.Adjustments)
+    /// <summary>The corrections of the stock.</summary>
+    internal static RecordListDefinition Journal() => new RecordListDefinition<StockAdjustment>("Journal", Texts.Get("Label.JournalDesModifications"), () => ShopBook.Adjustments)
+        .OnTab(Texts.Get("Received.Counts"))
         .Dated(a => a.Date, PeriodKind.Year)
         .Filter(Texts.Get("Label.Filtre"), Texts.Get("Label.ManqueEnTropTous"), 2, (o, a) => o == 2 || (o == 0 ? a.Difference < 0 : a.Difference > 0))
         .When(a => a.Date)
@@ -79,7 +83,9 @@ internal static class StockLists
         .Quantity(Texts.Get("Label.Diff"), 60, a => a.Difference, a => ListTools.SignInk(a.Difference) ?? ListTools.Green)
         .Amount(Texts.Get("Label.PrixDAchat"), 90, a => a.Cost)
         .Amount(Texts.Get("Label.Montant"), 100, a => a.Difference * a.Cost, a => ListTools.SignInk(a.Difference))
+        .RowButton("Photos", Texts.Get("Photo.See"), "\uE722", "#C06000", (w, a) => PhotoViewer.Show(w, Texts.Format("Photo.OfArticle", a.Article.Name), ShopBook.PhotosOf(a.Id)), true)
         .Column(Texts.Get("Label.Motif"), 80, a => a.Reason)
+        .Column(Texts.Get("Photo.See"), 60, a => ReturnLists.PhotoCount(ShopBook.PhotosOf(a.Id)), HorizontalAlignment.Center)
         .Column(Texts.Get("Label.Observation"), 160, a => a.Remark)
         .Sum(Texts.Get("Label.Total"), a => a.Difference * a.Cost, ListTools.Red, true);
 
@@ -142,10 +148,23 @@ internal static class StockLists
             2,
             580,
             400);
-        if (values != null && values.Number("Counted") != article.Stock)
+        if (values == null || values.Number("Counted") == article.Stock)
         {
-            await ShopDesk.RunAsync(owner, () => ShopDesk.CountAsync(new[] { article }, values.Number("Counted"), values.Text("Reason"), values.Text("Remark")));
+            return;
         }
+
+        var photos = new PhotoBasket(new[] { article });
+        if (values.Number("Counted") < article.Stock && PhotoRules.IsDamage(values.Text("Reason")))
+        {
+            PhotoDialog.Show(owner, photos);
+            if (photos.Missing != null)
+            {
+                ScreenCatalog.Notify(owner, Texts.Format("Photo.NeededNotSaved", article.Name));
+                return;
+            }
+        }
+
+        await ShopDesk.RunAsync(owner, () => ShopDesk.WithPhotosAsync(photos.Photos, ids => ShopDesk.CountAsync(new[] { article }, values.Number("Counted"), values.Text("Reason"), values.Text("Remark"), ids)));
     }
 
     private static async void ResetAll(Window owner)

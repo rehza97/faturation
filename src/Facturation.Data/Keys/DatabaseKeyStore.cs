@@ -83,18 +83,17 @@ public sealed class DatabaseKeyStore
             throw new KeyUnavailableException("The recovery file (recovery.wrap) was not found next to the database.");
         }
 
-        byte[] key;
-        try
-        {
-            key = RecoveryWrap.Unwrap(File.ReadAllBytes(_wrapFile), secret);
-        }
-        catch (CryptographicException ex)
-        {
-            throw new KeyUnavailableException("The recovery code does not match this database.", ex);
-        }
-
-        WriteAtomically(_keyFile, _protector.Protect(key));
+        WriteAtomically(_keyFile, _protector.Protect(Unlock(File.ReadAllBytes(_wrapFile), secret)));
     }
+
+    /// <summary>The key locked with the recovery code. Every backup carries it, so the code alone opens the backup on another PC.</summary>
+    public byte[] ReadLockedKey() => File.ReadAllBytes(_wrapFile);
+
+    /// <summary>Opens the locked key of a backup with a typed recovery code. Nothing is written; a wrong code throws <see cref="KeyUnavailableException"/>.</summary>
+    /// <returns>The key as text, ready for <see cref="ShopDatabase"/>.</returns>
+    public static string UnlockKey(byte[] lockedKey, string typedCode) => RecoveryCode.TryParse(typedCode, out var secret)
+        ? Convert.ToBase64String(Unlock(lockedKey, secret))
+        : throw new KeyUnavailableException("The recovery code is not valid. Check it for typing mistakes.");
 
     /// <summary>The first-run screen shows the code, then calls this once the owner confirms it is written down. The stored copy is deleted.</summary>
     public void ConfirmRecoveryCodeSaved()
@@ -117,6 +116,18 @@ public sealed class DatabaseKeyStore
         catch (CryptographicException ex)
         {
             throw new KeyUnavailableException("The pending recovery code cannot be read on this PC.", ex);
+        }
+    }
+
+    private static byte[] Unlock(byte[] lockedKey, byte[] secret)
+    {
+        try
+        {
+            return RecoveryWrap.Unwrap(lockedKey, secret);
+        }
+        catch (CryptographicException ex)
+        {
+            throw new KeyUnavailableException("The recovery code does not match this database.", ex);
         }
     }
 

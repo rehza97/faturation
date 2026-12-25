@@ -21,6 +21,12 @@ public static class TradeMath
     /// <summary>Quantity times price, rounded to the centime (a half goes up).</summary>
     public static decimal Line(decimal quantityScaled, decimal priceMinor) => Round(quantityScaled * priceMinor / 1000m);
 
+    /// <summary>The part of a discount that goes with a part of the goods, rounded to the centime.</summary>
+    /// <param name="discountMinor">The discount on all of it.</param>
+    /// <param name="part">The amount of the part.</param>
+    /// <param name="whole">The amount of all of it.</param>
+    public static decimal Share(decimal discountMinor, decimal part, decimal whole) => whole == 0 ? 0m : Round(discountMinor * Math.Min(part, whole) / whole);
+
     /// <summary>The VAT on lines, each at its own rate. A discount on the whole document is shared out in proportion.</summary>
     /// <param name="lines">The amount of each line in centimes and its rate in hundredths of a percent.</param>
     /// <param name="discountMinor">What is taken off the whole document.</param>

@@ -201,6 +201,12 @@ internal sealed class RecordListScreen : UserControl
     {
         var block = new StackPanel { Margin = new Thickness(0, 0, 18, 0) };
         block.Children.Add(new TextBlock { Text = filter.Caption, Style = (Style)Application.Current.FindResource("FilterCaption") });
+        if (filter.IsList)
+        {
+            block.Children.Add(BuildNames(filter, index));
+            return block;
+        }
+
         for (var i = 0; i < filter.Options.Length; i++)
         {
             var option = i;
@@ -221,6 +227,18 @@ internal sealed class RecordListScreen : UserControl
         }
 
         return block;
+    }
+
+    private ComboBox BuildNames(RecordFilter filter, int index)
+    {
+        var names = new ComboBox { ItemsSource = filter.Options, SelectedIndex = filter.Selected, Width = 130, Height = 26, MinHeight = 0, FontSize = 13, Padding = new Thickness(5, 0, 5, 0), VerticalContentAlignment = VerticalAlignment.Center };
+        AutomationProperties.SetAutomationId(names, _list.Key + ".Filter" + index);
+        names.SelectionChanged += (_, _) =>
+        {
+            filter.Selected = Math.Max(0, names.SelectedIndex);
+            Refresh();
+        };
+        return names;
     }
 
     private void BuildColumns()
@@ -371,6 +389,20 @@ internal sealed class RecordListScreen : UserControl
 
     private void PrintList()
     {
+        if (_list.PrintRecord != null && Selected is { } record)
+        {
+            var chosen = ChoiceDialog.Ask(Host, Texts.Get("Label.Imprimer"), Texts.Get("Print.Line"), Texts.Get("Label.Historique"));
+            if (chosen == 0)
+            {
+                _list.PrintRecord(Host, record);
+            }
+
+            if (chosen != 1)
+            {
+                return;
+            }
+        }
+
         var records = _rows.Select(r => r.Record).ToList();
         DocumentPreview.Show(Host, new PrintModel
         {

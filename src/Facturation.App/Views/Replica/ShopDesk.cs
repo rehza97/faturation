@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Input;
 using Facturation.App.Resources;
 using Facturation.App.Services;
+using Facturation.App.Views.Replica.Photos;
 using Facturation.App.Views.Replica.Screens;
 using Facturation.Contracts.Shop;
 
@@ -56,10 +57,30 @@ internal static class ShopDesk
     internal static Task<ShopResult> RemoveAsync(ShopArticle article) => SendAsync("RemoveArticle", new RowPayload { Id = article.Id });
 
     /// <summary>Sets the counted quantity of articles.</summary>
-    internal static Task<ShopResult> CountAsync(IEnumerable<ShopArticle> articles, decimal counted, string reason, string remark) => SendAsync("CountStock", new CountStockPayload
+    internal static Task<ShopResult> CountAsync(IEnumerable<ShopArticle> articles, decimal counted, string reason, string remark, List<string> photoIds = null) => SendAsync("CountStock", new CountStockPayload
     {
+        PhotoIds = photoIds ?? new List<string>(),
         Items = articles.Select(a => new CountRow { ArticleId = a.Id, AfterScaled = ShopUnits.ToThousandths(counted), Reason = reason, Remark = remark }).ToList(),
     });
+
+    /// <summary>Sends the photos first, one by one because of their size, then the change that names them. A second try sends only what is missing.</summary>
+    /// <param name="photos">The photos.</param>
+    /// <param name="change">The change; it gets the identifiers of the photos.</param>
+    internal static async Task<ShopResult> WithPhotosAsync(IReadOnlyList<ProofPhoto> photos, Func<List<string>, Task<ShopResult>> change)
+    {
+        foreach (var photo in photos.Where(p => p.Id == null))
+        {
+            var sent = await SendAsync("AddPhoto", new AddPhotoPayload { ArticleId = photo.Article.Id, Jpeg = Convert.ToBase64String(photo.Jpeg) });
+            if (sent.Problem != null)
+            {
+                return sent;
+            }
+
+            photo.Id = sent.Id;
+        }
+
+        return await change(photos.Select(p => p.Id).ToList());
+    }
 
     /// <summary>Adds a family, or renames one everywhere.</summary>
     internal static Task<ShopResult> SaveFamilyAsync(string oldName, string name) => SendAsync("SaveName", new SaveNamePayload { Kind = "Family", OldName = oldName, Name = name });
@@ -84,12 +105,13 @@ internal static class ShopDesk
 
     // ---- Documents ----
 
-    /// <summary>Records a document made on a screen. An order or a quote with an identifier replaces the saved one.</summary>
+    /// <summary>Records a document made on a screen. An order, a quote or a purchase with an identifier replaces the saved one.</summary>
     /// <param name="document">The document.</param>
-    /// <param name="wantsInvoice">True to make out the invoice at once.</param>
+    /// <param name="wantsInvoice">True to make out the invoice, or the credit note of a return, at once.</param>
     /// <param name="creditCode">The credit code typed, or null.</param>
-    internal static Task<ShopResult> RecordAsync(TradeDocument document, bool wantsInvoice = false, string creditCode = null) =>
-        SendAsync("RecordDocument", new RecordDocumentPayload { Document = ToRow(document), WantsInvoice = wantsInvoice }, creditCode);
+    /// <param name="photoIds">The photos of a client's return, already sent, or null.</param>
+    internal static Task<ShopResult> RecordAsync(TradeDocument document, bool wantsInvoice = false, string creditCode = null, List<string> photoIds = null) =>
+        SendAsync("RecordDocument", new RecordDocumentPayload { Document = ToRow(document), WantsInvoice = wantsInvoice, PhotoIds = photoIds ?? new List<string>() }, creditCode);
 
     /// <summary>Saves the mode, the due day, the carrier, the remark and a supplier's invoice number of a saved document.</summary>
     internal static Task<ShopResult> EditAsync(TradeDocument document, string mode, DateTime? dueDate, string carrier, string remark, string invoiceNumber = null) =>
@@ -110,22 +132,57 @@ internal static class ShopDesk
     // ---- Money ----
 
     /// <summary>Records a later payment. The money comes from a client or goes to a supplier: the service knows which the party is.</summary>
-    internal static Task<ShopResult> PayAsync(ShopParty party, decimal amount, string mode, DateTime date, string remark, BankAccount account, string pieceNumber) => SendAsync("RecordPayment", new RecordPaymentPayload
+    /// <param name="payment">The payment, its amount above zero; with an identifier it takes the place of that payment.</param>
+    /// <param name="account">The shop's bank account, or null for cash.</param>
+    /// <param name="notes">The notes it pays with the part of each, or null for the account as a whole.</param>
+    internal static Task<ShopResult> PayAsync(MoneyEntry payment, BankAccount account = null, IReadOnlyDictionary<TradeDocument, decimal> notes = null) => SendAsync("RecordPayment", new RecordPaymentPayload
     {
-        PartyId = party.Id,
-        AmountMinor = ShopUnits.ToCentimes(amount),
-        Mode = ModeOf(mode),
-        Date = Moment(date),
-        Remark = remark,
+        ReplacesId = payment.Id,
+        PartyId = payment.Party.Id,
+        AmountMinor = ShopUnits.ToCentimes(payment.Amount),
+        Mode = ModeOf(payment.Mode),
+        Date = Moment(payment.Date),
+        Remark = payment.Remark,
         AccountId = account?.Id,
-        PieceNumber = pieceNumber,
+        PartyBank = payment.PartyBank,
+        PieceNumber = payment.PieceNumber,
+        Shares = notes?.Select(n => new PaymentShareRow { DocumentId = n.Key.Id, AmountMinor = ShopUnits.ToCentimes(n.Value) }).ToList() ?? new List<PaymentShareRow>(),
     });
 
     /// <summary>Cancels a later payment.</summary>
     internal static Task<ShopResult> CancelPaymentAsync(MoneyEntry payment) => SendAsync("CancelPayment", new RowPayload { Id = payment.Id });
 
     /// <summary>Puts money in the safe, or takes some out (below zero).</summary>
-    internal static Task<ShopResult> MoveSafeAsync(decimal amount, string remark) => SendAsync("MoveSafe", new MoveSafePayload { AmountMinor = ShopUnits.ToCentimes(amount), Remark = remark });
+    /// <param name="amount">The amount.</param>
+    /// <param name="remark">The free remark.</param>
+    /// <param name="date">When, or null for now.</param>
+    /// <param name="account">The bank account the money comes from or goes to, or null.</param>
+    internal static Task<ShopResult> MoveSafeAsync(decimal amount, string remark, DateTime? date = null, BankAccount account = null) =>
+        SendAsync("MoveSafe", new MoveSafePayload { AmountMinor = ShopUnits.ToCentimes(amount), Remark = remark, Date = Moment(date), AccountId = account?.Id });
+
+    /// <summary>Cancels a movement of the safe.</summary>
+    internal static Task<ShopResult> CancelSafeAsync(MoneyEntry movement) => SendAsync("CancelSafe", new RowPayload { Id = movement.Id });
+
+    /// <summary>Saves the money a till starts with.</summary>
+    internal static Task<ShopResult> SaveAsync(TillFloat opening) =>
+        SendAsync("SaveFloat", new TillFloatRow { Id = opening.Id, Date = Moment(opening.Day), UserName = opening.User, AmountMinor = ShopUnits.ToCentimes(opening.Amount) });
+
+    /// <summary>Removes the money a till starts with.</summary>
+    internal static Task<ShopResult> RemoveAsync(TillFloat opening) => SendAsync("RemoveFloat", new RowPayload { Id = opening.Id });
+
+    /// <summary>Closes a till with what was counted.</summary>
+    internal static Task<ShopResult> CloseTillAsync(TillClosing closing) => SendAsync("CloseTill", new TillClosingRow
+    {
+        Date = Moment(closing.Day),
+        UserName = closing.User,
+        FloatMinor = ShopUnits.ToCentimes(closing.Float),
+        CashMinor = ShopUnits.ToCentimes(closing.Cash),
+        CountedMinor = ShopUnits.ToCentimes(closing.Counted),
+        Remark = closing.Remark,
+    });
+
+    /// <summary>Opens a closed till again.</summary>
+    internal static Task<ShopResult> ReopenTillAsync(TillClosing closing) => SendAsync("CancelClosing", new RowPayload { Id = closing.Id });
 
     /// <summary>Saves a new or changed expense.</summary>
     internal static Task<ShopResult> SaveAsync(ExpenseRecord expense) => SendAsync("SaveExpense", new ExpenseRow
@@ -212,7 +269,9 @@ internal static class ShopDesk
         Phone = p.Phone,
         Mobile = p.Mobile,
         Email = p.Email,
+        Fax = p.Fax,
         Bank = p.Bank,
+        Swift = p.Swift,
         TradeRegister = p.TradeRegister,
         TaxNumber = p.TaxNumber,
         TaxArticle = p.TaxArticle,

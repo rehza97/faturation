@@ -58,8 +58,17 @@ public sealed class ShopParty
     /// <summary>The e-mail address.</summary>
     public string Email { get; set; } = string.Empty;
 
+    /// <summary>The fax number.</summary>
+    public string Fax { get; set; } = string.Empty;
+
     /// <summary>The bank.</summary>
     public string Bank { get; set; } = string.Empty;
+
+    /// <summary>The bank's international code (SWIFT).</summary>
+    public string Swift { get; set; } = string.Empty;
+
+    /// <summary>When the sheet was made, or null when that is not known.</summary>
+    public DateTime? RegisteredOn { get; set; }
 
     /// <summary>The trade register number (RC).</summary>
     public string TradeRegister { get; set; } = string.Empty;
@@ -96,6 +105,11 @@ public sealed class ShopParty
 
     /// <summary>A copy to change and send: the original stays as it is saved.</summary>
     internal ShopParty Copy() => (ShopParty)MemberwiseClone();
+
+    /// <summary>True when the sheet holds anything that only a business has. Nothing else is saved about the type of a client.</summary>
+    internal bool IsCompany =>
+        !IsFlatRate || TradePartner != null || Category is not ("" or "Public")
+        || (Activity + TradeRegister + TaxNumber + TaxArticle + StatisticsNumber).Trim().Length > 0;
 
     /// <summary>True when an invoice may be made out: every tax number is filled in.</summary>
     public bool HasTaxNumbers => TradeRegister.Length > 0 && TaxNumber.Length > 0 && TaxArticle.Length > 0 && StatisticsNumber.Length > 0;

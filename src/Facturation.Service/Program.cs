@@ -12,6 +12,7 @@ using Facturation.Platform.Paths;
 using Facturation.Platform.Reporting;
 using Facturation.Platform.Settings;
 using Facturation.Platform.Time;
+using Facturation.Service.Backup;
 using Facturation.Service.Handlers;
 using Facturation.Service.Rpc;
 using Facturation.Service.Security;
@@ -75,11 +76,15 @@ internal sealed class FacturationWindowsService : ServiceBase
 
 /// <summary>
 /// Starts and stops everything the service owns. Today: diagnostics (log, error reports, background upload) and the database.
-/// Later: the named pipe, the LAN server and the backup worker.
+/// It also makes the backup of the day, and one before a new version changes the database.
 /// </summary>
 internal sealed class ServiceHost : IDisposable
 {
+    private static readonly TimeSpan FirstBackupCheck = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan BackupCheckEvery = TimeSpan.FromMinutes(15);
+
     private readonly CancellationTokenSource _stop = new();
+    private Timer _dailyBackup;
     private ILog _log = NullLog.Instance;
     private readonly AppPaths _paths;
     private readonly string _pipeName;
@@ -118,21 +123,27 @@ internal sealed class ServiceHost : IDisposable
             var keys = new DatabaseKeyStore(paths.DataFolder, paths.DatabaseFile);
             var key = keys.LoadOrCreate();
             var database = new ShopDatabase(paths.DatabaseFile, key.Key);
-            database.Migrate();
-
             var clock = new SystemClock();
             var settings = SecuritySettings.Default;
             var hasher = new PasswordHasher();
             Sessions = new SessionStore(database, clock, settings);
+            var backups = new BackupService(paths, database, key.Key, keys, Sessions, clock, _reporter);
+            if (database.NeedsUpgrade())
+            {
+                backups.CreateNow(BackupKinds.BeforeUpgrade); // if this fails the service stops here, with the database untouched
+            }
+
+            database.Migrate();
             SignIn = new SignInService(database, hasher, Sessions, clock, settings);
             FirstRun = new FirstRunSetup(database, hasher, clock, settings);
             Pipeline = CommandSetup.CreatePipeline(database, hasher, clock, settings, _reporter);
             Keys = keys;
 
             var deviceId = DeviceIdentity.FromInstallationId(InstallationId.LoadOrCreate(paths.InstallationIdFile));
-            var dispatcher = new RpcDispatcher(Pipeline, SignIn, Sessions, FirstRun, keys, database, clock, _reporter, deviceId);
+            var dispatcher = new RpcDispatcher(Pipeline, SignIn, Sessions, FirstRun, keys, database, clock, _reporter, deviceId, backups);
             _pipeServer = new PipeServer(_pipeName, dispatcher, _log);
             _pipeServer.Start();
+            _dailyBackup = new Timer(_ => RunDailyBackup(backups), null, FirstBackupCheck, BackupCheckEvery);
             AnnounceRecoveryCode(keys, key);
             _log.Info("Service started.");
         }
@@ -161,9 +172,23 @@ internal sealed class ServiceHost : IDisposable
         }
     }
 
+    /// <summary>A timer must never throw: that would end the whole service.</summary>
+    private void RunDailyBackup(BackupService backups)
+    {
+        try
+        {
+            backups.MakeDailyBackup();
+        }
+        catch (Exception ex)
+        {
+            _reporter.Report(ex, "backup");
+        }
+    }
+
     public void Stop()
     {
         _log.Info("Service stopping.");
+        _dailyBackup?.Dispose();
         _pipeServer?.Stop();
         _stop.Cancel();
     }

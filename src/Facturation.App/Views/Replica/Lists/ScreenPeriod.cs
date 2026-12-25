@@ -52,6 +52,9 @@ internal sealed class ScreenPeriod
     /// <summary>The kind.</summary>
     public PeriodKind Kind { get; }
 
+    /// <summary>The last day.</summary>
+    public DateTime LastDay => _to;
+
     /// <summary>The words shown next to the title.</summary>
     public string Text => Kind switch
     {

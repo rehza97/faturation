@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Facturation.Contracts.Shop;
 using Facturation.Core.Domain.Stock;
@@ -47,6 +48,7 @@ internal static class ArticleCommands
     internal static string Count(ShopWriter shop, CountStockPayload payload)
     {
         ShopRefusal.Unless(payload.Items is { Count: > 0 and <= MostAtOnce }, ShopErrors.InvalidField);
+        var counted = new List<CountRow>();
         foreach (var count in payload.Items)
         {
             var article = shop.Get(ShopTables.Articles, count.ArticleId);
@@ -57,7 +59,7 @@ internal static class ArticleCommands
                 continue;
             }
 
-            shop.Add(ShopTables.Counts, new CountRow
+            counted.Add(shop.Add(ShopTables.Counts, new CountRow
             {
                 ArticleId = article.Id,
                 Date = shop.Now,
@@ -67,10 +69,12 @@ internal static class ArticleCommands
                 CostMinor = article.CostMinor,
                 Reason = ShopWriter.Clean(count.Reason),
                 Remark = ShopWriter.Clean(count.Remark, 1000),
-            });
+            }));
             shop.MoveStock(article.Id, count.AfterScaled - article.StockScaled, StockMovementKind.Adjustment, null, ShopWriter.Clean(count.Reason));
             shop.Log("StockCounted", article.Label);
         }
+
+        PhotoCommands.JoinCounts(shop, counted, payload.PhotoIds);
 
         return payload.Items[0].ArticleId;
     }

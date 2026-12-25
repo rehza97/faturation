@@ -60,6 +60,9 @@ public partial class PaymentDialog : UserControl
     /// <summary>True when the till ticket must be shown.</summary>
     internal bool WantsTicket => KindTicket.IsChecked == true;
 
+    /// <summary>What the client handed over, before the change was given back.</summary>
+    internal decimal Received => Paid;
+
     /// <summary>The credit code typed for this sale, or null. The service checks it.</summary>
     internal string CreditCode { get; private set; }
 

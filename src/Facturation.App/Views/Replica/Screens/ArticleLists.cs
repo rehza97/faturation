@@ -234,9 +234,11 @@ internal static class ArticleLists
         }
     }
 
-    private static RecordListDefinition ReceiptsOf(ShopArticle article) => new RecordListDefinition<TradeLine>(
-            "Receipts", Texts.Format("Label.ArrivagesP0", article.Name), () => ShopBook.Of(TradeKind.Purchase).Where(d => !d.Cancelled).SelectMany(d => d.Lines).Where(l => l.Article == article))
+    /// <summary>The purchases of one article, the newest first.</summary>
+    internal static RecordListDefinition ReceiptsOf(ShopArticle article) => new RecordListDefinition<TradeLine>(
+            "Receipts", Texts.Format("Label.ArrivagesP0", article.Name), () => ShopBook.Of(TradeKind.Purchase).Where(d => !d.Cancelled).SelectMany(d => d.Lines).Where(l => l.Article == article).OrderByDescending(l => l.Document.Date))
         .When(l => l.Document.Date)
+        .Column(Texts.Get("Label.Utilisateur2"), 90, l => l.Document.User)
         .Column(Texts.Get("Label.NBon"), 90, l => l.Document.Number)
         .Column(Texts.Get("Label.Fournisseurs"), 220, l => l.Document.Party.Name)
         .Quantity(Texts.Get("Label.Qte"), 70, l => l.Quantity)

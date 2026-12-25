@@ -24,7 +24,7 @@
             <TextBlock Canvas.Left="49" Canvas.Top="88" FontSize="13" FontWeight="Bold" Foreground="#0000C8" Text="{res:Text Purchase2.Supplier}" />
             <TextBlock x:Name="Debt" Canvas.Left="189" Canvas.Top="88" Width="200" TextAlignment="Right" FontSize="13" FontWeight="Bold" Foreground="#E00000" auto:AutomationProperties.AutomationId="Purchase.Debt" />
             <ComboBox Padding="5,0" VerticalContentAlignment="Center" x:Name="Supplier" Canvas.Left="49" Canvas.Top="108" Width="340" Height="28" MinHeight="0" FontSize="15" FontWeight="Bold" DisplayMemberPath="Name" SelectionChanged="OnSupplierChanged" auto:AutomationProperties.AutomationId="Purchase.Supplier" />
-            <TextBlock Canvas.Left="406" Canvas.Top="110" FontSize="15" FontWeight="Bold" Foreground="#0000C8" Text="..." />
+            <Button Style="{StaticResource FrameButton}" Canvas.Left="396" Canvas.Top="108" Width="30" Height="28" FontSize="14" Content="..." Click="OnPickSupplier" auto:AutomationProperties.AutomationId="Purchase.PickSupplier" />
             <TextBlock Canvas.Left="49" Canvas.Top="152" FontSize="13" FontWeight="Bold" Foreground="#0000C8" Text="{res:Text Purchase2.ReceiptNo}" />
             <TextBox x:Name="ReceiptNo" Canvas.Left="49" Canvas.Top="172" Width="152" Height="30" MinHeight="0" Padding="2,0" FontSize="18" FontWeight="Bold" Foreground="#0000F0" Text="BR/1" auto:AutomationProperties.AutomationId="Purchase.ReceiptNo" />
             <TextBlock Canvas.Left="233" Canvas.Top="152" FontSize="13" FontWeight="Bold" Foreground="#0000C8" Text="{res:Text Purchase2.InvoiceNo}" />

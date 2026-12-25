@@ -76,6 +76,12 @@ internal sealed class FormField
     /// <summary>True when it takes the full width of the form.</summary>
     public bool IsWide { get; private set; }
 
+    /// <summary>The key of the round buttons that decide whether this field is shown; null when it always is.</summary>
+    public string DecidedBy { get; private set; }
+
+    /// <summary>The option of <see cref="DecidedBy"/> with which this field is shown.</summary>
+    public int ShownWithOption { get; private set; }
+
     /// <summary>A line of text.</summary>
     public static FormField Text(string key, string caption, string value = "") => new(FieldKind.Text, key, caption, value);
 
@@ -120,6 +126,16 @@ internal sealed class FormField
     public FormField Required()
     {
         IsRequired = true;
+        return this;
+    }
+
+    /// <summary>Shows the field only while one option of some round buttons is chosen. A hidden field keeps its value.</summary>
+    /// <param name="key">The key of the round buttons.</param>
+    /// <param name="option">The number of the option.</param>
+    public FormField ShownWith(string key, int option)
+    {
+        DecidedBy = key;
+        ShownWithOption = option;
         return this;
     }
 

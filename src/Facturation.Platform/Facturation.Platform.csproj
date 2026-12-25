@@ -3,6 +3,8 @@
   <PropertyGroup><RootNamespace>Facturation.Platform</RootNamespace></PropertyGroup>
   <ItemGroup>
     <PackageReference Include="System.Text.Json" Version="8.0.5" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
     <Reference Include="System.Net.Http" />
   </ItemGroup>
 </Project>

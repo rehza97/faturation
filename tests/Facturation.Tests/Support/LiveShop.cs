@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Facturation.App.Services;
 using Facturation.App.Services.Client;
 using Facturation.App.Views.Replica;
+using Facturation.Contracts.Shop;
 using Xunit;
 
 namespace Facturation.Tests.Support;
@@ -18,11 +20,12 @@ internal sealed class LiveShop : IDisposable
     /// <summary>The database and clock below.</summary>
     internal SecurityHarness Service => _service.Service;
 
-    /// <summary>Opens an empty shop as its owner.</summary>
+    /// <summary>Opens an empty shop as its owner. Photos of returns are optional, as most tests are about something else.</summary>
     internal static async Task<LiveShop> OpenAsync()
     {
         var shop = new LiveShop();
         await shop.SignInAsync(SecurityHarness.OwnerName, SecurityHarness.OwnerPassword);
+        Assert.Null(await SettingsStore.Current.SaveAsync(new Dictionary<string, string> { [PhotoRules.Setting] = "0" }));
         return shop;
     }
 
@@ -31,6 +34,7 @@ internal sealed class LiveShop : IDisposable
     {
         var info = await _client.SignInAsync(name, secret);
         Assert.True(info.Ok, info.ErrorCode);
+        ShopBook.User = info.Value.Username;
         SettingsStore.Current = new SettingsStore(_client, info.Value.Role);
         ShopStore.Current = new ShopStore(_client) { RetryDelay = TimeSpan.Zero };
         Assert.Null(await SettingsStore.Current.LoadAsync());

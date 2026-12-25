@@ -71,7 +71,7 @@ public static class ScreenCatalog
     private static (UserControl Screen, double Width, double Height, bool Maximized) Create(string key) => key switch
     {
         "SalesHistory" => (new RecordListScreen(SalesLists.History()), 1280, 760, true),
-        "SoldItems" => ListOf(SalesLists.SoldItems()),
+        "SoldItems" => ListOf(SoldLists.All()),
         "PurchaseHistory" => ListOf(PurchaseLists.History()),
         "StockGlobal" => ListOf(StockLists.Global()),
         "StockMovements" => ListOf(StockLists.Movements()),
@@ -81,7 +81,7 @@ public static class ScreenCatalog
         "Suppliers" => ListOf(PartyLists.Suppliers()),
         "Clients" => ListOf(PartyLists.Clients()),
         "Payments" => ListOf(AccountLists.All()),
-        "Till" => ListOf(MoneyLists.Till()),
+        "Till" => ListOf(TillLists.All()),
         "Expenses" => ListOf(MoneyLists.Expenses()),
         "Bank" => ListOf(MoneyLists.Bank()),
         "Orders" => ListOf(IntentLists.For(TradeKind.Order)),
