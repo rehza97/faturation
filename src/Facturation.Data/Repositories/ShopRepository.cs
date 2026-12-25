@@ -14,6 +14,23 @@ public sealed class ShopRepository
         return value == null ? null : Guid.Parse((string)value);
     }
 
+    /// <summary>The shop's legal name, as printed on invoices.</summary>
+    public string LegalName(UnitOfWork unit, Guid id)
+    {
+        using var command = unit.CreateCommand("SELECT legal_name FROM shop WHERE id=@id");
+        command.Parameters.AddWithValue("@id", id.ToString());
+        return (string)command.ExecuteScalar();
+    }
+
+    /// <summary>Changes the legal name. Invoices already issued keep the name they were issued with.</summary>
+    public void Rename(UnitOfWork unit, Guid id, string legalName)
+    {
+        using var command = unit.CreateCommand("UPDATE shop SET legal_name=@name WHERE id=@id");
+        command.Parameters.AddWithValue("@id", id.ToString());
+        command.Parameters.AddWithValue("@name", legalName);
+        command.ExecuteNonQuery();
+    }
+
     /// <summary>Creates the shop. The caller has already checked there is none.</summary>
     public void Insert(UnitOfWork unit, Guid id, string legalName)
     {

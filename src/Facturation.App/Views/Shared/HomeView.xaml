@@ -1,10 +1,96 @@
 <UserControl x:Class="Facturation.App.Views.Shared.HomeView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Facturation.App.Resources"
              xmlns:auto="clr-namespace:System.Windows.Automation;assembly=PresentationCore">
-    <StackPanel Margin="40">
-        <TextBlock Style="{StaticResource Title}" auto:AutomationProperties.AutomationId="Home.Welcome" Text="{Binding Welcome}" />
-        <TextBlock auto:AutomationProperties.AutomationId="Home.Role" Text="{Binding RoleLine}" />
-        <TextBlock Margin="0,24,0,0" Foreground="{StaticResource TextMuted}" Text="{Binding Placeholder}" />
-    </StackPanel>
+    <!-- The home page: a dark board, the menu as coloured blocks on the left, the greeting top right, the date bottom right. -->
+    <UserControl.Resources>
+        <Style x:Key="HomeLink" TargetType="Button">
+            <Setter Property="Foreground" Value="#F2F4F8" />
+            <Setter Property="FontFamily" Value="Segoe UI" />
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="4,0" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Frame" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <ContentPresenter.Resources>
+                                    <!-- The global TextBlock style fixes a dark colour; here the text must follow the button's colour. -->
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                        <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                        <Setter Property="FontSize" Value="{Binding FontSize, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                    </Style>
+                                </ContentPresenter.Resources>
+                            </ContentPresenter>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Frame" Property="Background" Value="#3A4458" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Frame" Property="Opacity" Value="0.4" />
+                                <Setter Property="Cursor" Value="Arrow" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+    <Grid Background="#2D2E37">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="235" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Top left: the workstation number and the logo box. Top right: the shop line and the theme sun. -->
+        <TextBlock Margin="8,12,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="30" FontWeight="Bold" Foreground="#B9BBC4" Text="1" />
+        <Border Margin="86,16,0,0" Width="178" Height="146" HorizontalAlignment="Left" VerticalAlignment="Top" Background="White">
+            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="30" Foreground="#44546A" Text="{res:Text SignIn.LogoHere}" />
+        </Border>
+        <TextBlock Margin="0,0,8,0" HorizontalAlignment="Right" VerticalAlignment="Top" FontFamily="Segoe MDL2 Assets" FontSize="26" Foreground="#FFC21A" Text="&#xE706;" />
+        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,36,60,0">
+            <TextBlock FontSize="32" FontWeight="Bold" FontStyle="Italic" Foreground="#B9BBC4" HorizontalAlignment="Right" auto:AutomationProperties.AutomationId="Home.Welcome" Text="{Binding Welcome}" />
+            <TextBlock Foreground="#B8C0CE" HorizontalAlignment="Right" auto:AutomationProperties.AutomationId="Home.Role" Text="{Binding RoleLine}" />
+        </StackPanel>
+
+        <!-- The menu: a fixed-width panel under the logo that scrolls when the list is longer than the window. -->
+        <ScrollViewer Grid.Row="1" Width="353" HorizontalAlignment="Left" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      auto:AutomationProperties.AutomationId="Home.Menu">
+            <ItemsControl ItemsSource="{Binding Groups}" Margin="14,0,0,0">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="0,0,0,24">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="16" Height="16" Fill="{Binding Colour}" VerticalAlignment="Center" Margin="3,0,6,0" />
+                                <TextBlock Foreground="White" FontSize="18" Text="{Binding Title}" />
+                            </StackPanel>
+                            <ItemsControl ItemsSource="{Binding Entries}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" Margin="20,0,0,0">
+                                            <Ellipse Width="16" Height="16" VerticalAlignment="Center" Margin="3,0,6,0"
+                                                     Fill="{Binding DataContext.Colour, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}" />
+                                            <Button Style="{StaticResource HomeLink}" Content="{Binding Text}" Command="{Binding Command}" Click="OnEntryClick" IsEnabled="{Binding IsBuilt}"
+                                                    ToolTip="{Binding Hint}" auto:AutomationProperties.AutomationId="{Binding AutomationId}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <TextBlock Grid.Row="1" Margin="0,0,42,64" HorizontalAlignment="Right" VerticalAlignment="Bottom" FontFamily="Segoe MDL2 Assets" FontSize="30" Foreground="#E5484D" Text="&#xE9CE;" />
+        <TextBlock Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,34,20" Foreground="#8E909C" FontSize="24" FontWeight="Bold"
+                   TextWrapping="NoWrap" auto:AutomationProperties.AutomationId="Home.Clock" Text="{Binding ClockText}" />
+    </Grid>
 </UserControl>

@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Threading.Tasks;
 using Facturation.App.Services.Client;
 using Facturation.App.ViewModels;
@@ -127,6 +128,50 @@ public class ShellViewModelTests
         Assert.Single(users.Users);
         await shell.ShowHomeCommand.ExecuteAsync();
         Assert.IsType<HomeViewModel>(shell.Content);
+    }
+
+    [Fact]
+    public async Task The_home_menu_lists_every_planned_screen_and_greys_out_the_ones_not_built()
+    {
+        _client.SignInResult = SignedIn("boss", "Owner");
+        var shell = NewShell();
+        await shell.StartAsync();
+        var signIn = (SignInViewModel)shell.Content;
+        signIn.Username = "boss";
+        signIn.Secret = "owner-password-1";
+        await signIn.SignInCommand.ExecuteAsync();
+
+        var home = Assert.IsType<HomeViewModel>(shell.Content);
+        var entries = home.Groups.SelectMany(g => g.Entries).ToList();
+
+        Assert.Equal(5, home.Groups.Count);
+        Assert.Contains(entries, e => e.AutomationId == "Nav.Sale" && e.IsBuilt && e.Hint == null);
+        Assert.Contains(entries, e => e.AutomationId == "Nav.NewPurchase" && e.IsBuilt && e.Hint == null);
+        Assert.All(entries, e => Assert.True(e.IsBuilt, e.AutomationId));
+        Assert.NotNull(new NavEntry("Menu.Bank", "Nav.Example", null).Hint);
+        Assert.Equal(entries.Count, entries.Select(e => e.AutomationId).Distinct().Count());
+        Assert.StartsWith("Jeudi", new HomeViewModel("a", "Owner", null, () => new System.DateTime(2026, 12, 24, 9, 5, 0)).ClockText);
+        Assert.Equal("Jeudi 24/12/2026 09:05", new HomeViewModel("a", "Owner", null, () => new System.DateTime(2026, 12, 24, 9, 5, 0)).ClockText);
+    }
+
+    [Fact]
+    public async Task Fermer_is_offered_only_while_a_working_screen_is_open_over_the_home_page()
+    {
+        _client.SignInResult = SignedIn("boss", "Owner");
+        var shell = NewShell();
+        await shell.StartAsync();
+        Assert.False(shell.IsScreenOpen);
+        var signIn = (SignInViewModel)shell.Content;
+        signIn.Username = "boss";
+        signIn.Secret = "owner-password-1";
+        await signIn.SignInCommand.ExecuteAsync();
+        Assert.False(shell.IsScreenOpen);
+
+        await shell.ShowProductsCommand.ExecuteAsync();
+        Assert.True(shell.IsScreenOpen);
+
+        await shell.ShowHomeCommand.ExecuteAsync();
+        Assert.False(shell.IsScreenOpen);
     }
 
     [Fact]

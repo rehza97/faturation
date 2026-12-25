@@ -7,6 +7,7 @@
     <PlatformTarget>x64</PlatformTarget>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Facturation.Tests" />
     <Reference Include="System.ServiceProcess" />
     <Reference Include="System.Net.Http" />
     <ProjectReference Include="..\Facturation.Core\Facturation.Core.csproj" />

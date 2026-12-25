@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Facturation.App.Services.Client;
 using Facturation.Contracts.Rpc;
+using Facturation.Contracts.Shop;
 
 namespace Facturation.Tests.Support;
 
@@ -167,6 +168,15 @@ public sealed class FakeServiceClient : IServiceClient
     public ClientResult<CustomerBalanceInfo> BalanceResult { get; set; } = ClientResult<CustomerBalanceInfo>.Success(new CustomerBalanceInfo());
 
     public Task<ClientResult<CustomerBalanceInfo>> GetCustomerBalanceAsync(string customerId) => Task.FromResult(BalanceResult);
+
+    public ClientResult<SettingsInfo> SettingsResult { get; set; } = ClientResult<SettingsInfo>.Success(new SettingsInfo());
+
+    public Task<ClientResult<SettingsInfo>> GetSettingsAsync() => Task.FromResult(SettingsResult);
+
+    public Queue<ClientResult<ShopChanges>> ShopResults { get; } = new();
+
+    public Task<ClientResult<ShopChanges>> GetShopChangesAsync(ShopChangesQuery query) =>
+        Task.FromResult(ShopResults.Count > 0 ? ShopResults.Dequeue() : ClientResult<ShopChanges>.Success(new ShopChanges()));
 
     public Task<ClientResult<UsersInfo>> ListUsersAsync() => Task.FromResult(UsersResult);
 

@@ -1,0 +1,27 @@
+<UserControl x:Class="Facturation.App.Views.Replica.QuestionDialog"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Facturation.App.Resources"
+             xmlns:auto="clr-namespace:System.Windows.Automation;assembly=PresentationCore">
+    <!-- A yes/no question: a blue "?" disc (or a yellow "!" for a warning), the question, and two buttons. -->
+    <Grid Background="White">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid Margin="22,14,18,8" VerticalAlignment="Center">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="48" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border x:Name="Disc" Width="34" Height="34" CornerRadius="17" HorizontalAlignment="Left" Background="#19B8F0">
+                <TextBlock x:Name="Mark" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="22" FontWeight="Bold" Foreground="White" Text="?" />
+            </Border>
+            <TextBlock x:Name="Message" Grid.Column="1" VerticalAlignment="Center" FontSize="13" auto:AutomationProperties.AutomationId="Question.Text" />
+        </Grid>
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,16,14">
+            <Button x:Name="YesButton" Style="{StaticResource FrameButton}" Width="76" Height="26" Margin="0,0,10,0" FontSize="13" Content="{res:Text Sale2.Yes}" Click="OnYes" auto:AutomationProperties.AutomationId="Question.Yes" />
+            <Button x:Name="NoButton" Style="{StaticResource FrameButton}" Width="76" Height="26" FontSize="13" Content="{res:Text Sale2.No}" IsCancel="True" Click="OnNo" auto:AutomationProperties.AutomationId="Question.No" />
+        </StackPanel>
+    </Grid>
+</UserControl>

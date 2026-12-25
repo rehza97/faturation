@@ -1,5 +1,8 @@
+using System;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using Facturation.App.ViewModels;
 
 namespace Facturation.App.Views.Shared;
@@ -13,7 +16,25 @@ public partial class SignInView : UserControl
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
         Loaded += (_, _) => UsernameBox.Focus();
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
+        timer.Tick += (_, _) => ShowClock();
+        Loaded += (_, _) =>
+        {
+            ShowClock();
+            timer.Start();
+        };
+        Unloaded += (_, _) => timer.Stop();
     }
+
+    /// <summary>The date and time at the bottom right, in French ("Jeudi  24/12/2026  01:20").</summary>
+    private void ShowClock()
+    {
+        var now = DateTime.Now;
+        var day = CultureInfo.GetCultureInfo("fr-FR").TextInfo.ToTitleCase(now.ToString("dddd", CultureInfo.GetCultureInfo("fr-FR")));
+        ClockText.Text = day + "  " + now.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) + "  " + now.ToString("HH:mm", CultureInfo.InvariantCulture);
+    }
+
+    private void OnQuit(object sender, RoutedEventArgs e) => Window.GetWindow(this)?.Close();
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {

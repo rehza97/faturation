@@ -1,0 +1,93 @@
+<UserControl x:Class="Facturation.App.Views.Replica.PaymentDialog"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Facturation.App.Resources"
+             xmlns:auto="clr-namespace:System.Windows.Automation;assembly=PresentationCore">
+    <!-- Payment window opened by "Caisse (Espace)": client, total, amount given, change, document kind and options. The sums on screen follow the amount typed. -->
+    <Viewbox Stretch="Uniform">
+        <Canvas Width="784" Height="560" Background="White">
+            <!-- Client. -->
+            <Border Canvas.Left="34" Canvas.Top="40" Width="50" Height="46" Background="#E3E3EE"><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="30" Foreground="#E8A317" HorizontalAlignment="Center" VerticalAlignment="Center" Text="&#xE77B;" /></Border>
+            <Border Canvas.Left="31" Canvas.Top="90" Padding="3,0" BorderBrush="#A0A0A8" BorderThickness="1" Background="White"><TextBlock FontSize="10" Text="{res:Text Pay2.Recipient}" /></Border>
+            <TextBlock Canvas.Left="91" Canvas.Top="38" FontSize="15" FontWeight="Normal" Foreground="#101419" Text="{res:Text Pay2.Client}"  />
+            <ComboBox Padding="5,0" VerticalContentAlignment="Center" x:Name="ClientBox" Canvas.Left="92" Canvas.Top="60" Width="346" Height="26" MinHeight="0" FontSize="15" FontWeight="Bold" Background="#E0E0E0" DisplayMemberPath="Name" SelectionChanged="OnClientChanged" auto:AutomationProperties.AutomationId="Pay.Client" />
+            <Button Style="{StaticResource FrameButton}" Canvas.Left="452" Canvas.Top="60" Width="28" Height="26" MinHeight="0" Padding="0" Background="White" Foreground="#101419" BorderBrush="#AEB3BC" BorderThickness="1" Content="..." Click="OnPickClient" />
+            <Ellipse x:Name="CreditDot" Canvas.Left="537" Canvas.Top="57" Width="26" Height="26" Fill="#008000" Visibility="Hidden" />
+            <TextBlock x:Name="CreditText" Canvas.Left="575" Canvas.Top="62" FontSize="13" FontWeight="Bold" Foreground="#006400" Visibility="Hidden" Text="{res:Text Sale2.CreditOk}" />
+            <TextBlock x:Name="BalanceText" Canvas.Left="576" Canvas.Top="82" FontSize="11" FontWeight="Bold" Foreground="#0000C0" Visibility="Hidden" auto:AutomationProperties.AutomationId="Pay.Balance" />
+
+            <!-- Total. -->
+            <TextBlock Canvas.Left="39" Canvas.Top="128" FontSize="24" FontWeight="Normal" Foreground="#101419" Text="{res:Text Pay2.Total}"  />
+            <TextBlock x:Name="TotalText" Canvas.Left="146" Canvas.Top="104" FontSize="84" FontWeight="Bold" Foreground="#E60000" auto:AutomationProperties.AutomationId="Pay.Total" />
+
+            <!-- Document kind and options (blue panel). -->
+            <Border Canvas.Left="447" Canvas.Top="208" Width="330" Height="192" Background="#CCCCFF" />
+            <Border Canvas.Left="447" Canvas.Top="208" Width="330" Height="27" Background="#00008B" />
+            <CheckBox x:Name="KindNote" Canvas.Left="454" Canvas.Top="202" Height="27" VerticalContentAlignment="Center" IsChecked="True" auto:AutomationProperties.AutomationId="Pay.KindBl"><TextBlock FontSize="15" FontWeight="Bold" Foreground="White" Text="{res:Text Pay2.NoteBl}" /></CheckBox>
+            <CheckBox x:Name="KindTicket" Canvas.Left="618" Canvas.Top="202" Height="27" VerticalContentAlignment="Center" auto:AutomationProperties.AutomationId="Pay.KindTicket"><TextBlock FontSize="11" FontWeight="Bold" Foreground="White" Text="{res:Text Pay2.Ticket}" /></CheckBox>
+            <CheckBox x:Name="KindInvoice" Click="OnOptionChanged" Canvas.Left="702" Canvas.Top="202" Height="27" VerticalContentAlignment="Center" auto:AutomationProperties.AutomationId="Pay.KindInvoice"><TextBlock FontSize="14" FontWeight="Bold" Foreground="White" Text="{res:Text Pay2.Invoice}" /></CheckBox>
+            <Button Style="{StaticResource FrameButton}" Canvas.Left="454" Canvas.Top="240" Height="17" MinHeight="0" Padding="3,0" Background="White" Foreground="#101419" FontSize="10" Click="OnRemark" auto:AutomationProperties.AutomationId="Pay.TabObs"><TextBlock FontSize="10" Text="{res:Text Pay2.TabObs}" /></Button>
+            <Button Style="{StaticResource FrameButton}" Canvas.Left="520" Canvas.Top="240" Height="17" MinHeight="0" Padding="3,0" Background="White" Foreground="#101419" FontSize="10" Click="OnPaper" auto:AutomationProperties.AutomationId="Pay.TabFormat"><TextBlock FontSize="10" Text="{res:Text Pay2.TabFormat}" /></Button>
+            <Button Style="{StaticResource FrameButton}" Canvas.Left="563" Canvas.Top="240" Height="17" MinHeight="0" Padding="3,0" Background="White" Foreground="#101419" FontSize="10" Click="OnCarrier" auto:AutomationProperties.AutomationId="Pay.TabDelivery"><TextBlock FontSize="10" Text="{res:Text Pay2.TabDelivery}" /></Button>
+            <Border Canvas.Left="453" Canvas.Top="259" Width="168" Height="52" BorderBrush="#B0B0DD" BorderThickness="1" Background="Transparent" />
+            <RadioButton Canvas.Left="458" Canvas.Top="261" GroupName="Price" IsChecked="True" auto:AutomationProperties.AutomationId="Pay.PriceNet"><TextBlock FontSize="12" Text="{res:Text Pay2.PriceHt}" /></RadioButton>
+            <RadioButton x:Name="PriceWithVat" Checked="OnOptionChanged" Unchecked="OnOptionChanged" Canvas.Left="458" Canvas.Top="277" GroupName="Price" auto:AutomationProperties.AutomationId="Pay.PriceWithVat"><TextBlock FontSize="12" Text="{res:Text Pay2.PriceHtVat}" /></RadioButton>
+            <RadioButton x:Name="PriceTaxIncluded" Checked="OnOptionChanged" Unchecked="OnOptionChanged" Canvas.Left="458" Canvas.Top="293" GroupName="Price" auto:AutomationProperties.AutomationId="Pay.PriceTaxIncluded"><TextBlock FontSize="12" Text="{res:Text Pay2.PriceTtc}" /></RadioButton>
+            <Border Canvas.Left="641" Canvas.Top="256" Width="130" Height="140" BorderBrush="#B0B0DD" BorderThickness="1" Background="Transparent" />
+            <TextBlock Canvas.Left="651" Canvas.Top="238" FontSize="13" Foreground="#101419" Text="{res:Text Pay2.SettleBl}" />
+            <RadioButton Tag="0" Checked="OnModeChosen" Canvas.Left="647" Canvas.Top="260" GroupName="Settle" IsChecked="True" auto:AutomationProperties.AutomationId="Pay.Cash"><TextBlock FontSize="12" Text="{res:Text Pay2.Cash}" /></RadioButton>
+            <RadioButton Tag="1" Checked="OnModeChosen" Canvas.Left="647" Canvas.Top="279" GroupName="Settle" auto:AutomationProperties.AutomationId="Pay.Card"><TextBlock FontSize="12" Text="{res:Text Pay2.Card}" /></RadioButton>
+            <RadioButton Tag="2" Checked="OnModeChosen" Canvas.Left="647" Canvas.Top="298" GroupName="Settle" auto:AutomationProperties.AutomationId="Pay.Cheque"><TextBlock FontSize="12" Text="{res:Text Pay2.Cheque}" /></RadioButton>
+            <RadioButton Tag="3" Checked="OnModeChosen" Canvas.Left="647" Canvas.Top="317" GroupName="Settle" auto:AutomationProperties.AutomationId="Pay.Transfer"><TextBlock FontSize="12" Text="{res:Text Pay2.Transfer}" /></RadioButton>
+            <RadioButton Tag="4" Checked="OnModeChosen" Canvas.Left="647" Canvas.Top="336" GroupName="Settle" auto:AutomationProperties.AutomationId="Pay.Deposit"><TextBlock FontSize="12" Text="{res:Text Pay2.Deposit}" /></RadioButton>
+            <RadioButton Tag="5" Checked="OnModeChosen" Canvas.Left="647" Canvas.Top="355" GroupName="Settle" auto:AutomationProperties.AutomationId="Pay.Other"><TextBlock FontSize="12" Text="{res:Text Pay2.Other}" /></RadioButton>
+            <RadioButton Tag="6" Checked="OnModeChosen" Canvas.Left="647" Canvas.Top="374" GroupName="Settle" auto:AutomationProperties.AutomationId="Pay.Later"><TextBlock FontSize="12" Text="{res:Text Pay2.Later}" /></RadioButton>
+            <TextBlock Canvas.Left="456" Canvas.Top="322" FontSize="12" FontWeight="Bold" Foreground="#101419" Text="{res:Text SupPay2.Vat}" />
+            <TextBlock x:Name="VatText" Canvas.Left="500" Canvas.Top="322" Width="118" TextAlignment="Right" FontSize="12" FontWeight="Bold" Foreground="#0000A0" auto:AutomationProperties.AutomationId="Pay.Vat" />
+            <TextBlock Canvas.Left="456" Canvas.Top="342" FontSize="12" FontWeight="Bold" Foreground="#101419" Text="{res:Text SupPay2.Stamp}" />
+            <TextBlock x:Name="StampText" Canvas.Left="500" Canvas.Top="342" Width="118" TextAlignment="Right" FontSize="12" FontWeight="Bold" Foreground="#0000A0" auto:AutomationProperties.AutomationId="Pay.Stamp" />
+            <TextBlock Canvas.Left="456" Canvas.Top="362" FontSize="12" FontWeight="Bold" Foreground="#101419" Text="{res:Text Pay2.Gross}" />
+            <TextBlock x:Name="GrossText" Canvas.Left="500" Canvas.Top="362" Width="118" TextAlignment="Right" FontSize="12" FontWeight="Bold" Foreground="#0000A0" auto:AutomationProperties.AutomationId="Pay.Gross" />
+
+            <!-- The bank boxes, for the modes that go through a bank. -->
+            <Canvas x:Name="BankFields" Visibility="Hidden">
+                <Border Canvas.Left="447" Canvas.Top="400" Width="330" Height="104" Background="#CCCCFF" />
+                <TextBlock Canvas.Left="454" Canvas.Top="402" FontSize="11" Foreground="#101419" Text="{res:Text Pay2.ClientBank}" />
+                <TextBox x:Name="ClientBank" Canvas.Left="454" Canvas.Top="418" Width="150" Height="24" MinHeight="0" Padding="2,0" FontSize="13" auto:AutomationProperties.AutomationId="Pay.ClientBank" />
+                <TextBlock Canvas.Left="612" Canvas.Top="402" FontSize="11" Foreground="#101419" Text="{res:Text Pay2.Piece}" />
+                <TextBox x:Name="PieceNumber" Canvas.Left="612" Canvas.Top="418" Width="158" Height="24" MinHeight="0" Padding="2,0" FontSize="13" auto:AutomationProperties.AutomationId="Pay.Piece" />
+                <TextBlock Canvas.Left="454" Canvas.Top="448" FontSize="11" Foreground="#101419" Text="{res:Text SupPay2.Bank}" />
+                <ComboBox x:Name="MyBank" DisplayMemberPath="Bank" SelectedItem="{Binding SelectedItem, ElementName=MyAccount}" Canvas.Left="454" Canvas.Top="464" Width="150" Height="26" MinHeight="0" Padding="5,0" FontSize="12" VerticalContentAlignment="Center" auto:AutomationProperties.AutomationId="Pay.MyBank" />
+                <TextBlock Canvas.Left="612" Canvas.Top="448" FontSize="11" Foreground="#101419" Text="{res:Text SupPay2.Account}" />
+                <ComboBox x:Name="MyAccount" DisplayMemberPath="Number" Canvas.Left="612" Canvas.Top="464" Width="158" Height="26" MinHeight="0" Padding="5,0" FontSize="12" VerticalContentAlignment="Center" auto:AutomationProperties.AutomationId="Pay.MyAccount" />
+            </Canvas>
+
+            <!-- Give change? -->
+            <Border Canvas.Left="41" Canvas.Top="264" Width="180" Height="60" BorderBrush="#C9C9D2" BorderThickness="1" Background="Transparent" />
+            <Border Canvas.Left="46" Canvas.Top="255" Padding="3,0" Background="White"><TextBlock FontSize="12" Text="{res:Text Pay2.GiveChange}" /></Border>
+            <RadioButton x:Name="KeepChange" Checked="OnOptionChanged" Unchecked="OnOptionChanged" Canvas.Left="48" Canvas.Top="272" GroupName="Give" auto:AutomationProperties.AutomationId="Pay.KeepChange"><TextBlock FontSize="12" Text="{res:Text Pay2.GiveNo}" /></RadioButton>
+            <RadioButton Canvas.Left="48" Canvas.Top="295" GroupName="Give" IsChecked="True" auto:AutomationProperties.AutomationId="Pay.GiveChange"><TextBlock FontSize="12" Text="{res:Text Pay2.GiveYes}" /></RadioButton>
+
+            <!-- Amount given and change. -->
+            <TextBlock Canvas.Left="39" Canvas.Top="332" FontSize="24" FontWeight="Normal" Foreground="#101419" Text="{res:Text Pay2.Paid}"  />
+            <TextBox x:Name="PaidBox" Canvas.Left="175" Canvas.Top="336" Width="186" Height="34" MinHeight="0" Background="#DCDCDC" BorderBrush="#AEB3BC" BorderThickness="1" FontSize="22" FontWeight="Bold" VerticalContentAlignment="Center" Text="0.00" TextChanged="OnPaidChanged" PreviewKeyDown="OnPaidKey" GotKeyboardFocus="OnPaidFocused" auto:AutomationProperties.AutomationId="Pay.Paid" />
+            <Button Style="{StaticResource FrameButton}" Canvas.Left="366" Canvas.Top="336" Width="46" Height="34" MinHeight="0" Padding="0" Background="White" Foreground="#101419" BorderBrush="#AEB3BC" BorderThickness="1" FontSize="14" Content="{res:Text Return2.Ok}" Click="OnPaidOk" />
+            <Canvas x:Name="ChangeArea">
+                <Border Canvas.Left="40" Canvas.Top="404" Width="737" Height="1" Background="#101419" />
+                <TextBlock Canvas.Left="39" Canvas.Top="412" FontSize="24" FontWeight="Normal" Foreground="#101419" Text="{res:Text Pay2.Change}"  />
+                <TextBlock x:Name="ChangeText" Canvas.Left="150" Canvas.Top="388" FontSize="84" FontWeight="Bold" Foreground="#008000" auto:AutomationProperties.AutomationId="Pay.Change" />
+            </Canvas>
+
+            <!-- The arrow that points at "Valider" once the amount given is confirmed. -->
+            <Path x:Name="Arrow" Canvas.Left="186" Canvas.Top="500" Fill="#00A03C" Visibility="Hidden" Data="M0,0 L52,0 L52,18 L178,18 L178,4 L252,27 L178,50 L178,38 L18,38 Q0,38 0,20 Z" />
+
+            <!-- Buttons. -->
+            <Button x:Name="ValidateButton" Style="{StaticResource FrameButton}" Canvas.Left="440" Canvas.Top="510" Width="190" Height="42" MinHeight="0" Background="White" Foreground="#101419" BorderBrush="#AEB3BC" BorderThickness="1" IsDefault="True" Click="OnValidate" auto:AutomationProperties.AutomationId="Pay.Validate">
+                <StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="18" Foreground="#0E8A3A" VerticalAlignment="Center" Text="&#xE73E;" /><TextBlock Margin="10,0,0,0" FontSize="14" VerticalAlignment="Center" Text="{res:Text Pay2.Validate}" /></StackPanel>
+            </Button>
+            <Button Style="{StaticResource FrameButton}" Canvas.Left="640" Canvas.Top="510" Width="138" Height="42" MinHeight="0" Background="White" Foreground="#101419" BorderBrush="#AEB3BC" BorderThickness="1" IsCancel="True" Click="OnCancel" auto:AutomationProperties.AutomationId="Pay.Cancel">
+                <StackPanel Orientation="Horizontal"><Border Width="30" Height="30" Background="#E03020" CornerRadius="5"><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" Text="&#xE711;" /></Border><TextBlock Margin="8,0,0,0" FontSize="14" VerticalAlignment="Center" Text="{res:Text List.Cancel}" /></StackPanel>
+            </Button>
+        </Canvas>
+    </Viewbox>
+</UserControl>

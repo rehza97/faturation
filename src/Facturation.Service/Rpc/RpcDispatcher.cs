@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using Facturation.Contracts.Rpc;
+using Facturation.Contracts.Shop;
 using Facturation.Core;
 using Facturation.Core.Commands;
 using Facturation.Core.Domain.Billing;
@@ -15,6 +16,7 @@ using Facturation.Platform.Reporting;
 using Facturation.Platform.Time;
 using Facturation.Service.Handlers;
 using Facturation.Service.Security;
+using Facturation.Service.Shop;
 
 namespace Facturation.Service.Rpc;
 
@@ -45,6 +47,8 @@ public sealed class RpcDispatcher
     private readonly DocumentRepository _documents = new();
     private readonly CashSessionRepository _cashSessions = new();
     private readonly CustomerAccountRepository _accounts = new();
+    private readonly SettingsRepository _settings = new();
+    private readonly ShopRepository _shops = new();
 
     /// <summary>Creates the dispatcher from the service's parts.</summary>
     public RpcDispatcher(CommandPipeline pipeline, SignInService signIn, SessionStore sessions, FirstRunSetup firstRun, DatabaseKeyStore keys,
@@ -105,6 +109,8 @@ public sealed class RpcDispatcher
             case RpcOperations.GetInvoice: return SignedIn(request, _ => GetInvoice(request));
             case RpcOperations.GetCashSession: return SignedInShop(request, shop => GetCashSession(shop));
             case RpcOperations.GetCustomerBalance: return SignedIn(request, _ => GetCustomerBalance(request));
+            case RpcOperations.GetSettings: return SignedInShop(request, shop => GetSettings(shop));
+            case RpcOperations.GetShopChanges: return SignedInShop(request, shop => GetShopChanges(request, shop));
             case RpcOperations.ListUsers: return OwnerOnly(request, RpcOperations.ListUsers, _ => ListUsers());
             case RpcOperations.GetRecoveryCode: return OwnerOnly(request, RpcOperations.GetRecoveryCode, _ => GetRecoveryCode());
             case RpcOperations.ConfirmRecoverySaved: return OwnerOnly(request, RpcOperations.ConfirmRecoverySaved, _ => ConfirmRecoverySaved());
@@ -311,6 +317,28 @@ public sealed class RpcDispatcher
 
         using var unit = new UnitOfWork(_database, forReadingOnly: true);
         return Succeeded(new CustomerBalanceInfo { BalanceMinor = _accounts.Balance(unit, id) });
+    }
+
+    /// <summary>What the shop saved on its settings screen; the name is the one of the shop itself, chosen at first run. The first values are in the catalogue both sides share.</summary>
+    private RpcResponse GetSettings(Guid shopId)
+    {
+        using var unit = new UnitOfWork(_database, forReadingOnly: true);
+        var values = _settings.All(unit, shopId);
+        values["ShopName"] = _shops.LegalName(unit, shopId);
+        return Succeeded(new SettingsInfo { Values = values.Select(s => new SettingValue { Name = s.Key, Value = s.Value }).ToList() });
+    }
+
+    /// <summary>What changed in the shop since the screen last asked, a part at a time.</summary>
+    private RpcResponse GetShopChanges(RpcRequest request, Guid shopId)
+    {
+        var query = ParseBody<ShopChangesQuery>(request.Body);
+        if (query == null)
+        {
+            return Refused(RpcErrors.BadRequest);
+        }
+
+        using var unit = new UnitOfWork(_database, forReadingOnly: true);
+        return Succeeded(ShopReader.Read(unit, shopId, query));
     }
 
     private static InvoiceSummary Summary(DocumentRecord d) => new()

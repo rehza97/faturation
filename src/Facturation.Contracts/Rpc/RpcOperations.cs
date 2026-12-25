@@ -47,4 +47,10 @@ public static class RpcOperations
 
     /// <summary>What a customer owes. Body: <see cref="GetCustomerBalanceQuery"/>. Answer: <see cref="CustomerBalanceInfo"/>.</summary>
     public const string GetCustomerBalance = "GetCustomerBalance";
+
+    /// <summary>Reads what changed in the shop since the last time (any signed-in role).</summary>
+    public const string GetShopChanges = "GetShopChanges";
+
+    /// <summary>The shop's saved settings. Any signed-in role. No body. Answer: <see cref="SettingsInfo"/>.</summary>
+    public const string GetSettings = "GetSettings";
 }

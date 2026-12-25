@@ -3,10 +3,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:res="clr-namespace:Facturation.App.Resources"
              xmlns:auto="clr-namespace:System.Windows.Automation;assembly=PresentationCore">
-    <Grid Margin="32,24,32,16">
+    <Grid Margin="24,14,24,10">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="400" />
+            <ColumnDefinition Width="420" />
         </Grid.ColumnDefinitions>
 
         <!-- Left: search and the list. Everyone signed in sees this. -->
@@ -34,9 +34,9 @@
                 </ListView.View>
             </ListView>
             <DockPanel Grid.Row="3" Margin="0,8,0,0" LastChildFill="False">
-                <Button DockPanel.Dock="Right" Width="110" Margin="8,0,0,0" auto:AutomationProperties.AutomationId="Customers.Next"
+                <Button DockPanel.Dock="Right" MinWidth="130" Padding="12,0" Margin="8,0,0,0" auto:AutomationProperties.AutomationId="Customers.Next"
                         Content="{res:Text Paging.Next}" Command="{Binding NextPageCommand}" />
-                <Button DockPanel.Dock="Right" Width="110" auto:AutomationProperties.AutomationId="Customers.Previous"
+                <Button DockPanel.Dock="Right" MinWidth="130" Padding="12,0" auto:AutomationProperties.AutomationId="Customers.Previous"
                         Content="{res:Text Paging.Previous}" Command="{Binding PreviousPageCommand}" />
                 <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Foreground="{StaticResource TextMuted}"
                            auto:AutomationProperties.AutomationId="Customers.PageText" Text="{Binding PageText}" />
@@ -48,24 +48,24 @@
             <StackPanel>
                 <TextBlock Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,8"
                            auto:AutomationProperties.AutomationId="Customers.ReadOnlyNotice" Text="{Binding ReadOnlyNotice}" />
-                <Border Style="{StaticResource FormCard}" Width="Auto" Padding="20">
+                <Border Style="{StaticResource FormCard}" HorizontalAlignment="Stretch" Width="Auto" Padding="16">
                     <StackPanel>
                         <TextBlock FontSize="20" FontWeight="SemiBold" auto:AutomationProperties.AutomationId="Customers.FormTitle" Text="{Binding FormTitle}" />
                         <TextBlock FontSize="15" Foreground="{StaticResource TextMuted}" auto:AutomationProperties.AutomationId="Customers.Balance" Text="{Binding BalanceText}" />
-                        <TextBlock Style="{StaticResource Label}" Margin="0,8,0,2" TextWrapping="Wrap" Text="{res:Text Customers.Code}" />
+                        <TextBlock Style="{StaticResource Label}" Margin="0,6,0,2" TextWrapping="Wrap" Text="{res:Text Customers.Code}" />
                         <TextBox auto:AutomationProperties.AutomationId="Customers.Code" IsEnabled="{Binding IsCodeEditable}" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Style="{StaticResource Label}" Margin="0,8,0,2" Text="{res:Text Customers.Name}" />
+                        <TextBlock Style="{StaticResource Label}" Margin="0,6,0,2" Text="{res:Text Customers.Name}" />
                         <TextBox auto:AutomationProperties.AutomationId="Customers.Name" IsEnabled="{Binding IsFormEditable}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Style="{StaticResource Label}" Margin="0,8,0,2" Text="{res:Text Customers.Phone}" />
+                        <TextBlock Style="{StaticResource Label}" Margin="0,6,0,2" Text="{res:Text Customers.Phone}" />
                         <TextBox auto:AutomationProperties.AutomationId="Customers.Phone" IsEnabled="{Binding IsFormEditable}" Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Style="{StaticResource Label}" Margin="0,8,0,2" Text="{res:Text Customers.Address}" />
+                        <TextBlock Style="{StaticResource Label}" Margin="0,6,0,2" Text="{res:Text Customers.Address}" />
                         <TextBox auto:AutomationProperties.AutomationId="Customers.Address" IsEnabled="{Binding IsFormEditable}" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" />
                         <StackPanel Visibility="{Binding ShowNotes, Converter={StaticResource BoolToVisibility}}">
-                            <TextBlock Style="{StaticResource Label}" Margin="0,8,0,2" Text="{res:Text Customers.Notes}" />
+                            <TextBlock Style="{StaticResource Label}" Margin="0,6,0,2" Text="{res:Text Customers.Notes}" />
                             <TextBox auto:AutomationProperties.AutomationId="Customers.Notes" IsEnabled="{Binding IsFormEditable}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64"
                                      Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" />
                         </StackPanel>
-                        <CheckBox Margin="0,12,0,0" auto:AutomationProperties.AutomationId="Customers.Active" Content="{res:Text Customers.Active}"
+                        <CheckBox Margin="0,8,0,0" auto:AutomationProperties.AutomationId="Customers.Active" Content="{res:Text Customers.Active}"
                                   IsEnabled="{Binding IsActiveEditable}" IsChecked="{Binding Active}" />
                     </StackPanel>
                 </Border>
@@ -75,10 +75,10 @@
                         <ColumnDefinition Width="12" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Button Grid.Column="0" Margin="0,12,0,0" auto:AutomationProperties.AutomationId="Customers.New"
+                    <Button Grid.Column="0" Margin="0,8,0,0" auto:AutomationProperties.AutomationId="Customers.New"
                             Style="{StaticResource MenuButton}" Foreground="{StaticResource Brand}" BorderBrush="{StaticResource Brand}"
                             Content="{res:Text Customers.New}" Command="{Binding NewCommand}" />
-                    <Button Grid.Column="2" Margin="0,12,0,0" auto:AutomationProperties.AutomationId="Customers.Save"
+                    <Button Grid.Column="2" Margin="0,8,0,0" auto:AutomationProperties.AutomationId="Customers.Save"
                             Content="{Binding SaveButtonText}" Command="{Binding SaveCommand}" />
                 </Grid>
                 <TextBlock Style="{StaticResource StatusMessage}" TextWrapping="Wrap" auto:AutomationProperties.AutomationId="Customers.Message" Text="{Binding Message}" />

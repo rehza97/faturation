@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using Facturation.Contracts.Rpc;
+using Facturation.Contracts.Shop;
 
 namespace Facturation.App.Services.Client;
 
@@ -57,6 +58,12 @@ public interface IServiceClient
 
     /// <summary>Reads what a customer owes the shop (any signed-in role).</summary>
     Task<ClientResult<CustomerBalanceInfo>> GetCustomerBalanceAsync(string customerId);
+
+    /// <summary>Reads the shop's saved settings (any signed-in role).</summary>
+    Task<ClientResult<SettingsInfo>> GetSettingsAsync();
+
+    /// <summary>Reads what changed in the shop since the given place (any signed-in role). Ask again with the returned place while there is more.</summary>
+    Task<ClientResult<ShopChanges>> GetShopChangesAsync(ShopChangesQuery query);
 
     /// <summary>Lists the shop's users (owner only).</summary>
     Task<ClientResult<UsersInfo>> ListUsersAsync();

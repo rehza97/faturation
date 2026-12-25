@@ -1,0 +1,296 @@
+<UserControl x:Class="Facturation.App.Views.Replica.NewSaleScreen"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Facturation.App.Resources"
+             xmlns:auto="clr-namespace:System.Windows.Automation;assembly=PresentationCore">
+    <!-- New sale, also used for a customer return. A grey band holds the header, the article list and the big buttons; the white area below is the basket. The basket lives only in this window. -->
+    <UserControl.Resources>
+        <Style x:Key="Small" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="#1B1F24" />
+        </Style>
+        <Style x:Key="Field" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="Padding" Value="2,0" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="BorderBrush" Value="#AEB3BC" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="BigButton" TargetType="Button">
+            <Setter Property="Width" Value="99" />
+            <Setter Property="Height" Value="83" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Margin" Value="2,0,0,0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="#F7F7FA" />
+            <Setter Property="BorderBrush" Value="#E3E3EA" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Frame" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="3">
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="38" HorizontalAlignment="Center" Text="{TemplateBinding Tag}" Foreground="{TemplateBinding Foreground}" />
+                                <TextBlock Margin="0,6,0,0" FontSize="14" HorizontalAlignment="Center" Foreground="#101419" Text="{TemplateBinding Content}" />
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Frame" Property="BorderBrush" Value="#7FA9D6" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SaleHeader" TargetType="GridViewColumnHeader">
+            <Setter Property="Background" Value="White" />
+            <Setter Property="Foreground" Value="#101419" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="4,1" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="BorderBrush" Value="#B5B8C2" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style x:Key="SaleRow" TargetType="ListViewItem">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListViewItem">
+                        <Border x:Name="Row" Background="Transparent" Padding="0,0">
+                            <GridViewRowPresenter Columns="{Binding Path=View.Columns, RelativeSource={RelativeSource AncestorType=ListView}}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="#F5E858" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Background="White" SizeChanged="OnSizeChanged">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Thin menu row. -->
+        <Menu Grid.Row="0" Background="White" FontSize="12" Foreground="#5A4A3A" Padding="2,1">
+            <Menu.Resources>
+                <Style TargetType="MenuItem"><Setter Property="FontSize" Value="11" /><Setter Property="Padding" Value="8,1" /></Style>
+            </Menu.Resources>
+            <MenuItem Header="{res:Text Sale2.MenuClose}" Click="OnClose" auto:AutomationProperties.AutomationId="NewSale.Close" />
+            <MenuItem Header="{res:Text Hist.Refresh}" Click="OnRefresh" auto:AutomationProperties.AutomationId="NewSale.Refresh" />
+            <MenuItem Header="{res:Text Sale2.MenuCalculator}" Click="OnCalculator" auto:AutomationProperties.AutomationId="NewSale.Calculator" />
+            <MenuItem Header="{res:Text Sale2.MenuImport}">
+                <MenuItem Header="{res:Text Sale2.ImportExcel}" Click="OnImportExcel" />
+                <MenuItem Header="{res:Text Sale2.ImportXml}" IsEnabled="False" ToolTip="{res:Text Menu.NotYet}" ToolTipService.ShowOnDisabled="True" />
+                <MenuItem Header="{res:Text Sale2.ImportScanner}" Click="OnImportScanner" />
+            </MenuItem>
+            <MenuItem Header="{res:Text Sale2.MenuArrival}" Click="OnArrival" auto:AutomationProperties.AutomationId="NewSale.Arrival" />
+            <MenuItem Header="{res:Text Sale2.MenuTwins}" Click="OnTwins" auto:AutomationProperties.AutomationId="NewSale.Twins" />
+            <MenuItem Header="{res:Text Sale2.MenuPriceDisplay}" Click="OnPriceDisplay" auto:AutomationProperties.AutomationId="NewSale.PriceDisplay" />
+            <MenuItem Header="عربي" IsEnabled="False" ToolTip="{res:Text Menu.NotYet}" ToolTipService.ShowOnDisabled="True" />
+        </Menu>
+
+        <!-- The grey band: header, list, buttons. -->
+        <Border Grid.Row="1" Background="#CDCDD9">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Header: title, client, price level, code, discount, margin, numbers, date. -->
+                <Grid Grid.Row="0" Height="92" Margin="0,2,0,0">
+                    <Canvas x:Name="HeaderCanvas">
+                        <Border Canvas.Left="8" Canvas.Top="2" Background="White" Padding="8,0"><TextBlock Style="{StaticResource Small}" Text="{res:Text Sale2.New}" /></Border>
+                        <TextBlock x:Name="TitleText" Canvas.Left="10" Canvas.Top="12" FontSize="38" Foreground="#101419" Text="{res:Text Sale2.Title}" />
+                        <TextBlock Canvas.Left="284" Canvas.Top="4" Style="{StaticResource Small}" Text="{res:Text Sale2.Code}" />
+                        <TextBox x:Name="CodeBox" KeyDown="OnCodeKey" Canvas.Left="284" Canvas.Top="18" Width="157" Height="30" Style="{StaticResource Field}" auto:AutomationProperties.AutomationId="NewSale.Code" />
+                        <TextBlock Tag="saleOnly" Canvas.Left="459" Canvas.Top="12" Style="{StaticResource Small}" Text="{res:Text Sale2.DiscountPv}" />
+                        <TextBox x:Name="PercentOff" Tag="saleOnly" Canvas.Left="459" Canvas.Top="26" Width="32" Style="{StaticResource Field}" Text="0" TextChanged="OnRateTyped" auto:AutomationProperties.AutomationId="NewSale.PercentOff" />
+                        <TextBlock Tag="saleOnly" Canvas.Left="495" Canvas.Top="32" Style="{StaticResource Small}" Text="%" />
+                        <TextBlock Tag="saleOnly" Canvas.Left="523" Canvas.Top="12" Style="{StaticResource Small}" Text="{res:Text Sale2.MarginPa}" />
+                        <TextBox x:Name="PercentMargin" Tag="saleOnly" Canvas.Left="523" Canvas.Top="26" Width="32" Style="{StaticResource Field}" Text="0" TextChanged="OnRateTyped" auto:AutomationProperties.AutomationId="NewSale.PercentMargin" />
+                        <TextBlock Tag="saleOnly" Canvas.Left="559" Canvas.Top="32" Style="{StaticResource Small}" Text="%" />
+                        <TextBlock Canvas.Left="586" Canvas.Top="12" Style="{StaticResource Small}" Text="{res:Text Sale2.DeliveryNo}" />
+                        <TextBlock x:Name="DeliveryNo" Canvas.Left="586" Canvas.Top="28" FontSize="15" FontWeight="Bold" Text="001/26" />
+                        <TextBlock Canvas.Left="676" Canvas.Top="12" Style="{StaticResource Small}" Text="{res:Text Sale2.InvoiceNo}" />
+                        <TextBlock x:Name="InvoiceNo" Canvas.Left="676" Canvas.Top="28" FontSize="15" FontWeight="Bold" Text="001/26" />
+                        <Grid Canvas.Left="12" Canvas.Top="58" Width="276" Height="24">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="28" />
+                            </Grid.ColumnDefinitions>
+                            <ComboBox Padding="5,0" VerticalContentAlignment="Center" x:Name="ClientBox" DisplayMemberPath="Name" SelectionChanged="OnClientChanged" Height="22" MinHeight="0" FontSize="14" FontWeight="Bold" auto:AutomationProperties.AutomationId="NewSale.Client" />
+                            <Button x:Name="PickClient" Grid.Column="1" Style="{StaticResource FrameButton}" Width="26" Height="22" Content="..." Click="OnPickClient" auto:AutomationProperties.AutomationId="NewSale.PickClient" />
+                        </Grid>
+                        <TextBlock Canvas.Left="291" Canvas.Top="58" FontSize="15" FontWeight="Bold" Foreground="#0000F0" Text="{res:Text Sale2.PublicPrice}" />
+                        <Ellipse Canvas.Left="409" Canvas.Top="60" Width="16" Height="16" Fill="#0E8A3A" />
+                        <TextBlock Canvas.Left="434" Canvas.Top="58" FontSize="15" Foreground="#101419" Text="{res:Text Sale2.CreditOk}" />
+                        <TextBlock x:Name="BalanceText" Canvas.Left="575" Canvas.Top="61" FontSize="12" FontWeight="Bold" Foreground="#0000C0" />
+                    </Canvas>
+                    <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,18,10,0">
+                        <TextBlock Style="{StaticResource Small}" HorizontalAlignment="Right" Text="{res:Text Sale2.SaleOf}" />
+                        <TextBox Width="108" Style="{StaticResource Field}" x:Name="SaleDate" Margin="0,2,0,0" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- Article list: five columns sized in proportion to the window. -->
+                <ListView x:Name="Articles" MouseDoubleClick="OnArticleDoubleClick" Grid.Row="1" Height="92" Margin="12,0,26,0" SelectionMode="Single" BorderThickness="0" Background="Transparent"
+                          ItemContainerStyle="{StaticResource SaleRow}" auto:AutomationProperties.AutomationId="NewSale.Articles"
+                          ScrollViewer.VerticalScrollBarVisibility="Visible" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListView.View>
+                        <GridView ColumnHeaderContainerStyle="{StaticResource SaleHeader}">
+                            <GridViewColumn Header="{res:Text Sale2.ColList}" DisplayMemberBinding="{Binding Name}" />
+                            <GridViewColumn Header="{res:Text List.ColRef}" DisplayMemberBinding="{Binding Reference}" />
+                            <GridViewColumn Header="{res:Text Articles.ColFamily}" DisplayMemberBinding="{Binding Family}" />
+                            <GridViewColumn Header="{res:Text Sale2.ColQty}">
+                                <GridViewColumn.CellTemplate><DataTemplate><TextBlock HorizontalAlignment="Center" Text="{Binding Stock}" /></DataTemplate></GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                            <GridViewColumn Header="{res:Text Sale2.ColPrice}">
+                                <GridViewColumn.CellTemplate><DataTemplate><TextBlock HorizontalAlignment="Right" Text="{Binding SalePriceText}" /></DataTemplate></GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+
+                <!-- Buttons row. -->
+                <Grid Grid.Row="2" Height="108" Margin="6,12,6,0">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
+                        <StackPanel x:Name="BasketChoices" Width="84" Margin="0,0,2,0">
+                            <CheckBox IsChecked="True" Margin="0,0,0,2" Click="OnBasketChosen" auto:AutomationProperties.AutomationId="NewSale.Basket1"><TextBlock FontSize="11" Text="{res:Text Sale2.Basket1}" /></CheckBox>
+                            <CheckBox Margin="0,0,0,2" Click="OnBasketChosen" auto:AutomationProperties.AutomationId="NewSale.Basket2"><TextBlock FontSize="11" Text="{res:Text Sale2.Basket2}" /></CheckBox>
+                            <CheckBox Margin="0,0,0,2" Click="OnBasketChosen" auto:AutomationProperties.AutomationId="NewSale.Basket3"><TextBlock FontSize="11" Text="{res:Text Sale2.Basket3}" /></CheckBox>
+                            <CheckBox Margin="0,0,0,2" Click="OnBasketChosen" auto:AutomationProperties.AutomationId="NewSale.Basket4"><TextBlock FontSize="11" Text="{res:Text Sale2.Basket4}" /></CheckBox>
+                        </StackPanel>
+                        <Button Style="{StaticResource BigButton}" Width="118" Tag="&#xE749;" Foreground="#44546A" Content="{res:Text Sale2.Till}" Click="OnTill" auto:AutomationProperties.AutomationId="NewSale.Till" />
+                        <Button Style="{StaticResource BigButton}" Width="121" Tag="&#xE72C;" Foreground="#1F9D3A" x:Name="CancelSale" Click="OnCancelSale" Content="{res:Text Sale2.CancelSale}" auto:AutomationProperties.AutomationId="NewSale.Cancel" />
+                        <Border Margin="129,0,0,0" Width="113" Height="85" Background="#DCDCE6" BorderBrush="#AEB3BC" BorderThickness="1" VerticalAlignment="Top">
+                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" Foreground="#57606A" Text="{res:Text Sale2.Picture}" />
+                        </Border>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                        <Button Style="{StaticResource BigButton}" Tag="&#xE735;" Foreground="#101419" Content="{res:Text Sale2.Favourites}" Click="OnFavourites" auto:AutomationProperties.AutomationId="NewSale.Favourites" />
+                        <Button Style="{StaticResource BigButton}" Tag="&#xE721;" Foreground="#101419" Content="{res:Text Sale2.Price}" Click="OnPriceDisplay" auto:AutomationProperties.AutomationId="NewSale.Price" />
+                        <Button Style="{StaticResource BigButton}" Tag="&#xE738;" Foreground="#1479F0" Content="{res:Text List.Delete}" Click="OnRemoveLine" auto:AutomationProperties.AutomationId="NewSale.Remove" />
+                        <Button Style="{StaticResource BigButton}" Tag="&#xE710;" Foreground="#1479F0" Content="{res:Text List.Add}" Click="OnAddLine" auto:AutomationProperties.AutomationId="NewSale.Add" />
+                    </StackPanel>
+                    <TextBlock x:Name="ClientName" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,40,0,0" FontSize="20" Foreground="#101419" auto:AutomationProperties.AutomationId="NewSale.ClientName" />
+                    <CheckBox x:Name="Undelivered" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,120,0" auto:AutomationProperties.AutomationId="NewSale.Undelivered"><TextBlock FontSize="11" Text="{res:Text Sale2.Undelivered}" /></CheckBox>
+                    <TextBlock HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,18,0" Style="{StaticResource Small}" Text="{res:Text Sale2.BasketLabel}" />
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- The basket, hidden while empty. The row template repeats the column shares of the header; the selected line is dark blue. -->
+        <DockPanel x:Name="BasketArea" Grid.Row="2" Visibility="Hidden">
+            <Grid DockPanel.Dock="Top" Height="26" Background="#EDEDED">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="200*" />
+                    <ColumnDefinition Width="40*" MinWidth="26" />
+                    <ColumnDefinition Width="220*" MinWidth="80" />
+                    <ColumnDefinition Width="1090*" />
+                    <ColumnDefinition Width="370*" />
+                    <ColumnDefinition Width="180*" MinWidth="50" />
+                    <ColumnDefinition Width="180*" MinWidth="76" />
+                    <ColumnDefinition Width="80*" MinWidth="44" />
+                    <ColumnDefinition Width="262*" MinWidth="90" />
+                    <ColumnDefinition Width="10" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="1" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="12" FontWeight="SemiBold" TextWrapping="NoWrap" Text="{res:Text Sale2.BasketNo}" />
+                <TextBlock Grid.Column="2" Margin="8,0,4,0" VerticalAlignment="Center" HorizontalAlignment="Left" FontSize="12" FontWeight="SemiBold" TextWrapping="NoWrap" Text="{res:Text List.ColRef}" />
+                <TextBlock Grid.Column="3" Margin="8,0,4,0" VerticalAlignment="Center" HorizontalAlignment="Left" FontSize="12" FontWeight="SemiBold" TextWrapping="NoWrap" Text="{res:Text Sale2.BasketLabelDesignation}" />
+                <TextBlock Grid.Column="4" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Left" FontSize="12" FontWeight="SemiBold" TextWrapping="NoWrap" Text="{res:Text Articles.ColFamily}" />
+                <TextBlock Grid.Column="5" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="12" FontWeight="SemiBold" TextWrapping="NoWrap" Text="{res:Text Sale2.Delivered}" />
+                <TextBlock Grid.Column="6" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" TextWrapping="NoWrap" Text="{res:Text Sale2.ColPrice}" />
+                <TextBlock Grid.Column="7" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="12" FontWeight="SemiBold" TextWrapping="NoWrap" Text="{res:Text Sale2.ColQty}" />
+                <TextBlock Grid.Column="8" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" TextWrapping="NoWrap" Text="{res:Text Sale2.ColTotal}" />
+            </Grid>
+            <ListBox x:Name="Basket" BorderThickness="0" Background="White" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" MouseDoubleClick="OnLineDoubleClick" auto:AutomationProperties.AutomationId="NewSale.Basket">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="auto:AutomationProperties.AutomationId" Value="{Binding Article.Reference}" />
+                        <Setter Property="Foreground" Value="#101419" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Grid Height="25" Background="White">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="200*" />
+                                            <ColumnDefinition Width="40*" MinWidth="26" />
+                                            <ColumnDefinition Width="220*" MinWidth="80" />
+                                            <ColumnDefinition Width="1090*" />
+                                            <ColumnDefinition Width="370*" />
+                                            <ColumnDefinition Width="180*" MinWidth="50" />
+                                            <ColumnDefinition Width="180*" MinWidth="76" />
+                                            <ColumnDefinition Width="80*" MinWidth="44" />
+                                            <ColumnDefinition Width="262*" MinWidth="90" />
+                                            <ColumnDefinition Width="10" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border x:Name="Bar" Grid.Column="1" Grid.ColumnSpan="9" />
+                                        <TextBlock Grid.Column="1" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="13" FontWeight="Bold" Foreground="{TemplateBinding Foreground}" TextWrapping="NoWrap" Text="{Binding Number}" />
+                                        <TextBlock Grid.Column="2" Margin="8,0,4,0" VerticalAlignment="Center" HorizontalAlignment="Left" FontSize="13" FontWeight="Bold" Foreground="{TemplateBinding Foreground}" TextWrapping="NoWrap" Text="{Binding Article.Reference}" />
+                                        <Border x:Name="NameCell" Grid.Column="3" Margin="8,0,4,0" HorizontalAlignment="Left" VerticalAlignment="Center" Background="#F5E858"><TextBlock FontSize="15" FontWeight="Bold" Foreground="{TemplateBinding Foreground}" TextWrapping="NoWrap" Text="{Binding Article.Name}" /></Border>
+                                        <TextBlock Grid.Column="4" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Left" FontSize="13" FontWeight="Bold" Foreground="{TemplateBinding Foreground}" TextWrapping="NoWrap" Text="{Binding Article.Family}" />
+                                        <TextBlock x:Name="DeliveredCell" Grid.Column="5" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="13" FontWeight="Bold" Foreground="#1F9D3A" TextWrapping="NoWrap" Text="{Binding DeliveredText}" />
+                                        <TextBlock Grid.Column="6" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="13" FontWeight="Bold" Foreground="{TemplateBinding Foreground}" TextWrapping="NoWrap" Text="{Binding PriceText}" />
+                                        <TextBlock Grid.Column="7" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="13" FontWeight="Bold" Foreground="{TemplateBinding Foreground}" TextWrapping="NoWrap" Text="{Binding QuantityText}" />
+                                        <TextBlock Grid.Column="8" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="13" FontWeight="Bold" Foreground="{TemplateBinding Foreground}" TextWrapping="NoWrap" Text="{Binding TotalText}" />
+                                    </Grid>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter Property="Foreground" Value="White" />
+                                            <Setter TargetName="Bar" Property="Background" Value="#00008B" />
+                                            <Setter TargetName="NameCell" Property="Background" Value="Transparent" />
+                                            <Setter TargetName="DeliveredCell" Property="Foreground" Value="White" />
+                                        </Trigger>
+                                        <DataTrigger Binding="{Binding IsReturn}" Value="True">
+                                            <Setter TargetName="DeliveredCell" Property="Foreground" Value="#F04040" />
+                                        </DataTrigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+            </ListBox>
+        </DockPanel>
+
+        <!-- Bottom: article count and profit on the left, document discount and the big total on the right. -->
+        <Grid Grid.Row="3" Height="130" Background="White">
+            <Border VerticalAlignment="Top" Height="1" Background="#C9CCD3" />
+            <StackPanel x:Name="CountArea" HorizontalAlignment="Left" Margin="14,8,0,0">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock FontSize="20" VerticalAlignment="Bottom" Text="{res:Text Sale2.ArticleCount}" />
+                    <TextBlock x:Name="ArticleCount" auto:AutomationProperties.AutomationId="NewSale.Count" FontSize="30" FontWeight="Bold" Margin="6,0,0,0" Text="0" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock FontSize="13" Foreground="#8A909A" Text="{res:Text Sale2.Profit}" />
+                    <TextBlock x:Name="ProfitDetail" Margin="14,0,0,0" FontSize="12" Foreground="#B0B4BC" />
+                </StackPanel>
+            </StackPanel>
+            <StackPanel x:Name="DiscountArea" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,14,0">
+                <Button Style="{StaticResource FrameButton}" Width="30" Height="20" x:Name="DiscountUnit" Content="DA" FontSize="11" Click="OnDiscountUnit" auto:AutomationProperties.AutomationId="NewSale.DiscountUnit" />
+                <TextBlock Margin="10,0,6,0" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" Text="{res:Text Sale2.DocDiscount}" />
+                <TextBox x:Name="DiscountBox" Width="60" Style="{StaticResource Field}" Height="20" Text="0" auto:AutomationProperties.AutomationId="NewSale.Discount" />
+                <Button Style="{StaticResource FrameButton}" Width="24" Height="20" Margin="2,0,0,0" Content="OK" FontSize="10" Click="OnDiscountOk" auto:AutomationProperties.AutomationId="NewSale.DiscountOk" />
+            </StackPanel>
+            <TextBlock HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,14,-8" FontSize="84" FontWeight="Bold" Foreground="#F00000" Text="0.00" x:Name="Total" auto:AutomationProperties.AutomationId="NewSale.Total" />
+            <TextBlock x:Name="UserLine" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16,0,0,2" FontSize="12" />
+        </Grid>
+    </Grid>
+</UserControl>

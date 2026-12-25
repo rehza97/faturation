@@ -28,26 +28,6 @@ public sealed class IncompatibleViewModel : ViewModelBase
     public string Body { get; }
 }
 
-/// <summary>The home screen after sign-in. Today it only greets; the sales, stock and customer areas are added to it feature by feature.</summary>
-public sealed class HomeViewModel : ViewModelBase
-{
-    /// <summary>Creates the screen.</summary>
-    public HomeViewModel(string username, string role)
-    {
-        Welcome = Texts.Format("Home.Welcome", username);
-        RoleLine = Texts.Format("Home.Role", RoleNames.For(role));
-    }
-
-    /// <summary>"Bonjour &lt;name&gt;".</summary>
-    public string Welcome { get; }
-
-    /// <summary>The person's role in words.</summary>
-    public string RoleLine { get; }
-
-    /// <summary>A note that the working areas are not there yet.</summary>
-    public string Placeholder => Texts.Get("Home.Placeholder");
-}
-
 /// <summary>The French word for a role.</summary>
 public static class RoleNames
 {

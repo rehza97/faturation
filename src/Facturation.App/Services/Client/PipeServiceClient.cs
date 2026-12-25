@@ -4,6 +4,7 @@ using System.IO.Pipes;
 using System.Threading;
 using System.Threading.Tasks;
 using Facturation.Contracts.Rpc;
+using Facturation.Contracts.Shop;
 using Facturation.Platform.Ipc;
 
 namespace Facturation.App.Services.Client;
@@ -105,6 +106,12 @@ public sealed class PipeServiceClient : IServiceClient, IDisposable
     /// <inheritdoc />
     public Task<ClientResult<CustomerBalanceInfo>> GetCustomerBalanceAsync(string customerId) =>
         CallAsync<CustomerBalanceInfo>(RpcOperations.GetCustomerBalance, new GetCustomerBalanceQuery { Id = customerId }, useSession: true);
+
+    /// <inheritdoc />
+    public Task<ClientResult<SettingsInfo>> GetSettingsAsync() => CallAsync<SettingsInfo>(RpcOperations.GetSettings, null, useSession: true);
+
+    /// <inheritdoc />
+    public Task<ClientResult<ShopChanges>> GetShopChangesAsync(ShopChangesQuery query) => CallAsync<ShopChanges>(RpcOperations.GetShopChanges, query, useSession: true);
 
     /// <inheritdoc />
     public Task<ClientResult<UsersInfo>> ListUsersAsync() => CallAsync<UsersInfo>(RpcOperations.ListUsers, null, useSession: true);

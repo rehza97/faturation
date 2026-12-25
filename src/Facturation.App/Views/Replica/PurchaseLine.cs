@@ -1,0 +1,50 @@
+using System;
+using System.Globalization;
+
+namespace Facturation.App.Views.Replica;
+
+/// <summary>One line of a purchase: an article, what it cost and what it will be sold for.</summary>
+public sealed class PurchaseLine
+{
+    /// <summary>Creates a line.</summary>
+    public PurchaseLine(ShopArticle article, decimal quantity, decimal cost, decimal price)
+    {
+        Article = article;
+        Quantity = quantity;
+        Cost = cost;
+        Price = price;
+    }
+
+    /// <summary>The article.</summary>
+    public ShopArticle Article { get; }
+
+    /// <summary>The order of arrival, from 1.</summary>
+    public int Number { get; set; }
+
+    /// <summary>The quantity bought.</summary>
+    public decimal Quantity { get; set; }
+
+    /// <summary>The purchase price of one unit.</summary>
+    public decimal Cost { get; set; }
+
+    /// <summary>The sale price of one unit.</summary>
+    public decimal Price { get; set; }
+
+    /// <summary>What the line costs.</summary>
+    public decimal Total => ShopTaxes.Line(Quantity, Cost);
+
+    /// <summary>The quantity as shown.</summary>
+    public string QuantityText => Quantity.ToString("0.###", CultureInfo.InvariantCulture);
+
+    /// <summary>The purchase price as shown.</summary>
+    public string CostText => ScreenAmounts.Format(Cost);
+
+    /// <summary>The sale price as shown.</summary>
+    public string PriceText => ScreenAmounts.Format(Price);
+
+    /// <summary>The total as shown.</summary>
+    public string TotalText => ScreenAmounts.Format(Total);
+
+    /// <summary>The margin over the purchase price in percent, or nothing when the article cost nothing.</summary>
+    public string MarginText => Cost == 0m ? string.Empty : Math.Round((Price - Cost) * 100m / Cost, 2).ToString("0.##", CultureInfo.InvariantCulture);
+}

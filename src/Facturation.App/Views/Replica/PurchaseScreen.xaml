@@ -1,0 +1,187 @@
+<UserControl x:Class="Facturation.App.Views.Replica.PurchaseScreen"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Facturation.App.Resources"
+             xmlns:auto="clr-namespace:System.Windows.Automation;assembly=PresentationCore">
+    <UserControl.Resources>
+        <!-- The two parts of a date box, at the height of the box; the other buttons have a style of their own. -->
+        <Style TargetType="Button"><Setter Property="Margin" Value="0" /></Style>
+        <Style TargetType="DatePickerTextBox"><Setter Property="MinHeight" Value="0" /><Setter Property="Padding" Value="2,0" /><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
+    </UserControl.Resources>
+    <!-- New purchase: supplier line, then either the toolbar or the strip where one article line is typed, the table of lines, and the totals. -->
+    <Grid Background="White">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="112" />
+            <RowDefinition Height="118" />
+            <RowDefinition Height="26" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="70" />
+        </Grid.RowDefinitions>
+
+        <Menu Background="White" Foreground="#5A4A3A" Padding="2,1">
+            <Menu.Resources>
+                <Style TargetType="MenuItem"><Setter Property="FontSize" Value="11" /><Setter Property="Padding" Value="8,1" /></Style>
+            </Menu.Resources>
+            <MenuItem Header="{res:Text Sale2.MenuClose}" Click="OnFinish" />
+            <MenuItem Header="{res:Text Sale2.MenuCalculator}" Click="OnCalculator" />
+            <MenuItem Header="{res:Text Sale2.MenuImport}" Click="OnImport" />
+        </Menu>
+
+        <!-- Title and the values chosen in the first step. -->
+        <Grid Grid.Row="1">
+            <Canvas>
+                <TextBlock Canvas.Left="10" Canvas.Top="2" FontSize="44" Text="{res:Text Purchase2.Title}" />
+                <TextBlock x:Name="Debt" Canvas.Left="315" Canvas.Top="46" FontSize="14" FontWeight="Bold" Foreground="#E00000" />
+                <TextBlock Canvas.Left="10" Canvas.Top="76" FontSize="14" Text="{res:Text Purchase2.Date}" />
+                <DatePicker Language="fr-FR" Height="28" MinHeight="0" Padding="2,0" VerticalContentAlignment="Center" x:Name="PurchaseDate" Canvas.Left="46" Canvas.Top="70" Width="112" FontSize="13" />
+                <TextBlock Canvas.Left="168" Canvas.Top="76" FontSize="14" Text="{res:Text Purchase2.Supplier}" />
+                <ComboBox Padding="5,0" VerticalContentAlignment="Center" x:Name="Supplier" Canvas.Left="254" Canvas.Top="72" Width="218" Height="26" MinHeight="0" FontSize="14" FontWeight="Bold" DisplayMemberPath="Name" SelectionChanged="OnSupplierChanged" auto:AutomationProperties.AutomationId="Purchase.ScreenSupplier" />
+                <TextBlock Canvas.Left="478" Canvas.Top="76" FontSize="14" Text="{res:Text Purchase2.NoteNo}" />
+                <TextBox x:Name="ReceiptNo" Canvas.Left="530" Canvas.Top="72" Width="82" Height="26" MinHeight="0" Padding="2,0" FontSize="15" FontWeight="Bold" auto:AutomationProperties.AutomationId="Purchase.ScreenReceiptNo" />
+                <TextBlock Canvas.Left="632" Canvas.Top="76" FontSize="14" Text="{res:Text Purchase2.FactNo}" />
+                <TextBox x:Name="InvoiceNo" Canvas.Left="690" Canvas.Top="72" Width="90" Height="26" MinHeight="0" Padding="2,0" FontSize="14" />
+            </Canvas>
+            <StackPanel HorizontalAlignment="Right" Margin="0,14,80,0" Width="134">
+                <TextBlock FontSize="12" Text="{res:Text Purchase2.Barcode}" />
+                <TextBox x:Name="Barcode" Height="26" MinHeight="0" Padding="2,0" FontSize="14" KeyDown="OnBarcodeKey" auto:AutomationProperties.AutomationId="Purchase.Barcode" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Toolbar, shown while no line is being typed. -->
+        <Grid x:Name="Tools" Grid.Row="2">
+            <TextBlock Margin="8,0,0,0" FontSize="16" Text="{res:Text Purchase2.Articles}" />
+            <StackPanel Orientation="Horizontal" Margin="4,24,0,0">
+                <Button Style="{StaticResource ToolButton}" Width="100" Tag="&#xE710;" Foreground="#1479F0" Content="{res:Text List.Add}" Click="OnAdd" auto:AutomationProperties.AutomationId="Purchase.Add" />
+                <Button Style="{StaticResource ToolButton}" Width="100" Tag="&#xE738;" Foreground="#1479F0" Content="{res:Text List.Delete}" Click="OnRemove" auto:AutomationProperties.AutomationId="Purchase.Remove" />
+                <Button Style="{StaticResource ToolButton}" Width="100" Tag="&#xE70F;" Foreground="#2C7BB6" Content="{res:Text List.Edit}" Click="OnEdit" auto:AutomationProperties.AutomationId="Purchase.Edit" />
+                <StackPanel>
+                    <TextBlock FontSize="13" Text="{res:Text Purchase2.SortBy}" />
+                    <RadioButton GroupName="PurchaseSort" IsChecked="True" Checked="OnSort"><TextBlock FontSize="13" Text="{res:Text Purchase2.SortArrival}" /></RadioButton>
+                    <RadioButton x:Name="SortByName" GroupName="PurchaseSort" Checked="OnSort" auto:AutomationProperties.AutomationId="Purchase.SortName"><TextBlock FontSize="13" Text="{res:Text Purchase2.SortName}" /></RadioButton>
+                    <RadioButton GroupName="PurchaseSort" IsEnabled="False"><TextBlock FontSize="13" Text="{res:Text Purchase2.SortNew}" /></RadioButton>
+                </StackPanel>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,4,0">
+                <Button Style="{StaticResource ToolButton}" Width="100" Tag="&#xE749;" Foreground="#44546A" Content="{res:Text List.Print}" IsEnabled="False" />
+                <Button Style="{StaticResource ToolButton}" Width="100" Tag="&#xE711;" Foreground="#E03020" Content="{res:Text Sale2.MenuClose}" Click="OnFinish" auto:AutomationProperties.AutomationId="Purchase.Finish" />
+            </StackPanel>
+        </Grid>
+
+        <!-- The strip where the line's prices and quantity are typed; it takes the toolbar's place. -->
+        <Grid x:Name="Entry" Grid.Row="2" Visibility="Collapsed">
+            <Canvas>
+                    <TextBlock Canvas.Left="6" Canvas.Top="2" FontSize="13" FontWeight="Bold" Foreground="#101419" Text="{res:Text Purchase2.EntryArticle}" />
+                    <TextBlock x:Name="EntryName" Canvas.Left="102" Canvas.Top="1" FontSize="15" FontWeight="Bold" Foreground="#0000F0" auto:AutomationProperties.AutomationId="Purchase.EntryName" />
+                    <TextBlock Canvas.Left="6" Canvas.Top="22" FontSize="13" FontWeight="Bold" Foreground="#101419" Text="{res:Text Purchase2.EntryRef}" />
+                    <TextBlock x:Name="EntryReference" Canvas.Left="102" Canvas.Top="22" FontSize="14" FontWeight="Bold" Foreground="#C00080" auto:AutomationProperties.AutomationId="Purchase.EntryReference" />
+                    <TextBlock Canvas.Left="6" Canvas.Top="42" FontSize="13" FontWeight="Bold" Foreground="#101419" Text="{res:Text Purchase2.EntryFamily}" />
+                    <TextBlock x:Name="EntryFamily" Canvas.Left="102" Canvas.Top="42" FontSize="14" FontWeight="Bold" Foreground="#1F9D3A" auto:AutomationProperties.AutomationId="Purchase.EntryFamily" />
+                    <TextBlock Canvas.Left="6" Canvas.Top="86" FontSize="13" FontWeight="Bold" Foreground="#101419" Text="{res:Text Purchase2.EntryStock}" />
+                    <TextBlock x:Name="EntryStock" Canvas.Left="90" Canvas.Top="86" FontSize="14" FontWeight="Bold" Foreground="#0000F0" auto:AutomationProperties.AutomationId="Purchase.EntryStock" />
+                    <TextBlock Canvas.Left="334" Canvas.Top="0" FontSize="13" FontWeight="Bold" Foreground="#101419" Text="{res:Text Purchase2.EntryCost}" />
+                    <TextBlock Canvas.Left="396" Canvas.Top="1" FontSize="11" FontWeight="Normal" Foreground="#101419" Text="{res:Text Purchase2.EntryVat}" />
+                    <TextBox x:Name="EntryCost" Canvas.Left="334" Canvas.Top="18" Width="112" Height="28" MinHeight="0" Padding="2,0" FontSize="19" FontWeight="Bold" Foreground="#0000C8" auto:AutomationProperties.AutomationId="Purchase.EntryCost" />
+                    <TextBlock Canvas.Left="456" Canvas.Top="24" FontSize="12" FontWeight="Normal" Foreground="#101419" Text="{res:Text Purchase2.EntryUnit}" />
+                    <TextBlock Canvas.Left="334" Canvas.Top="54" FontSize="13" FontWeight="Bold" Foreground="#101419" Text="{res:Text Purchase2.EntryPrice}" />
+                    <TextBlock Canvas.Left="400" Canvas.Top="54" FontSize="13" FontWeight="Bold" Foreground="#0000F0" Text="{res:Text Sale2.PublicPrice}" />
+                    <TextBox x:Name="EntryPrice" Canvas.Left="334" Canvas.Top="74" Width="112" Height="28" MinHeight="0" Padding="2,0" FontSize="19" FontWeight="Bold" Foreground="#0000C8" auto:AutomationProperties.AutomationId="Purchase.EntryPrice" />
+                    <TextBlock Canvas.Left="456" Canvas.Top="80" FontSize="12" FontWeight="Normal" Foreground="#101419" Text="{res:Text Purchase2.EntryUnit}" />
+                    <TextBlock Canvas.Left="578" Canvas.Top="0" FontSize="14" FontWeight="Bold" Foreground="#101419" Text="{res:Text Sale2.ColQty}" />
+                    <TextBox x:Name="EntryQuantity" Canvas.Left="578" Canvas.Top="18" Width="98" Height="28" MinHeight="0" Padding="2,0" FontSize="19" FontWeight="Bold" Foreground="#0000C8" auto:AutomationProperties.AutomationId="Purchase.EntryQuantity" />
+                    <TextBlock Canvas.Left="686" Canvas.Top="24" FontSize="13" FontWeight="Normal" Foreground="#101419" Text="{res:Text Purchase2.EntryUnitShort}" />
+            </Canvas>
+            <StackPanel HorizontalAlignment="Right" Margin="0,20,70,0">
+                <Button Style="{StaticResource FrameButton}" Width="90" Height="34" Margin="0,0,0,10" FontSize="14" Content="{res:Text Return2.Ok}" IsDefault="True" Click="OnEntryOk" auto:AutomationProperties.AutomationId="Purchase.EntryOk" />
+                <Button Style="{StaticResource FrameButton}" Width="90" Height="34" FontSize="14" Content="{res:Text List.Cancel}" Click="OnEntryCancel" auto:AutomationProperties.AutomationId="Purchase.EntryCancel" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Table of lines. The row template repeats the column shares of this header. -->
+        <Grid Grid.Row="3" Margin="12,0,24,0" Background="#FAFAC8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="58*" />
+                <ColumnDefinition Width="234*" />
+                <ColumnDefinition Width="533*" />
+                <ColumnDefinition Width="139*" />
+                <ColumnDefinition Width="85*" />
+                <ColumnDefinition Width="184*" />
+                <ColumnDefinition Width="180*" />
+                <ColumnDefinition Width="74*" />
+                <ColumnDefinition Width="404*" />
+            </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Margin="4,0" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="12" FontWeight="Normal" TextWrapping="NoWrap" Text="{res:Text Sale2.BasketNo}" />
+                <TextBlock Grid.Column="1" Margin="4,0" VerticalAlignment="Center" HorizontalAlignment="Left" FontSize="12" FontWeight="Bold" TextWrapping="NoWrap" Text="{res:Text List.ColRef}" />
+                <TextBlock Grid.Column="2" Margin="4,0" VerticalAlignment="Center" HorizontalAlignment="Left" FontSize="12" FontWeight="Bold" TextWrapping="NoWrap" Text="{res:Text Sale2.BasketLabelDesignation}" />
+                <TextBlock Grid.Column="3" Margin="4,0" VerticalAlignment="Center" HorizontalAlignment="Left" FontSize="12" FontWeight="Bold" TextWrapping="NoWrap" Text="{res:Text Articles.ColFamily}" />
+                <TextBlock Grid.Column="4" Margin="4,0" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="12" FontWeight="Normal" TextWrapping="NoWrap" Text="{res:Text Purchase2.ColMargin}" />
+                <TextBlock Grid.Column="5" Margin="4,0" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="12" FontWeight="Normal" TextWrapping="NoWrap" Text="{res:Text Purchase2.ColPrice}" />
+                <TextBlock Grid.Column="6" Margin="4,0" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="12" FontWeight="Normal" TextWrapping="NoWrap" Text="{res:Text Purchase2.ColCost}" />
+                <TextBlock Grid.Column="7" Margin="4,0" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="12" FontWeight="Normal" TextWrapping="NoWrap" Text="{res:Text Sale2.ColQty}" />
+                <TextBlock Grid.Column="8" Margin="4,0" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="12" FontWeight="Normal" TextWrapping="NoWrap" Text="{res:Text Purchase2.ColTotal}" />
+        </Grid>
+        <ListBox x:Name="Lines" Grid.Row="4" Margin="12,0,24,0" BorderThickness="0" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" MouseDoubleClick="OnLineDoubleClick" auto:AutomationProperties.AutomationId="Purchase.Lines">
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="auto:AutomationProperties.AutomationId" Value="{Binding Article.Reference}" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ListBoxItem">
+                                <Grid x:Name="Row" Height="24" Background="White">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="58*" />
+                                    <ColumnDefinition Width="234*" />
+                                    <ColumnDefinition Width="533*" />
+                                    <ColumnDefinition Width="139*" />
+                                    <ColumnDefinition Width="85*" />
+                                    <ColumnDefinition Width="184*" />
+                                    <ColumnDefinition Width="180*" />
+                                    <ColumnDefinition Width="74*" />
+                                    <ColumnDefinition Width="404*" />
+                                </Grid.ColumnDefinitions>
+                                <Border x:Name="QuantityCell" Grid.Column="7" Background="#F4C400" />
+                                <TextBlock Grid.Column="0" Margin="4,0" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="14" FontWeight="Bold" Foreground="#101419" TextWrapping="NoWrap" Text="{Binding Number}" />
+                                <TextBlock Grid.Column="1" Margin="4,0" VerticalAlignment="Center" HorizontalAlignment="Left" FontSize="14" FontWeight="Bold" Foreground="#101419" TextWrapping="NoWrap" Text="{Binding Article.Reference}" />
+                                <TextBlock Grid.Column="2" Margin="4,0" VerticalAlignment="Center" HorizontalAlignment="Left" FontSize="14" FontWeight="Bold" Foreground="#101419" TextWrapping="NoWrap" Text="{Binding Article.Name}" />
+                                <TextBlock Grid.Column="3" Margin="4,0" VerticalAlignment="Center" HorizontalAlignment="Left" FontSize="14" FontWeight="Bold" Foreground="#101419" TextWrapping="NoWrap" Text="{Binding Article.Family}" />
+                                <TextBlock Grid.Column="4" Margin="4,0" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="14" FontWeight="Bold" Foreground="#101419" TextWrapping="NoWrap" Text="{Binding MarginText}" />
+                                <TextBlock Grid.Column="5" Margin="4,0" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="14" FontWeight="Bold" Foreground="#101419" TextWrapping="NoWrap" Text="{Binding PriceText}" />
+                                <TextBlock Grid.Column="6" Margin="4,0" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="14" FontWeight="Bold" Foreground="#C00050" TextWrapping="NoWrap" Text="{Binding CostText}" />
+                                <TextBlock x:Name="Quantity" Grid.Column="7" Margin="4,0" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="14" FontWeight="Bold" Foreground="#101419" TextWrapping="NoWrap" Text="{Binding QuantityText}" />
+                                <TextBlock Grid.Column="8" Margin="4,0" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="14" FontWeight="Bold" Foreground="#101419" TextWrapping="NoWrap" Text="{Binding TotalText}" />
+                                </Grid>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter TargetName="Row" Property="Background" Value="#FFFF80" />
+                                        <Setter TargetName="QuantityCell" Property="Background" Value="#20DDF8" />
+                                        <Setter TargetName="Quantity" Property="Foreground" Value="White" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </ListBox.ItemContainerStyle>
+        </ListBox>
+
+        <!-- Totals. -->
+        <Border Grid.Row="5" BorderBrush="#D5D8DE" BorderThickness="0,1,0,0">
+            <Grid Margin="10,8,30,0">
+                <StackPanel HorizontalAlignment="Left">
+                    <TextBlock FontSize="12" Text="{res:Text Purchase2.Count}" />
+                    <TextBlock x:Name="Count" FontSize="13" FontWeight="Bold" Text="0" auto:AutomationProperties.AutomationId="Purchase.Count" />
+                </StackPanel>
+                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                    <StackPanel Margin="0,0,80,0">
+                        <TextBlock FontSize="13" HorizontalAlignment="Right" Text="{res:Text Purchase2.TotalPrice}" />
+                        <TextBlock x:Name="TotalPrice" FontSize="14" FontWeight="Bold" HorizontalAlignment="Right" Text="0.00" auto:AutomationProperties.AutomationId="Purchase.TotalPrice" />
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock FontSize="13" HorizontalAlignment="Right" Text="{res:Text Purchase2.TotalCost}" />
+                        <TextBlock x:Name="TotalCost" FontSize="26" FontWeight="Bold" Foreground="#0000C8" HorizontalAlignment="Right" Text="0.00" auto:AutomationProperties.AutomationId="Purchase.TotalCost" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -4,7 +4,9 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Facturation.App.Resources;
+using Facturation.App.Views.Replica;
 using Facturation.Contracts.Rpc;
+using Facturation.Service.Shop;
 using Xunit;
 
 namespace Facturation.Tests.App;
@@ -51,9 +53,22 @@ public class TextKeyTests
             "username_taken", "invalid_role", "user_not_found", "last_owner",
             "invalid_lines", "total_overflow", "payment_invalid", "overpaid", "unpaid_needs_customer", "price_changed", "customer_inactive", "clock_rollback",
             "no_open_session", "session_already_open", "invalid_float", "not_found", "bad_request", "invalid_quantity", "invalid_price", "customer_not_found",
-        };
+        }.Concat(typeof(ShopErrors).GetFields().Select(f => (string)f.GetValue(null)));
         var declared = KeysDeclared().ToHashSet();
         Assert.All(codes, code => Assert.Contains("Err." + code, declared));
+    }
+
+    [Fact]
+    public void Every_line_of_the_activity_log_has_a_french_name()
+    {
+        var service = Path.Combine(AppFolder(), "..", "Facturation.Service");
+        var themes = Directory.GetFiles(service, "*.cs", SearchOption.AllDirectories)
+            .SelectMany(f => Regex.Matches(File.ReadAllText(f), "\\.Log\\((?:isNew \\? )?\"([A-Za-z]+)\"(?: : \"([A-Za-z]+)\")?").Cast<Match>())
+            .SelectMany(m => new[] { m.Groups[1].Value, m.Groups[2].Value }).Where(t => t.Length > 0)
+            .Concat(Enum.GetNames(typeof(TradeKind))).Concat(new[] { "Family", "FamilyRemoved", "ExpenseType", "ExpenseTypeRemoved" }).Distinct().ToList();
+
+        Assert.True(themes.Count > 25, "the scan should find the themes; found " + themes.Count);
+        Assert.All(themes, t => Assert.Contains("Act." + t, KeysDeclared()));
     }
 
     [Fact]

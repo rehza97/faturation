@@ -13,6 +13,15 @@ public enum StockMovementKind
 
     /// <summary>Goods handed over in a sale. Always a negative quantity, linked to the invoice.</summary>
     Sale,
+
+    /// <summary>The quantity an article starts with.</summary>
+    Opening,
+
+    /// <summary>Goods a client brought back, or goods sent back to a supplier. Signed.</summary>
+    Return,
+
+    /// <summary>The opposite of an earlier movement, when its document is cancelled. Signed.</summary>
+    Cancellation,
 }
 
 /// <summary>

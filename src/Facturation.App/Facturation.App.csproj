@@ -6,9 +6,12 @@
     <RootNamespace>Facturation.App</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="ReachFramework" />
     <Reference Include="System.Net.Http" />
+    <Reference Include="System.Printing" />
     <ProjectReference Include="..\Facturation.Contracts\Facturation.Contracts.csproj" />
     <ProjectReference Include="..\Facturation.Platform\Facturation.Platform.csproj" />
+    <InternalsVisibleTo Include="Facturation.Tests" />
     <EmbeddedResource Update="Resources\Strings\Strings.resx" />
   </ItemGroup>
 </Project>

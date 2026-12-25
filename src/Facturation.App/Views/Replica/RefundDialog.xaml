@@ -1,0 +1,24 @@
+<UserControl x:Class="Facturation.App.Views.Replica.RefundDialog"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Facturation.App.Resources"
+             xmlns:auto="clr-namespace:System.Windows.Automation;assembly=PresentationCore">
+    <!-- Settles a customer return: give the money back or lower the client's credit. -->
+    <Canvas Background="White">
+        <TextBlock Canvas.Left="91" Canvas.Top="38" FontSize="15" FontWeight="Normal" Foreground="#101419" Text="{res:Text Pay2.Client}" />
+        <TextBlock x:Name="ClientName" Canvas.Left="94" Canvas.Top="62" FontSize="16" FontWeight="Bold" Foreground="#8A909A" auto:AutomationProperties.AutomationId="Refund.Client" />
+        <TextBlock x:Name="Heading" Canvas.Top="150" Width="784" TextAlignment="Center" FontSize="40" Foreground="#101419" auto:AutomationProperties.AutomationId="Refund.Heading" />
+        <TextBlock x:Name="Amount" Canvas.Top="206" Width="784" TextAlignment="Center" FontSize="66" FontWeight="Bold" Foreground="#E60000" auto:AutomationProperties.AutomationId="Refund.Amount" />
+        <TextBlock Canvas.Left="32" Canvas.Top="330" FontSize="14" FontWeight="Normal" Foreground="#101419" Text="{res:Text Refund2.Question}" />
+        <RadioButton x:Name="GiveBack" Canvas.Left="32" Canvas.Top="358" GroupName="Refund" IsChecked="True" Checked="OnKindChosen" auto:AutomationProperties.AutomationId="Refund.GiveBack"><TextBlock FontSize="14" FontWeight="Normal" Text="{res:Text Refund2.Refund}" /></RadioButton>
+        <RadioButton x:Name="LowerCredit" Canvas.Left="32" Canvas.Top="398" GroupName="Refund" Checked="OnKindChosen" auto:AutomationProperties.AutomationId="Refund.LowerCredit"><TextBlock FontSize="14" FontWeight="Normal" Text="{res:Text Refund2.CreditOption}" /></RadioButton>
+        <TextBlock Canvas.Left="290" Canvas.Top="330" FontSize="14" FontWeight="Normal" Foreground="#101419" Text="{res:Text Refund2.In}" />
+        <RadioButton Canvas.Left="290" Canvas.Top="358" GroupName="RefundIn" IsChecked="True" ><TextBlock FontSize="14" FontWeight="Normal" Text="{res:Text Refund2.Ht}" /></RadioButton>
+        <RadioButton Canvas.Left="290" Canvas.Top="398" GroupName="RefundIn" ><TextBlock FontSize="14" FontWeight="Normal" Text="{res:Text Refund2.Ttc}" /></RadioButton>
+        <CheckBox Margin="0" Canvas.Left="540" Canvas.Top="330"><TextBlock FontSize="14" FontWeight="Bold" Text="{res:Text Refund2.CreditNote}" /></CheckBox>
+        <TextBlock Canvas.Left="540" Canvas.Top="358" FontSize="13" FontWeight="Normal" Foreground="#101419" Text="{res:Text Refund2.Remark}" />
+        <TextBox x:Name="Remark" Canvas.Left="540" Canvas.Top="378" Width="216" Height="46" MinHeight="0" Padding="2,0" FontSize="13" FontWeight="Bold" TextWrapping="Wrap" auto:AutomationProperties.AutomationId="Refund.Remark" />
+        <Button Style="{StaticResource FrameButton}" Canvas.Left="440" Canvas.Top="486" Width="190" Height="42" FontSize="14" Content="{res:Text Pay2.Validate}" Click="OnValidate" IsDefault="True" auto:AutomationProperties.AutomationId="Refund.Validate" />
+        <Button Style="{StaticResource FrameButton}" Canvas.Left="640" Canvas.Top="486" Width="128" Height="42" FontSize="14" Content="{res:Text List.Cancel}" Click="OnCancel" IsCancel="True" auto:AutomationProperties.AutomationId="Refund.Cancel" />
+    </Canvas>
+</UserControl>

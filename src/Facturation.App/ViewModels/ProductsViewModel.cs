@@ -36,6 +36,7 @@ public sealed class ProductsViewModel : ViewModelBase
     private string _message;
     private bool _messageIsError = true;
     private bool _busy;
+    private bool _formOpen;
     private Func<Task> _resend;
 
     /// <summary>
@@ -51,6 +52,9 @@ public sealed class ProductsViewModel : ViewModelBase
         _sender = new SafeCommandSender(client);
         CanEdit = role == "Owner" || role == "Manager";
         NewCommand = new RelayCommand(_ => StartNew());
+        AddCommand = new RelayCommand(_ => { StartNew(); IsFormOpen = true; }, _ => CanEdit);
+        EditCommand = new RelayCommand(_ => IsFormOpen = true, _ => CanEdit && _selected != null);
+        CloseFormCommand = new RelayCommand(_ => IsFormOpen = false);
         SaveCommand = new AsyncRelayCommand(_ => SaveAsync(), _ => CanEdit && !_busy && (IsUnresolved || Label.Trim().Length > 0));
         ReceiveCommand = new AsyncRelayCommand(_ => StockAsync(receipt: true), _ => CanStock());
         CorrectCommand = new AsyncRelayCommand(_ => StockAsync(receipt: false), _ => CanStock());
@@ -110,6 +114,22 @@ public sealed class ProductsViewModel : ViewModelBase
 
     /// <summary>True while a product is selected (the stock forms need one).</summary>
     public bool HasSelection => _selected != null;
+
+    /// <summary>True while the product form window is open over the list.</summary>
+    public bool IsFormOpen
+    {
+        get => _formOpen;
+        private set => Set(ref _formOpen, value);
+    }
+
+    /// <summary>The "Ajouter" button: clears the form and opens it.</summary>
+    public RelayCommand AddCommand { get; }
+
+    /// <summary>The "Modifier" button: opens the form for the selected product.</summary>
+    public RelayCommand EditCommand { get; }
+
+    /// <summary>Closes the form window and goes back to the list.</summary>
+    public RelayCommand CloseFormCommand { get; }
 
     /// <summary>"Nouveau produit" or "Modifier le produit".</summary>
     public string FormTitle => Texts.Get(_selected == null ? "Products.FormTitleNew" : "Products.FormTitleEdit");
@@ -282,6 +302,7 @@ public sealed class ProductsViewModel : ViewModelBase
         Raise(nameof(SelectedProduct));
         Raise(nameof(FormTitle));
         Raise(nameof(HasSelection));
+        EditCommand.Refresh();
         RefreshCommands();
     }
 
@@ -326,6 +347,7 @@ public sealed class ProductsViewModel : ViewModelBase
         Quantity = string.Empty;
         Note = string.Empty;
         Message = null;
+        EditCommand.Refresh();
     }
 
     private Task SaveAsync()

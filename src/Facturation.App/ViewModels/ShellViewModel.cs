@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Facturation.App.Resources;
 using Facturation.App.Services.Client;
@@ -17,6 +18,7 @@ public sealed class ShellViewModel : ViewModelBase
     private readonly IServiceClient _client;
     private readonly Action<Action> _post;
     private readonly Func<TimeSpan, Task> _delay;
+    private readonly Func<SignInInfo, Task> _prepare;
     private ViewModelBase _content;
     private SignInInfo _user;
     private bool _stopped;
@@ -26,11 +28,13 @@ public sealed class ShellViewModel : ViewModelBase
     /// <param name="client">The link to the service.</param>
     /// <param name="post">Runs an action on the screen's thread. The real App passes the WPF dispatcher; tests leave it null (run at once).</param>
     /// <param name="delay">Waits between attempts to reach the service. Tests pass an instant one.</param>
-    public ShellViewModel(IServiceClient client, Action<Action> post = null, Func<TimeSpan, Task> delay = null)
+    /// <param name="prepare">Run after each sign-in, before the first screen: the real App reads the shop's settings there.</param>
+    public ShellViewModel(IServiceClient client, Action<Action> post = null, Func<TimeSpan, Task> delay = null, Func<SignInInfo, Task> prepare = null)
     {
         _client = client;
         _post = post ?? (action => action());
         _delay = delay ?? Task.Delay;
+        _prepare = prepare ?? (_ => Task.CompletedTask);
         _content = new ConnectionWaitViewModel();
         _statusText = StatusFor(client.State);
         ShowHomeCommand = new AsyncRelayCommand(_ => ShowHomeAsync(), _ => IsSignedIn);
@@ -49,8 +53,17 @@ public sealed class ShellViewModel : ViewModelBase
     public ViewModelBase Content
     {
         get => _content;
-        private set => Set(ref _content, value);
+        private set
+        {
+            if (Set(ref _content, value))
+            {
+                Raise(nameof(IsScreenOpen));
+            }
+        }
     }
+
+    /// <summary>True while a working screen (sale, products, customers, ...) is open over the home page: the window then offers "Fermer".</summary>
+    public bool IsScreenOpen => IsSignedIn && !(_content is HomeViewModel) && !(_content is RecoveryCodeViewModel);
 
     /// <summary>The connection state in words, for the status bar.</summary>
     public string StatusText
@@ -133,6 +146,7 @@ public sealed class ShellViewModel : ViewModelBase
     {
         _user = info;
         RaiseUserChanged();
+        await _prepare(info);
         if (info.RecoveryCodePending)
         {
             var recovery = new RecoveryCodeViewModel(_client, ShowHomeAsync);
@@ -146,9 +160,52 @@ public sealed class ShellViewModel : ViewModelBase
 
     private Task ShowHomeAsync()
     {
-        Content = new HomeViewModel(_user.Username, _user.Role);
+        Content = new HomeViewModel(_user.Username, _user.Role, BuildMenu());
         return Task.CompletedTask;
     }
+
+    /// <summary>
+    /// The home menu. Every screen the owner plans is listed; one without a command is not built yet and shows greyed out.
+    /// </summary>
+    private IReadOnlyList<NavGroup> BuildMenu() => new List<NavGroup>
+    {
+        new NavGroup("Menu.Sales", "#1E6FF0", new[]
+        {
+            new NavEntry("Nav.Sale", "Nav.Sale", null, "NewSale"),
+            new NavEntry("Menu.SalesHistory", "Nav.Invoices", null, "SalesHistory"),
+            new NavEntry("Menu.CustomerReturns", "Nav.CustomerReturns", null, "ReturnChoice"),
+        }),
+        new NavGroup("Menu.Purchases", "#FFB400", new[]
+        {
+            new NavEntry("Menu.NewPurchase", "Nav.NewPurchase", null, "NewPurchase"),
+            new NavEntry("Menu.PurchaseHistory", "Nav.PurchaseHistory", null, "PurchaseHistory"),
+            new NavEntry("Menu.SupplierReturns", "Nav.SupplierReturns", null, "SupplierReturns"),
+        }),
+        new NavGroup("Menu.Stock", "#1E9E00", new[]
+        {
+            new NavEntry("Menu.StockGlobal", "Nav.StockGlobal", null, "StockGlobal"),
+            new NavEntry("Menu.StockMovements", "Nav.StockMovements", null, "StockMovements"),
+            new NavEntry("Menu.StockCount", "Nav.StockCount", null, "StockCount"),
+        }),
+        new NavGroup("Menu.Records", "#C000B0", new[]
+        {
+            new NavEntry("Menu.Articles", "Nav.Products", null, "Articles"),
+            new NavEntry("Menu.PriceList", "Nav.PriceList", null, "PriceList"),
+            new NavEntry("Menu.Suppliers", "Nav.Suppliers", null, "Suppliers"),
+            new NavEntry("Nav.Customers", "Nav.Customers", null, "Clients"),
+            new NavEntry("Menu.Payments", "Nav.Payments", null, "Payments"),
+            new NavEntry("Nav.Cash", "Nav.Cash", null, "Till"),
+            new NavEntry("Menu.Expenses", "Nav.Expenses", null, "Expenses"),
+            new NavEntry("Menu.Orders", "Nav.Orders", null, "Orders"),
+            new NavEntry("Menu.Quotes", "Nav.Quotes", null, "Quotes"),
+            new NavEntry("Menu.Bank", "Nav.Bank", null, "Bank"),
+            new NavEntry("Nav.Users", "Nav.Users", ShowUsersCommand),
+        }),
+        new NavGroup("Menu.Exit", "#E5484D", new[]
+        {
+            new NavEntry("Nav.SignOut", "Nav.SignOut", SignOutCommand),
+        }),
+    };
 
     private async Task ShowUsersAsync()
     {
@@ -221,6 +278,7 @@ public sealed class ShellViewModel : ViewModelBase
         Raise(nameof(IsSignedIn));
         Raise(nameof(UserText));
         Raise(nameof(CanManageUsers));
+        Raise(nameof(IsScreenOpen));
         ShowHomeCommand.Refresh();
         ShowUsersCommand.Refresh();
         ShowProductsCommand.Refresh();

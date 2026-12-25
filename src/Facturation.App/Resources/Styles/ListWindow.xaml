@@ -1,0 +1,120 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:shared="clr-namespace:Facturation.App.Views.Shared"
+                    xmlns:auto="clr-namespace:System.Windows.Automation;assembly=PresentationCore">
+    <!-- Icon button with its caption underneath. Content = caption, Tag = icon glyph (Segoe MDL2 Assets), Foreground = icon colour.
+         A button that is not built yet is disabled: faded, with the "Bientôt disponible" tooltip set by the screen. -->
+    <Style x:Key="ToolButton" TargetType="Button">
+        <Setter Property="Margin" Value="0,0,14,0" />
+        <Setter Property="MinWidth" Value="64" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="6,4" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="#1F6FB5" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Frame" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="3" Padding="{TemplateBinding Padding}">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="36" HorizontalAlignment="Center" Text="{TemplateBinding Tag}"
+                                       Foreground="{TemplateBinding Foreground}" />
+                            <TextBlock Margin="0,4,0,0" FontSize="13" HorizontalAlignment="Center" Foreground="#1B1F24" Text="{TemplateBinding Content}" />
+                        </StackPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Frame" Property="BorderBrush" Value="#9CC3E6" />
+                            <Setter TargetName="Frame" Property="Background" Value="#EAF3FB" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Frame" Property="Opacity" Value="0.38" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- White button with a thin grey frame, used by the dialogs of the sale and purchase screens. -->
+    <Style x:Key="FrameButton" TargetType="Button">
+        <Setter Property="Background" Value="White" />
+        <Setter Property="Foreground" Value="#101419" />
+        <Setter Property="BorderBrush" Value="#AEB3BC" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Frame" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="3">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#3C8DDE" /></Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#3C8DDE" /></Trigger>
+                        <Trigger Property="IsDefaulted" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#3C8DDE" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Small caption above a group of radio buttons. -->
+    <Style x:Key="FilterCaption" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="#1F4E79" />
+        <Setter Property="Margin" Value="0,0,0,2" />
+    </Style>
+
+    <Style x:Key="FilterRadio" TargetType="RadioButton">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Margin" Value="0,1,0,1" />
+    </Style>
+
+    <!-- The yellow selected row, and bold row text, as in the reference list screens. -->
+    <Style x:Key="ListWindowRow" TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Style.Triggers>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background" Value="#FFFF8A" />
+                <Setter Property="Foreground" Value="#1B1F24" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style TargetType="{x:Type shared:ListWindow}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type shared:ListWindow}">
+                    <!-- The dark board behind, the white window in front. -->
+                    <Border Background="White">
+                        <Border Background="White" Padding="22,6,22,10">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <ContentPresenter Grid.Row="0" Content="{TemplateBinding TopBar}" />
+                                <Border Grid.Row="1" Margin="-22,0,-22,0" Padding="22,0" Background="{TemplateBinding TitleBackground}"><StackPanel Orientation="Horizontal">
+                                    <TextBlock FontSize="40" FontWeight="Normal" Foreground="#101419" auto:AutomationProperties.AutomationId="List.Title" Text="{TemplateBinding Title}" />
+                                    <TextBlock Margin="22,0,0,8" VerticalAlignment="Bottom" FontSize="16" Foreground="#101419" auto:AutomationProperties.AutomationId="List.Period" Text="{TemplateBinding Period}" />
+                                </StackPanel></Border>
+                                <DockPanel Grid.Row="2" Margin="0,6,0,10" LastChildFill="True">
+                                    <ContentPresenter DockPanel.Dock="Right" Content="{TemplateBinding Trailing}" />
+                                    <ContentPresenter DockPanel.Dock="Left" Content="{TemplateBinding Toolbar}" />
+                                    <ContentPresenter Margin="6,0,0,0" Content="{TemplateBinding Filters}" />
+                                </DockPanel>
+                                <ContentPresenter Grid.Row="3" Content="{TemplateBinding Content}" />
+                                <ContentPresenter Grid.Row="4" Margin="0,8,0,0" Content="{TemplateBinding Footer}" />
+                            </Grid>
+                        </Border>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

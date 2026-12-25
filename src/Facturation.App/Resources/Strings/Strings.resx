@@ -30,9 +30,9 @@
   <data name="FirstRun.Create" xml:space="preserve"><value>Créer</value></data>
   <data name="Working" xml:space="preserve"><value>Veuillez patienter…</value></data>
   <data name="SignIn.Title" xml:space="preserve"><value>Connexion</value></data>
-  <data name="SignIn.Username" xml:space="preserve"><value>Nom d'utilisateur</value></data>
-  <data name="SignIn.Secret" xml:space="preserve"><value>Mot de passe ou code PIN</value></data>
-  <data name="SignIn.Button" xml:space="preserve"><value>Se connecter</value></data>
+  <data name="SignIn.Username" xml:space="preserve"><value>Utilisateur</value></data>
+  <data name="SignIn.Secret" xml:space="preserve"><value>Mot de passe</value></data>
+  <data name="SignIn.Button" xml:space="preserve"><value>Entrer</value></data>
   <data name="Recovery.Title" xml:space="preserve"><value>Code de récupération</value></data>
   <data name="Recovery.Body" xml:space="preserve"><value>Ce code est le seul moyen de rouvrir vos données si cet ordinateur tombe en panne. Écrivez-le sur papier et rangez-le en lieu sûr. Il ne sera plus jamais affiché.</value></data>
   <data name="Recovery.Confirm" xml:space="preserve"><value>J'ai noté ce code en lieu sûr</value></data>
@@ -49,7 +49,7 @@
   <data name="Users.Deactivate" xml:space="preserve"><value>Désactiver</value></data>
   <data name="Users.You" xml:space="preserve"><value>(vous)</value></data>
   <data name="Users.Add.Title" xml:space="preserve"><value>Ajouter un utilisateur</value></data>
-  <data name="Users.NewUsername" xml:space="preserve"><value>Nom d'utilisateur</value></data>
+  <data name="Users.NewUsername" xml:space="preserve"><value>Utilisateur</value></data>
   <data name="Users.NewRole" xml:space="preserve"><value>Rôle</value></data>
   <data name="Users.NewSecret.Pin" xml:space="preserve"><value>Code PIN (4 à 6 chiffres)</value></data>
   <data name="Users.NewSecret.Password" xml:space="preserve"><value>Mot de passe (8 caractères minimum)</value></data>
@@ -108,7 +108,7 @@
   <data name="Products.Quantity" xml:space="preserve"><value>Quantité (ex. 2,5)</value></data>
   <data name="Products.Note" xml:space="preserve"><value>Bon de livraison ou motif</value></data>
   <data name="Products.Receive" xml:space="preserve"><value>Réceptionner</value></data>
-  <data name="Products.Correct" xml:space="preserve"><value>Corriger (− pour retirer)</value></data>
+  <data name="Products.Correct" xml:space="preserve"><value>Corriger le stock</value></data>
   <data name="Products.StockUpdated" xml:space="preserve"><value>Stock mis à jour : {0}</value></data>
   <data name="Products.ReadOnly" xml:space="preserve"><value>Vous pouvez consulter les produits. Seuls un gérant ou le propriétaire peuvent les modifier.</value></data>
   <data name="Err.invalid_label" xml:space="preserve"><value>Entrez le nom du produit (120 caractères au plus).</value></data>
@@ -227,4 +227,1066 @@
   <data name="Cash.ReadOnly" xml:space="preserve"><value>Seuls un gérant ou le propriétaire peuvent ouvrir la caisse.</value></data>
   <data name="Customers.BalanceOwes" xml:space="preserve"><value>Solde : doit {0}</value></data>
   <data name="Customers.BalanceClear" xml:space="preserve"><value>Solde : {0}</value></data>
+  <data name="Menu.Sales" xml:space="preserve"><value>Ventes</value></data>
+  <data name="Menu.SalesHistory" xml:space="preserve"><value>Historique des ventes</value></data>
+  <data name="Menu.CustomerReturns" xml:space="preserve"><value>Retours clients</value></data>
+  <data name="Menu.Purchases" xml:space="preserve"><value>Achats</value></data>
+  <data name="Menu.NewPurchase" xml:space="preserve"><value>Nouvel achat</value></data>
+  <data name="Menu.PurchaseHistory" xml:space="preserve"><value>Historique des achats</value></data>
+  <data name="Menu.SupplierReturns" xml:space="preserve"><value>Retours fournisseurs</value></data>
+  <data name="Menu.Stock" xml:space="preserve"><value>Stocks</value></data>
+  <data name="Menu.StockGlobal" xml:space="preserve"><value>Stock global</value></data>
+  <data name="Menu.StockMovements" xml:space="preserve"><value>Mouvements</value></data>
+  <data name="Menu.StockCount" xml:space="preserve"><value>Inventaire</value></data>
+  <data name="Menu.Records" xml:space="preserve"><value>Fiches</value></data>
+  <data name="Menu.Articles" xml:space="preserve"><value>Articles</value></data>
+  <data name="Menu.PriceList" xml:space="preserve"><value>Tarifs</value></data>
+  <data name="Menu.Suppliers" xml:space="preserve"><value>Fournisseurs</value></data>
+  <data name="Menu.Payments" xml:space="preserve"><value>Règlements et dettes</value></data>
+  <data name="Menu.Expenses" xml:space="preserve"><value>Dépenses</value></data>
+  <data name="Menu.Orders" xml:space="preserve"><value>Commandes</value></data>
+  <data name="Menu.Quotes" xml:space="preserve"><value>Devis</value></data>
+  <data name="Menu.Bank" xml:space="preserve"><value>Banque</value></data>
+  <data name="Menu.Exit" xml:space="preserve"><value>Sortie</value></data>
+  <data name="Menu.NotYet" xml:space="preserve"><value>Bientôt disponible</value></data>
+  <data name="Menu.File" xml:space="preserve"><value>Fichier</value></data>
+  <data name="Menu.Tools" xml:space="preserve"><value>Outils</value></data>
+  <data name="Menu.Help" xml:space="preserve"><value>Aide</value></data>
+  <data name="Menu.Close" xml:space="preserve"><value>Fermer</value></data>
+  <data name="Menu.ChangeUser" xml:space="preserve"><value>Changer d'utilisateur</value></data>
+  <data name="Menu.Quit" xml:space="preserve"><value>Quitter</value></data>
+  <data name="Menu.Calculator" xml:space="preserve"><value>Calculatrice</value></data>
+  <data name="Menu.AccessRights" xml:space="preserve"><value>Droits d'accès</value></data>
+  <data name="Menu.Passwords" xml:space="preserve"><value>Utilisateurs et mots de passe</value></data>
+  <data name="Menu.Rights" xml:space="preserve"><value>Droits par écran</value></data>
+  <data name="Menu.ActivityLog" xml:space="preserve"><value>Journal d'activité</value></data>
+  <data name="Menu.Data" xml:space="preserve"><value>Données</value></data>
+  <data name="Menu.Backup" xml:space="preserve"><value>Sauvegarder</value></data>
+  <data name="Menu.Restore" xml:space="preserve"><value>Restaurer</value></data>
+  <data name="Menu.ExcelImport" xml:space="preserve"><value>Importer depuis Excel</value></data>
+  <data name="Menu.ExcelExport" xml:space="preserve"><value>Exporter vers Excel</value></data>
+  <data name="Menu.Settings" xml:space="preserve"><value>Paramètres</value></data>
+  <data name="Menu.Documentation" xml:space="preserve"><value>Documentation</value></data>
+  <data name="Menu.About" xml:space="preserve"><value>À propos</value></data>
+  <data name="Menu.RemoteHelp" xml:space="preserve"><value>Assistance à distance</value></data>
+  <data name="List.Add" xml:space="preserve"><value>Ajouter</value></data>
+  <data name="List.Delete" xml:space="preserve"><value>Supprimer</value></data>
+  <data name="List.Edit" xml:space="preserve"><value>Modifier</value></data>
+  <data name="List.Cancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="List.Print" xml:space="preserve"><value>Imprimer</value></data>
+  <data name="List.Excel" xml:space="preserve"><value>Excel</value></data>
+  <data name="List.Close" xml:space="preserve"><value>Fermer</value></data>
+  <data name="List.CodeBar" xml:space="preserve"><value>Code barres (F7)</value></data>
+  <data name="List.SortBy" xml:space="preserve"><value>Classer par</value></data>
+  <data name="List.SortAlpha" xml:space="preserve"><value>Ordre alphabétique</value></data>
+  <data name="List.SortCounter" xml:space="preserve"><value>Compteur</value></data>
+  <data name="List.Kit" xml:space="preserve"><value>Kit</value></data>
+  <data name="List.Yes" xml:space="preserve"><value>Oui</value></data>
+  <data name="List.No" xml:space="preserve"><value>Non</value></data>
+  <data name="List.All" xml:space="preserve"><value>Tous</value></data>
+  <data name="List.Center" xml:space="preserve"><value>Centrer ?</value></data>
+  <data name="List.Left" xml:space="preserve"><value>Gauche</value></data>
+  <data name="List.Middle" xml:space="preserve"><value>Centre</value></data>
+  <data name="List.Right" xml:space="preserve"><value>Droite</value></data>
+  <data name="List.ColRef" xml:space="preserve"><value>Réf</value></data>
+  <data name="List.ColList" xml:space="preserve"><value>Liste (F10)</value></data>
+  <data name="List.NotYet" xml:space="preserve"><value>Bientôt disponible</value></data>
+  <data name="Products.Window" xml:space="preserve"><value>Dictionnaire d'articles</value></data>
+  <data name="Products.FormWindow" xml:space="preserve"><value>Article</value></data>
+  <data name="Hist.Refresh" xml:space="preserve"><value>Rafraîchir</value></data>
+  <data name="Articles.ColFamily" xml:space="preserve"><value>Famille</value></data>
+  <data name="SignIn.LogoHere" xml:space="preserve"><value>Votre logo</value></data>
+  <data name="Sale2.MenuClose" xml:space="preserve"><value>Fermer</value></data>
+  <data name="Sale2.MenuCalculator" xml:space="preserve"><value>Calculatrice</value></data>
+  <data name="Sale2.MenuImport" xml:space="preserve"><value>Importer</value></data>
+  <data name="Sale2.MenuArrival" xml:space="preserve"><value>Arrivage</value></data>
+  <data name="Sale2.MenuTwins" xml:space="preserve"><value>Jumeaux</value></data>
+  <data name="Sale2.MenuPriceDisplay" xml:space="preserve"><value>Afficheur prix</value></data>
+  <data name="Sale2.New" xml:space="preserve"><value>Nouveaux</value></data>
+  <data name="Sale2.Title" xml:space="preserve"><value>Nouvelle vente</value></data>
+  <data name="Sale2.Code" xml:space="preserve"><value>Code (F7)</value></data>
+  <data name="Sale2.DiscountPv" xml:space="preserve"><value>Remise/PV</value></data>
+  <data name="Sale2.MarginPa" xml:space="preserve"><value>Marge/PA</value></data>
+  <data name="Sale2.DeliveryNo" xml:space="preserve"><value>N° BL</value></data>
+  <data name="Sale2.InvoiceNo" xml:space="preserve"><value>N° facture</value></data>
+  <data name="Sale2.PublicPrice" xml:space="preserve"><value>Public</value></data>
+  <data name="Sale2.CreditOk" xml:space="preserve"><value>Situation correcte</value></data>
+  <data name="Sale2.SaleOf" xml:space="preserve"><value>Vente du</value></data>
+  <data name="Sale2.ColList" xml:space="preserve"><value>Liste (F10)</value></data>
+  <data name="Sale2.ColQty" xml:space="preserve"><value>Qté</value></data>
+  <data name="Sale2.ColPrice" xml:space="preserve"><value>Prix U. HT</value></data>
+  <data name="Sale2.Basket1" xml:space="preserve"><value>Client 1 (F1)</value></data>
+  <data name="Sale2.Basket2" xml:space="preserve"><value>Client 2 (F2)</value></data>
+  <data name="Sale2.Basket3" xml:space="preserve"><value>Client 3 (F3)</value></data>
+  <data name="Sale2.Basket4" xml:space="preserve"><value>Client 4 (F4)</value></data>
+  <data name="Sale2.Till" xml:space="preserve"><value>Caisse (Espace)</value></data>
+  <data name="Sale2.CancelSale" xml:space="preserve"><value>Annuler vente (F9)</value></data>
+  <data name="Sale2.Picture" xml:space="preserve"><value>Photo</value></data>
+  <data name="Sale2.Favourites" xml:space="preserve"><value>Favoris</value></data>
+  <data name="Sale2.Price" xml:space="preserve"><value>Prix</value></data>
+  <data name="Sale2.Undelivered" xml:space="preserve"><value>Articles non livrés</value></data>
+  <data name="Sale2.BasketLabel" xml:space="preserve"><value>Panier (F8)</value></data>
+  <data name="Clients2.Title" xml:space="preserve"><value>Clients</value></data>
+  <data name="Clients2.ColCode" xml:space="preserve"><value>Code</value></data>
+  <data name="Clients2.ColName" xml:space="preserve"><value>Clients (F10)</value></data>
+  <data name="Clients2.ColPhone" xml:space="preserve"><value>Tél</value></data>
+  <data name="Clients2.ColCity" xml:space="preserve"><value>Villes</value></data>
+  <data name="Clients2.ColCategory" xml:space="preserve"><value>Catégorie</value></data>
+  <data name="Clients2.Count" xml:space="preserve"><value>Nombre de clients : 2</value></data>
+  <data name="Sale2.ImportExcel" xml:space="preserve"><value>Fichier Excel</value></data>
+  <data name="Sale2.ImportXml" xml:space="preserve"><value>Livraison (XML)</value></data>
+  <data name="Sale2.ImportScanner" xml:space="preserve"><value>Terminal (code-barres)</value></data>
+  <data name="Sale2.BasketNo" xml:space="preserve"><value>N°</value></data>
+  <data name="Sale2.BasketLabelDesignation" xml:space="preserve"><value>Désignation</value></data>
+  <data name="Sale2.Delivered" xml:space="preserve"><value>Livré</value></data>
+  <data name="Sale2.ColTotal" xml:space="preserve"><value>Total HT</value></data>
+  <data name="Sale2.ArticleCount" xml:space="preserve"><value>Nombre d'articles :</value></data>
+  <data name="Sale2.Profit" xml:space="preserve"><value>Bénéfice (F5)</value></data>
+  <data name="Sale2.DocDiscount" xml:space="preserve"><value>Remise (HT)</value></data>
+  <data name="Purchase2.Title" xml:space="preserve"><value>Nouvel achat</value></data>
+  <data name="Purchase2.Date" xml:space="preserve"><value>Date</value></data>
+  <data name="Purchase2.Supplier" xml:space="preserve"><value>Fournisseur</value></data>
+  <data name="Purchase2.Next" xml:space="preserve"><value>Suivant ></value></data>
+  <data name="Purchase2.Cancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="Twins2.Title" xml:space="preserve"><value>Article exemple A</value></data>
+  <data name="Twins2.Add" xml:space="preserve"><value>Ajouter jumeaux</value></data>
+  <data name="Twins2.Total" xml:space="preserve"><value>Total : 0</value></data>
+  <data name="Twins2.Close" xml:space="preserve"><value>Fermer</value></data>
+  <data name="Sale2.Yes" xml:space="preserve"><value>Oui</value></data>
+  <data name="Price2.WindowTitle" xml:space="preserve"><value>AFFICHEUR DE PRIX / FACTURATION &amp; CAISSE</value></data>
+  <data name="Return2.Title" xml:space="preserve"><value>Retour client</value></data>
+  <data name="Return2.Question" xml:space="preserve"><value>Retour ?</value></data>
+  <data name="Return2.Free" xml:space="preserve"><value>Libre</value></data>
+  <data name="Return2.OldNote" xml:space="preserve"><value>Ancien bon de livraison</value></data>
+  <data name="Return2.NoteNumber" xml:space="preserve"><value>N° BL</value></data>
+  <data name="Return2.Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Return2.NoteMissing" xml:space="preserve"><value>Ce BL n'existe pas !</value></data>
+  <data name="Pay2.Client" xml:space="preserve"><value>Client (F6)</value></data>
+  <data name="Pay2.Recipient" xml:space="preserve"><value>Destinataire</value></data>
+  <data name="Pay2.Total" xml:space="preserve"><value>Total</value></data>
+  <data name="Pay2.Paid" xml:space="preserve"><value>Versé</value></data>
+  <data name="Pay2.Change" xml:space="preserve"><value>Rendu</value></data>
+  <data name="Pay2.GiveChange" xml:space="preserve"><value>Rendre la monnaie ?</value></data>
+  <data name="Pay2.GiveNo" xml:space="preserve"><value>Non  (versement direct)</value></data>
+  <data name="Pay2.GiveYes" xml:space="preserve"><value>Oui</value></data>
+  <data name="Pay2.NoteBl" xml:space="preserve"><value>Bon de livraison</value></data>
+  <data name="Pay2.Ticket" xml:space="preserve"><value>Ticket (T)</value></data>
+  <data name="Pay2.Invoice" xml:space="preserve"><value>Facture</value></data>
+  <data name="Pay2.TabObs" xml:space="preserve"><value>Observation</value></data>
+  <data name="Pay2.TabFormat" xml:space="preserve"><value>Format</value></data>
+  <data name="Pay2.TabDelivery" xml:space="preserve"><value>Livraison</value></data>
+  <data name="Pay2.PriceHt" xml:space="preserve"><value>Prix en HT</value></data>
+  <data name="Pay2.PriceHtVat" xml:space="preserve"><value>HT avec TVA</value></data>
+  <data name="Pay2.PriceTtc" xml:space="preserve"><value>Prix en TTC</value></data>
+  <data name="Pay2.SettleBl" xml:space="preserve"><value>Règlement</value></data>
+  <data name="Pay2.Cash" xml:space="preserve"><value>Espèce</value></data>
+  <data name="Pay2.Card" xml:space="preserve"><value>CIB  (lettre C)</value></data>
+  <data name="Pay2.Validate" xml:space="preserve"><value>Valider  (Entrée)</value></data>
+  <data name="Pay2.NoChange" xml:space="preserve"><value>00</value></data>
+  <data name="Sale2.No" xml:space="preserve"><value>Non</value></data>
+  <data name="Sale2.Returned" xml:space="preserve"><value>Ret</value></data>
+  <data name="Sale2.AskAdd" xml:space="preserve"><value>Ajouter
+
+{0} ?</value></data>
+  <data name="Sale2.AskRemove" xml:space="preserve"><value>Supprimer article N°{0} : {1} ?</value></data>
+  <data name="Sale2.AskCancel" xml:space="preserve"><value>Annuler la vente du client {0} ?</value></data>
+  <data name="Sale2.BasketEmpty" xml:space="preserve"><value>Panier vide.
+Faites d'abord passer un article...</value></data>
+  <data name="Sale2.ProfitLine" xml:space="preserve"><value>{0}     Marge : {1} %</value></data>
+  <data name="Sale2.PositiveBalance" xml:space="preserve"><value>Solde positif : + {0}</value></data>
+  <data name="Drawer2.Title" xml:space="preserve"><value>Ouvrir caisse</value></data>
+  <data name="Drawer2.Password" xml:space="preserve"><value>Mot de passe</value></data>
+  <data name="Line2.Vat" xml:space="preserve"><value>TVA</value></data>
+  <data name="Line2.VatRate" xml:space="preserve"><value>19%</value></data>
+  <data name="Line2.Sheet" xml:space="preserve"><value>Fiche technique</value></data>
+  <data name="Line2.Price" xml:space="preserve"><value>Prix (HT)</value></data>
+  <data name="Line2.PerUnit" xml:space="preserve"><value>{0} /U</value></data>
+  <data name="Line2.Sold" xml:space="preserve"><value>Vendu</value></data>
+  <data name="Line2.Less" xml:space="preserve"><value>Remise (-)</value></data>
+  <data name="Line2.More" xml:space="preserve"><value>Majorer (+)</value></data>
+  <data name="Line2.Quantity" xml:space="preserve"><value>Quantité</value></data>
+  <data name="Line2.Delivered" xml:space="preserve"><value>Livré</value></data>
+  <data name="Line2.Costs" xml:space="preserve"><value>(F5)  Dernier prix d'achat (HT) = {0}</value></data>
+  <data name="Line2.Close" xml:space="preserve"><value>Fermer</value></data>
+  <data name="Pay2.NoAnonymousCredit" xml:space="preserve"><value>Un client anonyme ne peut pas obtenir de crédit !</value></data>
+  <data name="Pay2.AskCredit" xml:space="preserve"><value>Un crédit de : {0} sera accordé au client :
+{1}
+
+Voulez-vous continuer ?</value></data>
+  <data name="Due2.Title" xml:space="preserve"><value>Échéances</value></data>
+  <data name="Due2.Question" xml:space="preserve"><value>Accorder un délai de</value></data>
+  <data name="Due2.Week" xml:space="preserve"><value>1 semaine</value></data>
+  <data name="Due2.Month1" xml:space="preserve"><value>1 mois</value></data>
+  <data name="Due2.Month2" xml:space="preserve"><value>2 mois</value></data>
+  <data name="Due2.Month3" xml:space="preserve"><value>3 mois</value></data>
+  <data name="Due2.Custom" xml:space="preserve"><value>Personnaliser</value></data>
+  <data name="Due2.Until" xml:space="preserve"><value>Jusqu'au</value></data>
+  <data name="Refund2.Refund" xml:space="preserve"><value>Rembourser le client</value></data>
+  <data name="Refund2.Credit" xml:space="preserve"><value>Alléger son crédit</value></data>
+  <data name="Refund2.CreditOption" xml:space="preserve"><value>Alléger son crédit  (un avoir)</value></data>
+  <data name="Refund2.Question" xml:space="preserve"><value>Voulez-vous ?</value></data>
+  <data name="Refund2.In" xml:space="preserve"><value>Rembourser en</value></data>
+  <data name="Refund2.Ht" xml:space="preserve"><value>HT</value></data>
+  <data name="Refund2.Ttc" xml:space="preserve"><value>TTC</value></data>
+  <data name="Refund2.CreditNote" xml:space="preserve"><value>Établir une facture d'avoir</value></data>
+  <data name="Refund2.Remark" xml:space="preserve"><value>Observation</value></data>
+  <data name="Purchase2.ReceiptNo" xml:space="preserve"><value>N° bon de réception</value></data>
+  <data name="Purchase2.InvoiceNo" xml:space="preserve"><value>N° facture</value></data>
+  <data name="Purchase2.NoSupplier" xml:space="preserve"><value>Veuillez sélectionner le fournisseur</value></data>
+  <data name="Purchase2.Debt" xml:space="preserve"><value>-{0}</value></data>
+  <data name="Purchase2.NoteNo" xml:space="preserve"><value>Bon N°</value></data>
+  <data name="Purchase2.FactNo" xml:space="preserve"><value>Fact N°</value></data>
+  <data name="Purchase2.Barcode" xml:space="preserve"><value>Code barres</value></data>
+  <data name="Purchase2.Articles" xml:space="preserve"><value>Articles</value></data>
+  <data name="Purchase2.SortBy" xml:space="preserve"><value>Filtrer par</value></data>
+  <data name="Purchase2.SortArrival" xml:space="preserve"><value>Ordre d'arrivage</value></data>
+  <data name="Purchase2.SortName" xml:space="preserve"><value>Désignation</value></data>
+  <data name="Purchase2.SortNew" xml:space="preserve"><value>Nouveaux articles (seulement)</value></data>
+  <data name="Purchase2.ColMargin" xml:space="preserve"><value>Marge %</value></data>
+  <data name="Purchase2.ColPrice" xml:space="preserve"><value>Prix vente (public)</value></data>
+  <data name="Purchase2.ColCost" xml:space="preserve"><value>Prix achat (U)</value></data>
+  <data name="Purchase2.ColTotal" xml:space="preserve"><value>Total achat (HT)</value></data>
+  <data name="Purchase2.Count" xml:space="preserve"><value>Nombre d'articles</value></data>
+  <data name="Purchase2.TotalPrice" xml:space="preserve"><value>Total prix vente (HT)</value></data>
+  <data name="Purchase2.TotalCost" xml:space="preserve"><value>Total prix achat (HT)</value></data>
+  <data name="Purchase2.EntryArticle" xml:space="preserve"><value>Article</value></data>
+  <data name="Purchase2.EntryRef" xml:space="preserve"><value>Réf</value></data>
+  <data name="Purchase2.EntryFamily" xml:space="preserve"><value>Famille</value></data>
+  <data name="Purchase2.EntryStock" xml:space="preserve"><value>Disponible</value></data>
+  <data name="Purchase2.EntryCost" xml:space="preserve"><value>Prix</value></data>
+  <data name="Purchase2.EntryVat" xml:space="preserve"><value>TVA  19  %   HT</value></data>
+  <data name="Purchase2.EntryPrice" xml:space="preserve"><value>Vente HT</value></data>
+  <data name="Purchase2.EntryUnit" xml:space="preserve"><value>DA / U</value></data>
+  <data name="Purchase2.EntryUnitShort" xml:space="preserve"><value>U</value></data>
+  <data name="Purchase2.AskRemove" xml:space="preserve"><value>Supprimer l'article : {0} ?</value></data>
+  <data name="SupPay2.Title" xml:space="preserve"><value>Versement fournisseur...</value></data>
+  <data name="SupPay2.Kind" xml:space="preserve"><value>Il s'agit d'un</value></data>
+  <data name="SupPay2.Receipt" xml:space="preserve"><value>BR</value></data>
+  <data name="SupPay2.Invoice" xml:space="preserve"><value>Facture</value></data>
+  <data name="SupPay2.Mode" xml:space="preserve"><value>Mode</value></data>
+  <data name="SupPay2.Cash" xml:space="preserve"><value>Espèce</value></data>
+  <data name="SupPay2.Cheque" xml:space="preserve"><value>Chèque</value></data>
+  <data name="SupPay2.Transfer" xml:space="preserve"><value>Virement</value></data>
+  <data name="SupPay2.Deposit" xml:space="preserve"><value>Versement</value></data>
+  <data name="SupPay2.ChequeNo" xml:space="preserve"><value>N° chèque</value></data>
+  <data name="SupPay2.Bank" xml:space="preserve"><value>Ma banque</value></data>
+  <data name="SupPay2.Account" xml:space="preserve"><value>Mon compte courant</value></data>
+  <data name="SupPay2.SampleBank" xml:space="preserve"><value>BANQUE 1</value></data>
+  <data name="SupPay2.SampleAccount" xml:space="preserve"><value>0000000-00</value></data>
+  <data name="SupPay2.TotalHt" xml:space="preserve"><value>Total  (HT)</value></data>
+  <data name="SupPay2.Discount" xml:space="preserve"><value>Remise globale (HT)  %</value></data>
+  <data name="SupPay2.Vat" xml:space="preserve"><value>TVA</value></data>
+  <data name="SupPay2.Stamp" xml:space="preserve"><value>Timbre</value></data>
+  <data name="SupPay2.FinalHt" xml:space="preserve"><value>Total final (HT)</value></data>
+  <data name="SupPay2.FinalTtc" xml:space="preserve"><value>Total (TTC)</value></data>
+  <data name="SupPay2.Paid" xml:space="preserve"><value>Versé</value></data>
+  <data name="SupPay2.Rest" xml:space="preserve"><value>Reste à régler (voir module Dettes)</value></data>
+  <data name="SupPay2.Remark" xml:space="preserve"><value>Observation</value></data>
+  <data name="SupPay2.Zero" xml:space="preserve"><value>0 DA</value></data>
+  <data name="Line2.Up" xml:space="preserve"><value>▲</value></data>
+  <data name="Line2.Down" xml:space="preserve"><value>▼</value></data>
+  <data name="Label.Entree" xml:space="preserve"><value>Entrée</value></data>
+  <data name="Label.Electricite" xml:space="preserve"><value>Électricité</value></data>
+  <data name="Label.Loyer" xml:space="preserve"><value>Loyer</value></data>
+  <data name="Label.Salaire" xml:space="preserve"><value>Salaire</value></data>
+  <data name="Label.Transport" xml:space="preserve"><value>Transport</value></data>
+  <data name="Label.Utilisateur" xml:space="preserve"><value>_Utilisateur</value></data>
+  <data name="Label.Vente" xml:space="preserve"><value>Vente</value></data>
+  <data name="Label.RetourClient" xml:space="preserve"><value>Retour client</value></data>
+  <data name="Label.Achat" xml:space="preserve"><value>Achat</value></data>
+  <data name="Label.RetourFournisseur" xml:space="preserve"><value>Retour fournisseur</value></data>
+  <data name="Label.Commande" xml:space="preserve"><value>Commande</value></data>
+  <data name="Label.FactureProforma" xml:space="preserve"><value>Facture proforma</value></data>
+  <data name="Label.Annulation" xml:space="preserve"><value>Annulation</value></data>
+  <data name="Label.Versement" xml:space="preserve"><value>Versement</value></data>
+  <data name="Label.VersementSupprime" xml:space="preserve"><value>Versement supprimé</value></data>
+  <data name="Label.FraisGeneraux" xml:space="preserve"><value>Frais généraux</value></data>
+  <data name="Label.FraisSupprime" xml:space="preserve"><value>Frais supprimé</value></data>
+  <data name="Label.Inventaire" xml:space="preserve"><value>Inventaire</value></data>
+  <data name="Label.LeChampP0NePeutPasEtreVide" xml:space="preserve"><value>Le champ "{0}" ne peut pas être vide !</value></data>
+  <data name="Label.LeChampP0DoitContenirUnNombre" xml:space="preserve"><value>Le champ "{0}" doit contenir un nombre.</value></data>
+  <data name="Label.OK" xml:space="preserve"><value>OK</value></data>
+  <data name="Label.Annuler" xml:space="preserve"><value>Annuler</value></data>
+  <data name="Label.Date" xml:space="preserve"><value>Date</value></data>
+  <data name="Label.Heure" xml:space="preserve"><value>Heure</value></data>
+  <data name="Label.DuJour" xml:space="preserve"><value>Du jour</value></data>
+  <data name="Label.DuMois" xml:space="preserve"><value>Du mois</value></data>
+  <data name="Label.DeLAnnee" xml:space="preserve"><value>De l'année</value></data>
+  <data name="Label.PeriodeTotale" xml:space="preserve"><value>Période totale</value></data>
+  <data name="Label.DuP0AuP1" xml:space="preserve"><value>Du {0} au {1}</value></data>
+  <data name="Label.Periode" xml:space="preserve"><value>Période</value></data>
+  <data name="Label.Afficher" xml:space="preserve"><value>Afficher</value></data>
+  <data name="Label.DuJourDuMoisDeLAnneePeriodeTotaleDuAu" xml:space="preserve"><value>Du jour|Du mois|De l'année|Période totale|Du ... au ...</value></data>
+  <data name="Label.Du" xml:space="preserve"><value>Du</value></data>
+  <data name="Label.Au" xml:space="preserve"><value>Au</value></data>
+  <data name="Label.Fermer" xml:space="preserve"><value>Fermer</value></data>
+  <data name="Label.Excel" xml:space="preserve"><value>Excel</value></data>
+  <data name="Label.Imprimer" xml:space="preserve"><value>Imprimer</value></data>
+  <data name="Label.RechercherF10" xml:space="preserve"><value>Rechercher (F10)</value></data>
+  <data name="Label.Periode2" xml:space="preserve"><value>Période...</value></data>
+  <data name="Label.SelectionnezDAbordUneLigne" xml:space="preserve"><value>Sélectionnez d'abord une ligne.</value></data>
+  <data name="Label.DocumentDEssaiDonneesFictivesPageP0P1" xml:space="preserve"><value>Document d'essai, données fictives     Page {0} / {1}</value></data>
+  <data name="Label.P0LeP1P2" xml:space="preserve"><value>{0}, le {1}  {2}</value></data>
+  <data name="Label.EnregistrerEnPDF" xml:space="preserve"><value>Enregistrer en PDF</value></data>
+  <data name="Label.Ticket80Mm" xml:space="preserve"><value>Ticket 80 mm</value></data>
+  <data name="Label.P0PageS" xml:space="preserve"><value>{0} page(s)</value></data>
+  <data name="Label.FichierEnregistreP0" xml:space="preserve"><value>Fichier enregistré :
+{0}</value></data>
+  <data name="Label.LeFichierNAPasPuEtreEnregistreFermezLeSIlEstOuve" xml:space="preserve"><value>Le fichier n'a pas pu être enregistré. Fermez-le s'il est ouvert, ou choisissez un autre dossier.</value></data>
+  <data name="Label.Espece" xml:space="preserve"><value>Espèce</value></data>
+  <data name="Label.Facturation" xml:space="preserve"><value>Facturation</value></data>
+  <data name="Label.Livraison" xml:space="preserve"><value>Livraison</value></data>
+  <data name="Label.Modification" xml:space="preserve"><value>Modification</value></data>
+  <data name="Label.Retour" xml:space="preserve"><value>Retour</value></data>
+  <data name="Label.SoldeInitial" xml:space="preserve"><value>Solde initial</value></data>
+  <data name="Label.AncienSoldeDuClient" xml:space="preserve"><value>Ancien solde du client</value></data>
+  <data name="Label.Verse" xml:space="preserve"><value>Versé</value></data>
+  <data name="Label.NouveauSoldeDuClient" xml:space="preserve"><value>Nouveau solde du client</value></data>
+  <data name="Label.NP0" xml:space="preserve"><value>N° {0}</value></data>
+  <data name="Label.Client" xml:space="preserve"><value>Client</value></data>
+  <data name="Label.PrixU" xml:space="preserve"><value>Prix U.</value></data>
+  <data name="Label.EcheanceP0" xml:space="preserve"><value>Échéance : {0}</value></data>
+  <data name="Label.LivreurP0" xml:space="preserve"><value>Livreur : {0}</value></data>
+  <data name="Label.DOCUMENTANNULE" xml:space="preserve"><value>DOCUMENT ANNULÉ</value></data>
+  <data name="Label.LeClient" xml:space="preserve"><value>Le client</value></data>
+  <data name="Label.LeVendeur" xml:space="preserve"><value>Le vendeur</value></data>
+  <data name="Label.TicketDeCaisse" xml:space="preserve"><value>Ticket de caisse</value></data>
+  <data name="Label.TotalHT" xml:space="preserve"><value>Total HT</value></data>
+  <data name="Label.Remise" xml:space="preserve"><value>Remise</value></data>
+  <data name="Label.TVA" xml:space="preserve"><value>TVA</value></data>
+  <data name="Label.DroitDeTimbre" xml:space="preserve"><value>Droit de timbre</value></data>
+  <data name="Label.TotalTTC" xml:space="preserve"><value>Total TTC</value></data>
+  <data name="Label.Facture" xml:space="preserve"><value>Facture</value></data>
+  <data name="Label.BonDeLivraisonP0" xml:space="preserve"><value>Bon de livraison : {0}</value></data>
+  <data name="Label.PrixUTTC" xml:space="preserve"><value>Prix U. TTC</value></data>
+  <data name="Label.PrixUHT" xml:space="preserve"><value>Prix U. HT</value></data>
+  <data name="Label.ArreteeLaPresenteFactureALaSommeDeP0" xml:space="preserve"><value>Arrêtée la présente facture à la somme de : {0}.</value></data>
+  <data name="Label.ModeDeReglementP0" xml:space="preserve"><value>Mode de règlement : {0}</value></data>
+  <data name="Label.FACTUREANNULEE" xml:space="preserve"><value>FACTURE ANNULÉE</value></data>
+  <data name="Label.CachetEtSignature" xml:space="preserve"><value>Cachet et signature</value></data>
+  <data name="Label.BonDeRetourFournisseur" xml:space="preserve"><value>Bon de retour fournisseur</value></data>
+  <data name="Label.ConcerneLeBonP0" xml:space="preserve"><value>Concerne le bon {0}</value></data>
+  <data name="Label.Fournisseur" xml:space="preserve"><value>Fournisseur</value></data>
+  <data name="Label.PrixDAchat" xml:space="preserve"><value>Prix d'achat</value></data>
+  <data name="Label.PrixDeVente" xml:space="preserve"><value>Prix de vente</value></data>
+  <data name="Label.Total" xml:space="preserve"><value>Total</value></data>
+  <data name="Label.RembourseEnEspeces" xml:space="preserve"><value>Remboursé en espèces.</value></data>
+  <data name="Label.ADeduireDeLaDette" xml:space="preserve"><value>À déduire de la dette.</value></data>
+  <data name="Label.LeFournisseur" xml:space="preserve"><value>Le fournisseur</value></data>
+  <data name="Label.LeMagasinier" xml:space="preserve"><value>Le magasinier</value></data>
+  <data name="Label.BonDeVersement" xml:space="preserve"><value>Bon de versement</value></data>
+  <data name="Label.RecuDe" xml:space="preserve"><value>Reçu de</value></data>
+  <data name="Label.PayeA" xml:space="preserve"><value>Payé à</value></data>
+  <data name="Label.AncienneDette" xml:space="preserve"><value>Ancienne dette</value></data>
+  <data name="Label.NouvelleDette" xml:space="preserve"><value>Nouvelle dette</value></data>
+  <data name="Label.LaSommeDeP0" xml:space="preserve"><value>La somme de : {0}.</value></data>
+  <data name="Label.LeCaissier" xml:space="preserve"><value>Le caissier</value></data>
+  <data name="Label.BonDeFrais" xml:space="preserve"><value>Bon de frais</value></data>
+  <data name="Label.Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Label.Montant" xml:space="preserve"><value>Montant</value></data>
+  <data name="Label.LeBeneficiaire" xml:space="preserve"><value>Le bénéficiaire</value></data>
+  <data name="Label.BonDeRetour" xml:space="preserve"><value>Bon de retour</value></data>
+  <data name="Label.TotalDuRetour" xml:space="preserve"><value>Total du retour</value></data>
+  <data name="Label.PorteAuCompteDuClient" xml:space="preserve"><value>Porté au compte du client.</value></data>
+  <data name="Label.ResteSurCeBon" xml:space="preserve"><value>Reste sur ce bon</value></data>
+  <data name="Label.BonDeReception" xml:space="preserve"><value>Bon de réception</value></data>
+  <data name="Label.FactureDuFournisseurP0" xml:space="preserve"><value>Facture du fournisseur : {0}</value></data>
+  <data name="Label.BonDeCommande" xml:space="preserve"><value>Bon de commande</value></data>
+  <data name="Label.ArreteeLaPresenteProformaALaSommeDeP0" xml:space="preserve"><value>Arrêtée la présente proforma à la somme de : {0}.</value></data>
+  <data name="Label.TotalAPayer" xml:space="preserve"><value>Total à payer</value></data>
+  <data name="Label.Adresse" xml:space="preserve"><value>Adresse</value></data>
+  <data name="Label.Tel" xml:space="preserve"><value>Tél</value></data>
+  <data name="Label.N" xml:space="preserve"><value>N°</value></data>
+  <data name="Label.Ref" xml:space="preserve"><value>Réf</value></data>
+  <data name="Label.Designation" xml:space="preserve"><value>Désignation</value></data>
+  <data name="Label.Qte" xml:space="preserve"><value>Qté</value></data>
+  <data name="Label.Unite" xml:space="preserve"><value>Unité</value></data>
+  <data name="Label.Livre" xml:space="preserve"><value>Livré</value></data>
+  <data name="Label.Oui" xml:space="preserve"><value>Oui</value></data>
+  <data name="Label.Non" xml:space="preserve"><value>Non</value></data>
+  <data name="Label.ArticlesP0PiecesP1EtabliParP2" xml:space="preserve"><value>Articles : {0}     Pièces : {1}</value></data>
+  <data name="Label.ArticlesVendus" xml:space="preserve"><value>Articles vendus</value></data>
+  <data name="Label.Livrer" xml:space="preserve"><value>Livrer</value></data>
+  <data name="Label.VoirLeBon" xml:space="preserve"><value>Voir le bon</value></data>
+  <data name="Label.Livre2" xml:space="preserve"><value>Livré ?</value></data>
+  <data name="Label.OuiNonTous" xml:space="preserve"><value>Oui|Non|Tous</value></data>
+  <data name="Label.Facture2" xml:space="preserve"><value>Facturé ?</value></data>
+  <data name="Label.TrierPar" xml:space="preserve"><value>Trier par</value></data>
+  <data name="Label.DateOrdreAlphabetiqueQuantite" xml:space="preserve"><value>Date|Ordre alphabétique|Quantité</value></data>
+  <data name="Label.Famille" xml:space="preserve"><value>Famille</value></data>
+  <data name="Label.NBL" xml:space="preserve"><value>N° BL</value></data>
+  <data name="Label.NFact" xml:space="preserve"><value>N° Fact</value></data>
+  <data name="Label.PrixHT" xml:space="preserve"><value>Prix HT</value></data>
+  <data name="Label.Marge" xml:space="preserve"><value>Marge</value></data>
+  <data name="Label.Quantites" xml:space="preserve"><value>Quantités</value></data>
+  <data name="Label.Cout" xml:space="preserve"><value>Coût</value></data>
+  <data name="Label.Benefice" xml:space="preserve"><value>Bénéfice</value></data>
+  <data name="Label.ChiffreDAffaires" xml:space="preserve"><value>Chiffre d'affaires</value></data>
+  <data name="Label.ArticlesDuBonP0" xml:space="preserve"><value>Articles du bon {0}</value></data>
+  <data name="Label.BonsDeLivraison" xml:space="preserve"><value>Bons de livraison</value></data>
+  <data name="Label.Modifier" xml:space="preserve"><value>Modifier</value></data>
+  <data name="Label.BLToFacture" xml:space="preserve"><value>BL → Facture</value></data>
+  <data name="Label.GrouperBL" xml:space="preserve"><value>Grouper BL</value></data>
+  <data name="Label.Articles" xml:space="preserve"><value>Articles</value></data>
+  <data name="Label.BLFactures" xml:space="preserve"><value>BL facturés</value></data>
+  <data name="Label.NonOuiTous" xml:space="preserve"><value>Non|Oui|Tous</value></data>
+  <data name="Label.Annules" xml:space="preserve"><value>Annulés</value></data>
+  <data name="Label.Regles" xml:space="preserve"><value>Réglés</value></data>
+  <data name="Label.OuiNonPartiellementTous" xml:space="preserve"><value>Oui|Non|Partiellement|Tous</value></data>
+  <data name="Label.Regime" xml:space="preserve"><value>Régime</value></data>
+  <data name="Label.ForfaitaireReelTous" xml:space="preserve"><value>Forfaitaire|Réel|Tous</value></data>
+  <data name="Label.Utilisateur2" xml:space="preserve"><value>Utilisateur</value></data>
+  <data name="Label.Clients" xml:space="preserve"><value>Clients</value></data>
+  <data name="Label.Reglement" xml:space="preserve"><value>Règlement</value></data>
+  <data name="Label.Annule" xml:space="preserve"><value>Annulé</value></data>
+  <data name="Label.Regle" xml:space="preserve"><value>Réglé</value></data>
+  <data name="Label.TotalDesRemises" xml:space="preserve"><value>Total des remises</value></data>
+  <data name="Label.MontantTotal" xml:space="preserve"><value>Montant total</value></data>
+  <data name="Label.TotalVerse" xml:space="preserve"><value>Total versé</value></data>
+  <data name="Label.Factures" xml:space="preserve"><value>Factures</value></data>
+  <data name="Label.VoirLaFacture" xml:space="preserve"><value>Voir la facture</value></data>
+  <data name="Label.Annulees" xml:space="preserve"><value>Annulées</value></data>
+  <data name="Label.NonOuiToutes" xml:space="preserve"><value>Non|Oui|Toutes</value></data>
+  <data name="Label.MontantHT" xml:space="preserve"><value>Montant HT</value></data>
+  <data name="Label.Timbre" xml:space="preserve"><value>Timbre</value></data>
+  <data name="Label.MontantTTC" xml:space="preserve"><value>Montant TTC</value></data>
+  <data name="Label.RetoursClients" xml:space="preserve"><value>Retours clients</value></data>
+  <data name="Label.Retours" xml:space="preserve"><value>Retours</value></data>
+  <data name="Label.ConcerneLeBon" xml:space="preserve"><value>Concerne le bon</value></data>
+  <data name="Label.Rembourse" xml:space="preserve"><value>Remboursé</value></data>
+  <data name="Label.PorteAuCompte" xml:space="preserve"><value>Porté au compte</value></data>
+  <data name="Label.Observation" xml:space="preserve"><value>Observation</value></data>
+  <data name="Label.CetArticleEstDejaLivre" xml:space="preserve"><value>Cet article est déjà livré.</value></data>
+  <data name="Label.LivrerP0XP1LaQuantiteSortiraDuStock" xml:space="preserve"><value>Livrer {0} x {1} ? La quantité sortira du stock.</value></data>
+  <data name="Label.BonP0" xml:space="preserve"><value>Bon {0}</value></data>
+  <data name="Label.Echeance" xml:space="preserve"><value>Échéance</value></data>
+  <data name="Label.Livreur" xml:space="preserve"><value>Livreur</value></data>
+  <data name="Label.CeBonEstDejaAnnule" xml:space="preserve"><value>Ce bon est déjà annulé.</value></data>
+  <data name="Label.DesArticlesDeCeBonOntEteRetournesIlNePeutPlusEtr" xml:space="preserve"><value>Des articles de ce bon ont été retournés : il ne peut plus être annulé.</value></data>
+  <data name="Label.CeBonFaitPartieDUneFactureGroupeeAnnulezLaFactur" xml:space="preserve"><value>Ce bon fait partie d'une facture groupée : annulez la facture.</value></data>
+  <data name="Label.AnnulerLeBonP0LaFactureEtLeVersementQuiVontAvecS" xml:space="preserve"><value>Annuler le bon {0} ? La facture et le versement qui vont avec seront aussi annulés.</value></data>
+  <data name="Label.CetteFactureEstDejaAnnulee" xml:space="preserve"><value>Cette facture est déjà annulée.</value></data>
+  <data name="Label.DesArticlesDeCetteFactureOntEteRetournesElleNePe" xml:space="preserve"><value>Des articles de cette facture ont été retournés : elle ne peut plus être annulée.</value></data>
+  <data name="Label.AnnulerLaFactureP0EtSesBonsDeLivraisonP1" xml:space="preserve"><value>Annuler la facture {0} et ses bons de livraison ({1}) ?</value></data>
+  <data name="Label.CeBonEstAnnule" xml:space="preserve"><value>Ce bon est annulé.</value></data>
+  <data name="Label.CeBonADejaLaFactureP0" xml:space="preserve"><value>Ce bon a déjà la facture {0}.</value></data>
+  <data name="Label.LesCoordonneesFiscalesDuClientSontIncompletesVou" xml:space="preserve"><value>Les coordonnées fiscales du client sont incomplètes ! Vous ne pouvez pas établir de facture (pénalités).</value></data>
+  <data name="Label.EtablirUneFacturePourP0BonSP1LaTVAEtLeTimbreSAjo" xml:space="preserve"><value>Établir une facture pour {0}, bon(s) {1} ? La TVA et le timbre s'ajoutent à son compte.</value></data>
+  <data name="Label.HistoriqueDesAchats" xml:space="preserve"><value>Historique des achats</value></data>
+  <data name="Label.Supprimer" xml:space="preserve"><value>Supprimer</value></data>
+  <data name="Label.ArticlesAchetes" xml:space="preserve"><value>Articles achetés</value></data>
+  <data name="Label.Filtre" xml:space="preserve"><value>Filtre</value></data>
+  <data name="Label.TousBRFactures" xml:space="preserve"><value>Tous|BR|Factures</value></data>
+  <data name="Label.Supprimes" xml:space="preserve"><value>Supprimés</value></data>
+  <data name="Label.NonOui" xml:space="preserve"><value>Non|Oui</value></data>
+  <data name="Label.ClasserPar" xml:space="preserve"><value>Classer par</value></data>
+  <data name="Label.ArrivageDateNBonNFacture" xml:space="preserve"><value>Arrivage|Date|N° Bon|N° Facture</value></data>
+  <data name="Label.Fournisseurs" xml:space="preserve"><value>Fournisseurs</value></data>
+  <data name="Label.Mode" xml:space="preserve"><value>Mode</value></data>
+  <data name="Label.Arrivages" xml:space="preserve"><value>Arrivages</value></data>
+  <data name="Label.Remises" xml:space="preserve"><value>Remises</value></data>
+  <data name="Label.Versements" xml:space="preserve"><value>Versements</value></data>
+  <data name="Label.NouveauRetour" xml:space="preserve"><value>Nouveau retour</value></data>
+  <data name="Label.Historique" xml:space="preserve"><value>Historique</value></data>
+  <data name="Label.ArticlesEntres" xml:space="preserve"><value>Articles entrés</value></data>
+  <data name="Label.FiltrerPar" xml:space="preserve"><value>Filtrer par</value></data>
+  <data name="Label.DateDArrivageArticleFournisseurPrixDAchat" xml:space="preserve"><value>Date d'arrivage|Article|Fournisseur|Prix d'achat</value></data>
+  <data name="Label.ArticlesFactures" xml:space="preserve"><value>Articles facturés</value></data>
+  <data name="Label.NBon" xml:space="preserve"><value>N° Bon</value></data>
+  <data name="Label.PeutRevenir" xml:space="preserve"><value>Peut revenir</value></data>
+  <data name="Label.TotalPrixDAchat" xml:space="preserve"><value>Total prix d'achat</value></data>
+  <data name="Label.TotalPrixDeVente" xml:space="preserve"><value>Total prix de vente</value></data>
+  <data name="Label.RetoursFournisseurs" xml:space="preserve"><value>Retours fournisseurs</value></data>
+  <data name="Label.DetteAllegee" xml:space="preserve"><value>Dette allégée</value></data>
+  <data name="Label.IlNeResteRienARetournerSurCetteLigne" xml:space="preserve"><value>Il ne reste rien à retourner sur cette ligne.</value></data>
+  <data name="Label.ArticleARetourner" xml:space="preserve"><value>Article à retourner</value></data>
+  <data name="Label.Article" xml:space="preserve"><value>Article</value></data>
+  <data name="Label.QuantiteAuPlusP0" xml:space="preserve"><value>Quantité (au plus {0})</value></data>
+  <data name="Label.SommeARecuperer" xml:space="preserve"><value>Somme à récupérer</value></data>
+  <data name="Label.AllegerMaDetteRembourser" xml:space="preserve"><value>Alléger ma dette|Rembourser</value></data>
+  <data name="Label.LaQuantiteDoitEtreEntre0EtP0" xml:space="preserve"><value>La quantité doit être entre 0 et {0}.</value></data>
+  <data name="Label.RetournerP0XP1AP2" xml:space="preserve"><value>Retourner {0} x {1} à {2} ?</value></data>
+  <data name="Label.ImprimerAvecLePrixDAchatOuiOuLePrixDeVenteNon" xml:space="preserve"><value>Imprimer avec le prix d'achat (Oui) ou le prix de vente (Non) ?</value></data>
+  <data name="Label.NDeLaFactureDuFournisseur" xml:space="preserve"><value>N° de la facture du fournisseur</value></data>
+  <data name="Label.CeBonEstDejaSupprime" xml:space="preserve"><value>Ce bon est déjà supprimé.</value></data>
+  <data name="Label.DesArticlesDeCeBonOntEteRetournesIlNePeutPlusEtr2" xml:space="preserve"><value>Des articles de ce bon ont été retournés : il ne peut plus être supprimé.</value></data>
+  <data name="Label.SupprimerLAchatP0SesQuantitesSortirontDuStock" xml:space="preserve"><value>Supprimer l'achat {0} ? Ses quantités sortiront du stock.</value></data>
+  <data name="Label.Stocks" xml:space="preserve"><value>Stocks</value></data>
+  <data name="Label.AuDateDu" xml:space="preserve"><value>Au date du</value></data>
+  <data name="Label.StockALaDateDu" xml:space="preserve"><value>Stock à la date du</value></data>
+  <data name="Label.ModifierSeuil" xml:space="preserve"><value>Modifier seuil</value></data>
+  <data name="Label.Trace" xml:space="preserve"><value>Trace</value></data>
+  <data name="Label.Stock" xml:space="preserve"><value>Stock</value></data>
+  <data name="Label.TousDisponibleSousLeSeuil" xml:space="preserve"><value>Tous|Disponible|Sous le seuil</value></data>
+  <data name="Label.OrdreAlphabetiquePlusVendusQuantiteRef" xml:space="preserve"><value>Ordre alphabétique|Plus vendus|Quantité|Réf</value></data>
+  <data name="Label.Localisation" xml:space="preserve"><value>Localisation</value></data>
+  <data name="Label.QteE" xml:space="preserve"><value>Qté (E)</value></data>
+  <data name="Label.QteS" xml:space="preserve"><value>Qté (S)</value></data>
+  <data name="Label.Seuil" xml:space="preserve"><value>Seuil</value></data>
+  <data name="Label.Valeur" xml:space="preserve"><value>Valeur</value></data>
+  <data name="Label.SeuilAtteint" xml:space="preserve"><value>Seuil atteint</value></data>
+  <data name="Label.Entrees" xml:space="preserve"><value>Entrées</value></data>
+  <data name="Label.Sorties" xml:space="preserve"><value>Sorties</value></data>
+  <data name="Label.EnStock" xml:space="preserve"><value>En stock</value></data>
+  <data name="Label.ValeurAuPrixDeVente" xml:space="preserve"><value>Valeur au prix de vente</value></data>
+  <data name="Label.ValeurAuPrixDAchatMoyen" xml:space="preserve"><value>Valeur au prix d'achat moyen</value></data>
+  <data name="Label.MouvementsDesStocks" xml:space="preserve"><value>Mouvements des stocks</value></data>
+  <data name="Label.FicheDeStock" xml:space="preserve"><value>Fiche de stock</value></data>
+  <data name="Label.TraceP0" xml:space="preserve"><value>Trace : {0}</value></data>
+  <data name="Label.ModifierQte" xml:space="preserve"><value>Modifier Qté</value></data>
+  <data name="Label.Journal" xml:space="preserve"><value>Journal...</value></data>
+  <data name="Label.MiseAZero" xml:space="preserve"><value>Mise à zéro</value></data>
+  <data name="Label.TousExistantsManquants" xml:space="preserve"><value>Tous|Existants|Manquants</value></data>
+  <data name="Label.OrdreAlphabetiqueFamilleQuantite" xml:space="preserve"><value>Ordre alphabétique|Famille|Quantité</value></data>
+  <data name="Label.PrixDAchatMoyen" xml:space="preserve"><value>Prix d'achat moyen</value></data>
+  <data name="Label.ValeurDuStock" xml:space="preserve"><value>Valeur du stock</value></data>
+  <data name="Label.JournalDesModifications" xml:space="preserve"><value>Journal des modifications</value></data>
+  <data name="Label.ManqueEnTropTous" xml:space="preserve"><value>Manque|En trop|Tous</value></data>
+  <data name="Label.QteAvant" xml:space="preserve"><value>Qté avant</value></data>
+  <data name="Label.QteApres" xml:space="preserve"><value>Qté après</value></data>
+  <data name="Label.Diff" xml:space="preserve"><value>Diff</value></data>
+  <data name="Label.Motif" xml:space="preserve"><value>Motif</value></data>
+  <data name="Label.DateArticle" xml:space="preserve"><value>Date|Article</value></data>
+  <data name="Label.Sens" xml:space="preserve"><value>Sens</value></data>
+  <data name="Label.TousEntreesSorties" xml:space="preserve"><value>Tous|Entrées|Sorties</value></data>
+  <data name="Label.ClientFournisseur" xml:space="preserve"><value>Client/Fournisseur</value></data>
+  <data name="Label.ValeurDesEntrees" xml:space="preserve"><value>Valeur des entrées</value></data>
+  <data name="Label.Consommation" xml:space="preserve"><value>Consommation</value></data>
+  <data name="Label.ValeurDesSorties" xml:space="preserve"><value>Valeur des sorties</value></data>
+  <data name="Label.ParPeriode" xml:space="preserve"><value>Par période</value></data>
+  <data name="Label.Solde" xml:space="preserve"><value>Solde</value></data>
+  <data name="Label.StockActuel" xml:space="preserve"><value>Stock actuel</value></data>
+  <data name="Label.SeuilLimite" xml:space="preserve"><value>Seuil limite</value></data>
+  <data name="Label.QuantiteMinimale" xml:space="preserve"><value>Quantité minimale</value></data>
+  <data name="Label.ModifierLaQuantite" xml:space="preserve"><value>Modifier la quantité</value></data>
+  <data name="Label.Actuellement" xml:space="preserve"><value>Actuellement</value></data>
+  <data name="Label.QuantiteReellementDisponible" xml:space="preserve"><value>Quantité réellement disponible</value></data>
+  <data name="Label.MotifDuManque" xml:space="preserve"><value>Motif du manque</value></data>
+  <data name="Label.VolCassePerimeCadeauAutre" xml:space="preserve"><value>Vol|Casse|Périmé|Cadeau|Autre</value></data>
+  <data name="Label.ExpliquezPourquoi" xml:space="preserve"><value>Expliquez pourquoi</value></data>
+  <data name="Label.MettreAZeroLaQuantiteDeTOUSLesArticlesChaqueCorr" xml:space="preserve"><value>Mettre à zéro la quantité de TOUS les articles ? Chaque correction sera écrite dans le journal.</value></data>
+  <data name="Label.DictionnaireDArticles" xml:space="preserve"><value>Dictionnaire d'articles</value></data>
+  <data name="Label.Ajouter" xml:space="preserve"><value>Ajouter</value></data>
+  <data name="Label.FicheTechnique" xml:space="preserve"><value>Fiche technique</value></data>
+  <data name="Label.Familles" xml:space="preserve"><value>Familles</value></data>
+  <data name="Label.OrdreAlphabetiqueCompteurFamille" xml:space="preserve"><value>Ordre alphabétique|Compteur|Famille</value></data>
+  <data name="Label.ArticlesServicesKitsTous" xml:space="preserve"><value>Articles|Services|Kits|Tous</value></data>
+  <data name="Label.CodeBarre" xml:space="preserve"><value>Code barre</value></data>
+  <data name="Label.NombreDArticles" xml:space="preserve"><value>Nombre d'articles</value></data>
+  <data name="Label.ListeDesPrix" xml:space="preserve"><value>Liste des prix</value></data>
+  <data name="Label.Details" xml:space="preserve"><value>Détails</value></data>
+  <data name="Label.OrdreAlphabetiquePrixDAchatPrixDeVenteMarge" xml:space="preserve"><value>Ordre alphabétique|Prix d'achat|Prix de vente|Marge</value></data>
+  <data name="Label.TousSoldesAnomalies" xml:space="preserve"><value>Tous|Soldes|Anomalies</value></data>
+  <data name="Label.PrixDAchatM" xml:space="preserve"><value>Prix d'achat (M)</value></data>
+  <data name="Label.DernierPrix" xml:space="preserve"><value>Dernier prix</value></data>
+  <data name="Label.PrixDeVenteHT" xml:space="preserve"><value>Prix de vente HT</value></data>
+  <data name="Label.PrixDeVenteTTC" xml:space="preserve"><value>Prix de vente TTC</value></data>
+  <data name="Label.AnomaliePrixDeVentePrixDAchat" xml:space="preserve"><value>Anomalie : prix de vente &lt;= prix d'achat</value></data>
+  <data name="Label.ArticleServiceProductionKit" xml:space="preserve"><value>Article|Service|Production|Kit</value></data>
+  <data name="Label.NouvelArticle" xml:space="preserve"><value>Nouvel article</value></data>
+  <data name="Label.ModifierLArticle" xml:space="preserve"><value>Modifier l'article</value></data>
+  <data name="Label.Reference" xml:space="preserve"><value>Référence</value></data>
+  <data name="Label.CodeBarreVideAutomatique" xml:space="preserve"><value>Code barre (vide = automatique)</value></data>
+  <data name="Label.TVAPct" xml:space="preserve"><value>TVA %</value></data>
+  <data name="Label.StockInitial" xml:space="preserve"><value>Stock initial</value></data>
+  <data name="Label.QuantiteEnStock" xml:space="preserve"><value>Quantité en stock</value></data>
+  <data name="Label.FavoriEcranTactile" xml:space="preserve"><value>Favori (écran tactile)</value></data>
+  <data name="Label.ArticleAjoute" xml:space="preserve"><value>Article ajouté</value></data>
+  <data name="Label.ArticleModifie" xml:space="preserve"><value>Article modifié</value></data>
+  <data name="Label.CeCodeBarreEstDejaUtilise" xml:space="preserve"><value>Ce code barre est déjà utilisé.</value></data>
+  <data name="Label.CetteReferenceEstDejaUtilisee" xml:space="preserve"><value>Cette référence est déjà utilisée.</value></data>
+  <data name="Label.CetArticleADejaEteAcheteOuVenduIlNePeutPasEtreSu" xml:space="preserve"><value>Cet article a déjà été acheté ou vendu : il ne peut pas être supprimé.</value></data>
+  <data name="Label.SupprimerLArticleP0" xml:space="preserve"><value>Supprimer l'article {0} ?</value></data>
+  <data name="Label.ArticleSupprime" xml:space="preserve"><value>Article supprimé</value></data>
+  <data name="Label.CetteFamilleExisteDeja" xml:space="preserve"><value>Cette famille existe déjà.</value></data>
+  <data name="Label.CetteFamilleContientDesArticlesElleNePeutPasEtre" xml:space="preserve"><value>Cette famille contient des articles : elle ne peut pas être supprimée.</value></data>
+  <data name="Label.SupprimerLaFamilleP0" xml:space="preserve"><value>Supprimer la famille {0} ?</value></data>
+  <data name="Label.FamilleSupprimee" xml:space="preserve"><value>Famille supprimée</value></data>
+  <data name="Label.SoldePct" xml:space="preserve"><value>Solde %</value></data>
+  <data name="Label.SupprimerLeSolde" xml:space="preserve"><value>Supprimer le solde</value></data>
+  <data name="Label.RemiseEnPct" xml:space="preserve"><value>Remise en %</value></data>
+  <data name="Label.LaRemiseNePeutPasDepasser100Pct" xml:space="preserve"><value>La remise ne peut pas dépasser 100 %.</value></data>
+  <data name="Label.ArrivagesP0" xml:space="preserve"><value>Arrivages : {0}</value></data>
+  <data name="Label.Situation" xml:space="preserve"><value>Situation</value></data>
+  <data name="Label.OrdreAlphabetiqueCodeVilleMeilleurCA" xml:space="preserve"><value>Ordre alphabétique|Code|Ville|Meilleur CA</value></data>
+  <data name="Label.Code" xml:space="preserve"><value>Code</value></data>
+  <data name="Label.Villes" xml:space="preserve"><value>Villes</value></data>
+  <data name="Label.Categorie" xml:space="preserve"><value>Catégorie</value></data>
+  <data name="Label.Forfaitaire" xml:space="preserve"><value>Forfaitaire</value></data>
+  <data name="Label.Reel" xml:space="preserve"><value>Réel</value></data>
+  <data name="Label.FacturePossible" xml:space="preserve"><value>Facture possible</value></data>
+  <data name="Label.NombreDeClients" xml:space="preserve"><value>Nombre de clients</value></data>
+  <data name="Label.OrdreAlphabetiqueVille" xml:space="preserve"><value>Ordre alphabétique|Ville</value></data>
+  <data name="Label.Dette" xml:space="preserve"><value>Dette</value></data>
+  <data name="Label.NombreDeFournisseurs" xml:space="preserve"><value>Nombre de fournisseurs</value></data>
+  <data name="Label.Aucun" xml:space="preserve"><value>Aucun</value></data>
+  <data name="Label.FicheClient" xml:space="preserve"><value>Fiche client</value></data>
+  <data name="Label.Nom" xml:space="preserve"><value>Nom</value></data>
+  <data name="Label.PublicGrossisteRevendeur" xml:space="preserve"><value>Public|Grossiste|Revendeur</value></data>
+  <data name="Label.Activite" xml:space="preserve"><value>Activité</value></data>
+  <data name="Label.Ville" xml:space="preserve"><value>Ville</value></data>
+  <data name="Label.Mobile" xml:space="preserve"><value>Mobile</value></data>
+  <data name="Label.EMail" xml:space="preserve"><value>E-mail</value></data>
+  <data name="Label.RegimeFiscal" xml:space="preserve"><value>Régime fiscal</value></data>
+  <data name="Label.ForfaitaireReel" xml:space="preserve"><value>Forfaitaire|Réel</value></data>
+  <data name="Label.CoordonneesFiscalesObligatoiresPourUneFacture" xml:space="preserve"><value>Coordonnées fiscales (obligatoires pour une facture)</value></data>
+  <data name="Label.Compte" xml:space="preserve"><value>Compte</value></data>
+  <data name="Label.PlafondDeCredit0SansLimite" xml:space="preserve"><value>Plafond de crédit (0 = sans limite)</value></data>
+  <data name="Label.AvoirDuClientDetteDuClient" xml:space="preserve"><value>Avoir du client|Dette du client</value></data>
+  <data name="Label.MontantDuSoldeInitial" xml:space="preserve"><value>Montant du solde initial</value></data>
+  <data name="Label.EstAussiLeFournisseurTROC" xml:space="preserve"><value>Est aussi le fournisseur (TROC)</value></data>
+  <data name="Label.FicheFournisseur" xml:space="preserve"><value>Fiche fournisseur</value></data>
+  <data name="Label.Banque" xml:space="preserve"><value>Banque</value></data>
+  <data name="Label.DetteAuDepart" xml:space="preserve"><value>Dette au départ</value></data>
+  <data name="Label.FicheEnregistree" xml:space="preserve"><value>Fiche enregistrée</value></data>
+  <data name="Label.CeNomExisteDeja" xml:space="preserve"><value>Ce nom existe déjà.</value></data>
+  <data name="Label.CeCodeEstDejaUtilise" xml:space="preserve"><value>Ce code est déjà utilisé.</value></data>
+  <data name="Label.CetteFicheAUnSoldeOuDesOperationsElleNePeutPasEt" xml:space="preserve"><value>Cette fiche a un solde ou des opérations : elle ne peut pas être supprimée.</value></data>
+  <data name="Label.SupprimerLaFicheP0" xml:space="preserve"><value>Supprimer la fiche {0} ?</value></data>
+  <data name="Label.FicheSupprimee" xml:space="preserve"><value>Fiche supprimée</value></data>
+  <data name="Label.SituationP0" xml:space="preserve"><value>Situation : {0}</value></data>
+  <data name="Label.Solder" xml:space="preserve"><value>Solder</value></data>
+  <data name="Label.Operation" xml:space="preserve"><value>Opération</value></data>
+  <data name="Label.SoldeCapitals" xml:space="preserve"><value>SOLDE</value></data>
+  <data name="Label.TotalVersements" xml:space="preserve"><value>Total versements</value></data>
+  <data name="Label.TotalDesVentes" xml:space="preserve"><value>Total des ventes</value></data>
+  <data name="Label.TotalDesAchats" xml:space="preserve"><value>Total des achats</value></data>
+  <data name="Label.CreancesClients" xml:space="preserve"><value>Créances clients</value></data>
+  <data name="Label.DettesFournisseurs" xml:space="preserve"><value>Dettes fournisseurs</value></data>
+  <data name="Label.Creances" xml:space="preserve"><value>Créances</value></data>
+  <data name="Label.Dettes" xml:space="preserve"><value>Dettes</value></data>
+  <data name="Label.SituationDetaillee" xml:space="preserve"><value>Situation détaillée</value></data>
+  <data name="Label.NomVilleEcheanceSolde" xml:space="preserve"><value>Nom|Ville|Échéance|Solde</value></data>
+  <data name="Label.Signe" xml:space="preserve"><value>Signe</value></data>
+  <data name="Label.Plus0Tous" xml:space="preserve"><value>+|-|= 0|Tous</value></data>
+  <data name="Label.TotalVentes" xml:space="preserve"><value>Total ventes</value></data>
+  <data name="Label.TotalAchats" xml:space="preserve"><value>Total achats</value></data>
+  <data name="Label.DernierPassage" xml:space="preserve"><value>Dernier passage</value></data>
+  <data name="Label.Nombre" xml:space="preserve"><value>Nombre</value></data>
+  <data name="Label.LesClientsDoivent" xml:space="preserve"><value>Les clients doivent</value></data>
+  <data name="Label.AvoirsChezLesFournisseurs" xml:space="preserve"><value>Avoirs chez les fournisseurs</value></data>
+  <data name="Label.AvoirsDesClients" xml:space="preserve"><value>Avoirs des clients</value></data>
+  <data name="Label.LeMagasinDoit" xml:space="preserve"><value>Le magasin doit</value></data>
+  <data name="Label.TROCClientsAussiFournisseurs" xml:space="preserve"><value>TROC : clients aussi fournisseurs</value></data>
+  <data name="Label.TROC" xml:space="preserve"><value>TROC</value></data>
+  <data name="Label.VersementDuClient" xml:space="preserve"><value>Versement du client</value></data>
+  <data name="Label.VersementAuFournisseur" xml:space="preserve"><value>Versement au fournisseur</value></data>
+  <data name="Label.SoldeDesVentes" xml:space="preserve"><value>Solde des ventes</value></data>
+  <data name="Label.DetteDesAchats" xml:space="preserve"><value>Dette des achats</value></data>
+  <data name="Label.SoldeAPayer" xml:space="preserve"><value>SOLDE à payer</value></data>
+  <data name="Label.VersementDUnClient" xml:space="preserve"><value>Versement d'un client</value></data>
+  <data name="Label.VersementAUnFournisseur" xml:space="preserve"><value>Versement à un fournisseur</value></data>
+  <data name="Label.SoldeActuel" xml:space="preserve"><value>Solde actuel</value></data>
+  <data name="Label.MontantVerse" xml:space="preserve"><value>Montant versé</value></data>
+  <data name="Label.NouveauSolde" xml:space="preserve"><value>Nouveau solde</value></data>
+  <data name="Label.LeMontantDoitEtrePlusGrandQueZero" xml:space="preserve"><value>Le montant doit être plus grand que zéro.</value></data>
+  <data name="Label.IlNeResteRienAPayer" xml:space="preserve"><value>Il ne reste rien à payer.</value></data>
+  <data name="Label.EnregistrerUnVersementDeP0PourSolderCeCompte" xml:space="preserve"><value>Enregistrer un versement de {0} pour solder ce compte ?</value></data>
+  <data name="Label.CompteSolde" xml:space="preserve"><value>Compte soldé</value></data>
+  <data name="Label.ImprimerLeBonDeVersement" xml:space="preserve"><value>Imprimer le bon de versement ?</value></data>
+  <data name="Label.SeulUnVersementPeutEtreSupprimeIciUneVenteOuUnAc" xml:space="preserve"><value>Seul un versement peut être supprimé ici. Une vente ou un achat s'annule dans son historique.</value></data>
+  <data name="Label.SupprimerLeVersementP0" xml:space="preserve"><value>Supprimer le versement {0} ?</value></data>
+  <data name="Label.EspeceCIBChequeVirementVersement" xml:space="preserve"><value>Espèce|CIB|Chèque|Virement|Versement|Autre|À terme</value></data>
+  <data name="Label.Destinataire" xml:space="preserve"><value>Destinataire</value></data>
+  <data name="Label.Comptes" xml:space="preserve"><value>Comptes</value></data>
+  <data name="Label.Operations" xml:space="preserve"><value>Opérations</value></data>
+  <data name="Label.TousVersementsRetraits" xml:space="preserve"><value>Tous|Versements|Retraits</value></data>
+  <data name="Label.NDateClient" xml:space="preserve"><value>N°|Date|Client</value></data>
+  <data name="Label.Banques" xml:space="preserve"><value>Banques</value></data>
+  <data name="Label.Retrait" xml:space="preserve"><value>Retrait</value></data>
+  <data name="Label.SoldeDuCompte" xml:space="preserve"><value>Solde du compte</value></data>
+  <data name="Label.Retraits" xml:space="preserve"><value>Retraits</value></data>
+  <data name="Label.Difference" xml:space="preserve"><value>Différence</value></data>
+  <data name="Label.VersementClient" xml:space="preserve"><value>Versement client</value></data>
+  <data name="Label.RemboursementFournisseur" xml:space="preserve"><value>Remboursement fournisseur</value></data>
+  <data name="Label.DepenseFournisseur" xml:space="preserve"><value>Dépense fournisseur</value></data>
+  <data name="Label.Frais" xml:space="preserve"><value>Frais</value></data>
+  <data name="Label.RemboursementClient" xml:space="preserve"><value>Remboursement client</value></data>
+  <data name="Label.EntreeAuCoffre" xml:space="preserve"><value>Entrée au coffre</value></data>
+  <data name="Label.SortieDuCoffre" xml:space="preserve"><value>Sortie du coffre</value></data>
+  <data name="Label.Caisse" xml:space="preserve"><value>Caisse</value></data>
+  <data name="Label.CoffrePlus" xml:space="preserve"><value>Coffre +</value></data>
+  <data name="Label.Coffre" xml:space="preserve"><value>Coffre -</value></data>
+  <data name="Label.Recapitulatif" xml:space="preserve"><value>Récapitulatif</value></data>
+  <data name="Label.TousEspeceCIBChequeVirementVersement" xml:space="preserve"><value>Tous|Espèce|CIB|Chèque|Virement|Versement|Autre|À terme</value></data>
+  <data name="Label.TousRecettesDepenses" xml:space="preserve"><value>Tous|Recettes|Dépenses</value></data>
+  <data name="Label.Recette" xml:space="preserve"><value>Recette</value></data>
+  <data name="Label.Depense" xml:space="preserve"><value>Dépense</value></data>
+  <data name="Label.Destinataires" xml:space="preserve"><value>Destinataires</value></data>
+  <data name="Label.Recettes" xml:space="preserve"><value>Recettes</value></data>
+  <data name="Label.Depenses" xml:space="preserve"><value>Dépenses</value></data>
+  <data name="Label.TotalCheques" xml:space="preserve"><value>Total chèques</value></data>
+  <data name="Label.BalanceDeLaPeriode" xml:space="preserve"><value>Balance de la période</value></data>
+  <data name="Label.FondDeCaisseEspecesAujourdHui" xml:space="preserve"><value>Fond de caisse (espèces, aujourd'hui)</value></data>
+  <data name="Label.CoutDAchat" xml:space="preserve"><value>Coût d'achat</value></data>
+  <data name="Label.CAHT" xml:space="preserve"><value>CA HT</value></data>
+  <data name="Label.PctDuCA" xml:space="preserve"><value>% du CA</value></data>
+  <data name="Label.BeneficeParClient" xml:space="preserve"><value>Bénéfice par client</value></data>
+  <data name="Label.ParClients" xml:space="preserve"><value>Par clients</value></data>
+  <data name="Label.IlNYAPasAssezDEspecesDansLaCaisse" xml:space="preserve"><value>Il n'y a pas assez d'espèces dans la caisse.</value></data>
+  <data name="Label.Coffre2" xml:space="preserve"><value>Coffre</value></data>
+  <data name="Label.BalanceDuJour" xml:space="preserve"><value>Balance du jour</value></data>
+  <data name="Label.FondDeCaisseEspeces" xml:space="preserve"><value>Fond de caisse (espèces)</value></data>
+  <data name="Label.RecapitulatifDeCaisse" xml:space="preserve"><value>Récapitulatif de caisse</value></data>
+  <data name="Label.LeResponsable" xml:space="preserve"><value>Le responsable</value></data>
+  <data name="Label.SupprimerLesFraisNP0P1" xml:space="preserve"><value>Supprimer les frais N° {0} ({1}) ?</value></data>
+  <data name="Label.AjoutezDAbordUnCompteBancaire" xml:space="preserve"><value>Ajoutez d'abord un compte bancaire.</value></data>
+  <data name="Label.OperationBancaire" xml:space="preserve"><value>Opération bancaire</value></data>
+  <data name="Label.VersementRetraitCompteACompte" xml:space="preserve"><value>Versement|Retrait|Compte à compte</value></data>
+  <data name="Label.VersLeCompteCompteACompte" xml:space="preserve"><value>Vers le compte (compte à compte)</value></data>
+  <data name="Label.ChoisissezUnAutreCompteDArrivee" xml:space="preserve"><value>Choisissez un autre compte d'arrivée.</value></data>
+  <data name="Label.SupprimerLOperationNP0" xml:space="preserve"><value>Supprimer l'opération N° {0} ?</value></data>
+  <data name="Label.OperationP0Supprimee" xml:space="preserve"><value>Opération {0} supprimée</value></data>
+  <data name="Label.ComptesBancaires" xml:space="preserve"><value>Comptes bancaires</value></data>
+  <data name="Label.NCompte" xml:space="preserve"><value>N° Compte</value></data>
+  <data name="Label.CompteBancaire" xml:space="preserve"><value>Compte bancaire</value></data>
+  <data name="Label.CeCompteExisteDeja" xml:space="preserve"><value>Ce compte existe déjà.</value></data>
+  <data name="Label.CeCompteADesOperationsIlNePeutPasEtreSupprime" xml:space="preserve"><value>Ce compte a des opérations : il ne peut pas être supprimé.</value></data>
+  <data name="Label.SupprimerLeCompteP0" xml:space="preserve"><value>Supprimer le compte {0} ?</value></data>
+  <data name="Label.CompteSupprime" xml:space="preserve"><value>Compte supprimé</value></data>
+  <data name="Label.Commandes" xml:space="preserve"><value>Commandes</value></data>
+  <data name="Label.FacturesProforma" xml:space="preserve"><value>Factures proforma</value></data>
+  <data name="Label.VoirArticles" xml:space="preserve"><value>Voir articles</value></data>
+  <data name="Label.DevisToVente" xml:space="preserve"><value>Devis → Vente</value></data>
+  <data name="Label.NumeroDateDestinataire" xml:space="preserve"><value>Numéro|Date|Destinataire</value></data>
+  <data name="Label.TotalTVA" xml:space="preserve"><value>Total TVA</value></data>
+  <data name="Label.CeDocumentEstAnnule" xml:space="preserve"><value>Ce document est annulé.</value></data>
+  <data name="Label.VoirEtImprimerLeDocument" xml:space="preserve"><value>Voir et imprimer le document ?</value></data>
+  <data name="Label.AnnulerLeDocumentP0" xml:space="preserve"><value>Annuler le document {0} ?</value></data>
+  <data name="Label.Enregistrer" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="Label.AjouterLaTVA" xml:space="preserve"><value>Ajouter la TVA</value></data>
+  <data name="Label.CommandeP0" xml:space="preserve"><value>Commande {0}</value></data>
+  <data name="Label.FactureProformaP0" xml:space="preserve"><value>Facture proforma {0}</value></data>
+  <data name="Label.DernierPrixDAchat" xml:space="preserve"><value>Dernier prix d'achat</value></data>
+  <data name="Label.Quantite" xml:space="preserve"><value>Quantité</value></data>
+  <data name="Label.LaQuantiteDoitEtrePlusGrandeQueZero" xml:space="preserve"><value>La quantité doit être plus grande que zéro.</value></data>
+  <data name="Label.ChoisissezUnFournisseur" xml:space="preserve"><value>Choisissez un fournisseur.</value></data>
+  <data name="Label.ChoisissezUnClient" xml:space="preserve"><value>Choisissez un client.</value></data>
+  <data name="Label.AjoutezAuMoinsUnArticle" xml:space="preserve"><value>Ajoutez au moins un article.</value></data>
+  <data name="Label.MonEtablissement" xml:space="preserve"><value>Mon établissement</value></data>
+  <data name="Label.Classements" xml:space="preserve"><value>Classements</value></data>
+  <data name="Label.Accessoires" xml:space="preserve"><value>Accessoires</value></data>
+  <data name="Label.SystemeMonetaire" xml:space="preserve"><value>Système monétaire</value></data>
+  <data name="Label.Preferences" xml:space="preserve"><value>Préférences</value></data>
+  <data name="Label.Parametres" xml:space="preserve"><value>Paramètres</value></data>
+  <data name="Label.EnregistreMaisPasEncoreAppliqueParLesEcrans" xml:space="preserve"><value>Enregistré, mais pas encore appliqué par les écrans</value></data>
+  <data name="Label.NomDeLEtablissement" xml:space="preserve"><value>Nom de l'établissement</value></data>
+  <data name="Label.Coordonnees" xml:space="preserve"><value>Coordonnées</value></data>
+  <data name="Label.RegistreDuCommerceRC" xml:space="preserve"><value>Registre du commerce (RC)</value></data>
+  <data name="Label.ImmatriculationFiscaleNIF" xml:space="preserve"><value>Immatriculation fiscale (NIF)</value></data>
+  <data name="Label.ArticleDImpositionAI" xml:space="preserve"><value>Article d'imposition (AI)</value></data>
+  <data name="Label.NStatistiqueNIS" xml:space="preserve"><value>N° statistique (NIS)</value></data>
+  <data name="Label.ArticlesDansUneVente" xml:space="preserve"><value>Articles dans une vente</value></data>
+  <data name="Label.OrdreAlphabetiqueQuantiteRef" xml:space="preserve"><value>Ordre alphabétique|Quantité|Réf</value></data>
+  <data name="Label.OrdreAlphabetiquePlusVendusRef" xml:space="preserve"><value>Ordre alphabétique|Plus vendus|Réf</value></data>
+  <data name="Label.OrdreAlphabetiqueCodeVille" xml:space="preserve"><value>Ordre alphabétique|Code|Ville</value></data>
+  <data name="Label.LecteurDeCodeBarre" xml:space="preserve"><value>Lecteur de code barre</value></data>
+  <data name="Label.AucunUSBSerie" xml:space="preserve"><value>Aucun|USB|Série</value></data>
+  <data name="Label.Balance" xml:space="preserve"><value>Balance</value></data>
+  <data name="Label.AucuneSerieEtiquettes" xml:space="preserve"><value>Aucune|Série|Étiquettes</value></data>
+  <data name="Label.AfficheurClient" xml:space="preserve"><value>Afficheur client</value></data>
+  <data name="Label.AucunSerieDeuxiemeEcran" xml:space="preserve"><value>Aucun|Série|Deuxième écran</value></data>
+  <data name="Label.ImprimanteTicket" xml:space="preserve"><value>Imprimante ticket</value></data>
+  <data name="Label.Aucune58Mm80Mm" xml:space="preserve"><value>Aucune|58 mm|80 mm</value></data>
+  <data name="Label.ClavierTactile" xml:space="preserve"><value>Clavier tactile</value></data>
+  <data name="Label.OuvrirLeTiroirCaisseApresUneVente" xml:space="preserve"><value>Ouvrir le tiroir caisse après une vente</value></data>
+  <data name="Label.AutoriserLeCreditAuxClients" xml:space="preserve"><value>Autoriser le crédit aux clients</value></data>
+  <data name="Label.DernierPrixPrixMoyenPondere" xml:space="preserve"><value>Dernier prix|Prix moyen pondéré</value></data>
+  <data name="Label.SymboleMonetaire" xml:space="preserve"><value>Symbole monétaire</value></data>
+  <data name="Label.Decimales" xml:space="preserve"><value>Décimales</value></data>
+  <data name="Label.023" xml:space="preserve"><value>0|2|3</value></data>
+  <data name="Label.CoursDeLEuro" xml:space="preserve"><value>Cours de l'euro</value></data>
+  <data name="Label.TimbreMinimumDA" xml:space="preserve"><value>Timbre minimum (DA)</value></data>
+  <data name="Label.TimbrePremierPalierJusquADA" xml:space="preserve"><value>Timbre : premier palier jusqu'à (DA)</value></data>
+  <data name="Label.TauxDuPremierPalierPct" xml:space="preserve"><value>Taux du premier palier %</value></data>
+  <data name="Label.TimbreDeuxiemePalierJusquADA" xml:space="preserve"><value>Timbre : deuxième palier jusqu'à (DA)</value></data>
+  <data name="Label.TauxDuDeuxiemePalierPct" xml:space="preserve"><value>Taux du deuxième palier %</value></data>
+  <data name="Label.TauxAuDelaPct" xml:space="preserve"><value>Taux au-delà %</value></data>
+  <data name="Label.TitreDuBonDeLivraison" xml:space="preserve"><value>Titre du bon de livraison</value></data>
+  <data name="Label.FormatPropose" xml:space="preserve"><value>Format proposé</value></data>
+  <data name="Label.A4A5" xml:space="preserve"><value>A4|A5</value></data>
+  <data name="Label.ApercuDuDocumentApresUneVente" xml:space="preserve"><value>Aperçu du document après une vente</value></data>
+  <data name="Label.Attention" xml:space="preserve"><value>Attention</value></data>
+  <data name="Label.TauxDExempleAConfirmerAvecLeComptable" xml:space="preserve"><value>Taux d'exemple : à confirmer avec le comptable</value></data>
+  <data name="Label.BloquerLaVenteSiLaQuantiteManque" xml:space="preserve"><value>Bloquer la vente si la quantité manque</value></data>
+  <data name="Label.SeuilLimiteDUnNouvelArticle" xml:space="preserve"><value>Seuil limite d'un nouvel article</value></data>
+  <data name="Label.GererLesDatesDExpiration" xml:space="preserve"><value>Gérer les dates d'expiration</value></data>
+  <data name="Label.GererLesNumerosDeLot" xml:space="preserve"><value>Gérer les numéros de lot</value></data>
+  <data name="Label.AfficherLaPhotoDeLArticle" xml:space="preserve"><value>Afficher la photo de l'article</value></data>
+  <data name="Label.SonAChaqueArticleScanne" xml:space="preserve"><value>Son à chaque article scanné</value></data>
+  <data name="Label.DemanderAvantDeQuitter" xml:space="preserve"><value>Demander avant de quitter</value></data>
+  <data name="Label.AfficherLeBeneficePendantLaVente" xml:space="preserve"><value>Afficher le bénéfice pendant la vente</value></data>
+  <data name="Label.AlerterALOuvertureCreancesEchues" xml:space="preserve"><value>Alerter à l'ouverture : créances échues</value></data>
+  <data name="Label.AlerterALOuvertureSeuilAtteint" xml:space="preserve"><value>Alerter à l'ouverture : seuil atteint</value></data>
+  <data name="Label.SauvegarderEnQuittant" xml:space="preserve"><value>Sauvegarder en quittant</value></data>
+  <data name="Label.GerantCaissierMagasinier" xml:space="preserve"><value>Gérant|Caissier|Magasinier</value></data>
+  <data name="Label.DroitsDAcces" xml:space="preserve"><value>Droits d'accès</value></data>
+  <data name="Label.CesCasesNeBloquentEncoreRienLesVraisDroitsSontLe" xml:space="preserve"><value>Ces cases ne bloquent encore rien : les vrais droits sont les rôles des utilisateurs.</value></data>
+  <data name="Label.Ventes" xml:space="preserve"><value>Ventes</value></data>
+  <data name="Label.NouvelleVenteHistoriqueDesVentesRetoursClientsAn" xml:space="preserve"><value>Nouvelle vente|Historique des ventes|Retours clients|Annuler un bon|Établir une facture|Faire une remise</value></data>
+  <data name="Label.Achats" xml:space="preserve"><value>Achats</value></data>
+  <data name="Label.NouvelAchatHistoriqueDesAchatsRetoursFournisseur" xml:space="preserve"><value>Nouvel achat|Historique des achats|Retours fournisseurs|Supprimer un achat</value></data>
+  <data name="Label.StocksMouvementsInventaireModifierUneQuantiteMis" xml:space="preserve"><value>Stocks|Mouvements|Inventaire|Modifier une quantité|Mise à zéro</value></data>
+  <data name="Label.Fichiers" xml:space="preserve"><value>Fichiers</value></data>
+  <data name="Label.ArticlesListeDesPrixFournisseursClientsVersement" xml:space="preserve"><value>Articles|Liste des prix|Fournisseurs|Clients|Versements|Caisse|Frais généraux|Commandes|Proformas|Banque</value></data>
+  <data name="Label.Outils" xml:space="preserve"><value>Outils</value></data>
+  <data name="Label.ParametresMouchardImporterExcelExporterExcelSauv" xml:space="preserve"><value>Paramètres|Mouchard|Importer Excel|Exporter Excel|Sauvegarde</value></data>
+  <data name="Label.InformationsVisibles" xml:space="preserve"><value>Informations visibles</value></data>
+  <data name="Label.PrixDAchatQuantiteDisponibleBeneficeSoldeInitial" xml:space="preserve"><value>Prix d'achat|Quantité disponible|Bénéfice|Solde initial des clients|Alertes créances et dettes</value></data>
+  <data name="Label.Favoris" xml:space="preserve"><value>Favoris</value></data>
+  <data name="Label.Tous" xml:space="preserve"><value>Tous</value></data>
+  <data name="Label.Supr" xml:space="preserve"><value>Supr</value></data>
+  <data name="Label.Zoom" xml:space="preserve"><value>Zoom -</value></data>
+  <data name="Label.ZoomPlus" xml:space="preserve"><value>Zoom +</value></data>
+  <data name="Label.AucunArticleIciCochezFavoriDansLaFicheDUnArticle" xml:space="preserve"><value>Aucun article ici. Cochez "Favori" dans la fiche d'un article.</value></data>
+  <data name="Label.ImporterDepuisExcel" xml:space="preserve"><value>Importer depuis Excel</value></data>
+  <data name="Label.ColonnesAttenduesSurLaPremiereLigneP0" xml:space="preserve"><value>Colonnes attendues sur la première ligne : {0}.</value></data>
+  <data name="Label.P0LigneSAjouteeSP1IgnoreeSVidesOuDejaPresentes" xml:space="preserve"><value>{0} ligne(s) ajoutée(s), {1} ignorée(s) (vides ou déjà présentes).</value></data>
+  <data name="Label.ImporterExcel" xml:space="preserve"><value>Importer Excel</value></data>
+  <data name="Label.ExporterVersExcel" xml:space="preserve"><value>Exporter vers Excel</value></data>
+  <data name="Label.P0ArticleSReconnuSSurP1LigneS" xml:space="preserve"><value>{0} article(s) reconnu(s) sur {1} ligne(s).</value></data>
+  <data name="Label.CeFichierNAPasPuEtreLuVerifiezQuIlEstFermeEtQueC" xml:space="preserve"><value>Ce fichier n'a pas pu être lu. Vérifiez qu'il est fermé et que c'est bien un fichier .xlsx ou texte.</value></data>
+  <data name="Label.QuiFaitQuoiEtQuand" xml:space="preserve"><value>Qui fait quoi ? et quand ?</value></data>
+  <data name="Label.Poste" xml:space="preserve"><value>Poste</value></data>
+  <data name="Label.Theme" xml:space="preserve"><value>Thème</value></data>
+  <data name="Label.Quoi" xml:space="preserve"><value>Quoi ?</value></data>
+  <data name="Label.Documentation" xml:space="preserve"><value>Documentation</value></data>
+  <data name="Label.PriseEnMain" xml:space="preserve"><value>Prise en main</value></data>
+  <data name="Label.1VendreVentesNouvelleVenteScannezOuDoubleCliquez" xml:space="preserve"><value>1. Vendre : Ventes &gt; Nouvelle vente. Scannez ou double-cliquez un article, puis Caisse (Espace). F1 à F4 changent de client, F9 annule la vente.</value></data>
+  <data name="Label.2EncaisserTapezLaSommeRecueEntreePuisValiderCoch" xml:space="preserve"><value>2. Encaisser : tapez la somme reçue, Entrée, puis Valider. Cochez Facture pour un client dont les coordonnées fiscales sont complètes.</value></data>
+  <data name="Label.3CorrigerLHistoriqueDesVentesAnnuleUnBonRetoursC" xml:space="preserve"><value>3. Corriger : l'historique des ventes annule un bon ; Retours clients reprend des articles.</value></data>
+  <data name="Label.4AcheterAchatsNouvelAchatChoisissezLeFournisseur" xml:space="preserve"><value>4. Acheter : Achats &gt; Nouvel achat. Choisissez le fournisseur, ajoutez les articles, Fermer pour payer.</value></data>
+  <data name="Label.5CompterStocksInventaireChaqueCorrectionEstGarde" xml:space="preserve"><value>5. Compter : Stocks &gt; Inventaire. Chaque correction est gardée dans le journal.</value></data>
+  <data name="Label.6SuivreLArgentCaisseVersementsFraisGenerauxEtBan" xml:space="preserve"><value>6. Suivre l'argent : Caisse, Versements, Frais généraux et Banque.</value></data>
+  <data name="Label.7ToutesLesListesF10PourChercherDoubleClicPourOuv" xml:space="preserve"><value>7. Toutes les listes : F10 pour chercher, double-clic pour ouvrir, Excel et Imprimer à droite, Échap pour fermer.</value></data>
+  <data name="Label.FacturationCaisseVersionP0FonctionneSurCePCSansI" xml:space="preserve"><value>Facturation &amp; Caisse, version {0}
+Fonctionne sur ce PC, sans Internet.</value></data>
+  <data name="Label.CeBonNePermetPlusDeRetournerQueP0XP1" xml:space="preserve"><value>Ce bon ne permet plus de retourner que {0} x {1}.</value></data>
+  <data name="Label.QuantiteNonDisponibleP0EnStockP1" xml:space="preserve"><value>Quantité non disponible : {0} (en stock : {1}).</value></data>
+  <data name="Label.Format" xml:space="preserve"><value>Format</value></data>
+  <data name="Label.Papier" xml:space="preserve"><value>Papier</value></data>
+  <data name="Label.PASDECREDITVoirOutilsParametres" xml:space="preserve"><value>PAS DE CRÉDIT : voir Outils &gt; Paramètres.</value></data>
+  <data name="Label.PlafondDeCreditDepasseP0DAAuPlus" xml:space="preserve"><value>Plafond de crédit dépassé : {0} au plus.</value></data>
+  <data name="Label.ImprimerLeBonDeReception" xml:space="preserve"><value>Imprimer le bon de réception ?</value></data>
+  <data name="Label.CeNumeroDeBonEstVideOuDejaUtilise" xml:space="preserve"><value>Ce numéro de bon est vide ou déjà utilisé.</value></data>
+  <data name="Label.DonneesEnregistreesEcransRelies" xml:space="preserve"><value>Données enregistrées (écrans reliés)</value></data>
+  <data name="Settings.NotLoaded" xml:space="preserve"><value>Les paramètres du magasin n'ont pas pu être lus. Reconnectez-vous avant de vendre ou de les modifier.</value></data>
+  <data name="Settings.OwnerOnly" xml:space="preserve"><value>Seul le propriétaire peut modifier les paramètres.</value></data>
+  <data name="Settings.BadValue" xml:space="preserve"><value>La valeur du champ « {0} » est refusée.</value></data>
+  <data name="Err.invalid_setting" xml:space="preserve"><value>Un des paramètres a une valeur refusée. Rien n'a été enregistré.</value></data>
+  <data name="Picture.Insert" xml:space="preserve"><value>Insérer...</value></data>
+  <data name="Picture.Enlarge" xml:space="preserve"><value>Agrandir</value></data>
+  <data name="Picture.Unreadable" xml:space="preserve"><value>Cette image ne peut pas être lue.</value></data>
+  <data name="Client.CreditCode" xml:space="preserve"><value>Code de crédit du client</value></data>
+  <data name="Doc.RemovalNote" xml:space="preserve"><value>Bon d'enlèvement</value></data>
+  <data name="Doc.Seller" xml:space="preserve"><value>Vendeur : {0}</value></data>
+  <data name="Doc.ShopAccount" xml:space="preserve"><value>Compte bancaire : {0}</value></data>
+  <data name="Sales.NoteLocked" xml:space="preserve"><value>Ce bon est facturé (facture {0}) : il est verrouillé. Annulez d'abord la facture.</value></data>
+  <data name="Bank.NotEnough" xml:space="preserve"><value>Le solde de ce compte ne suffit pas.</value></data>
+  <data name="Bank.FromDocument" xml:space="preserve"><value>Cette ligne vient d'une vente, d'un achat ou d'un versement : supprimez-la à cet endroit.</value></data>
+  <data name="Pay2.Cheque" xml:space="preserve"><value>Chèque</value></data>
+  <data name="Pay2.Transfer" xml:space="preserve"><value>Virement</value></data>
+  <data name="Pay2.Deposit" xml:space="preserve"><value>Versement</value></data>
+  <data name="Pay2.Other" xml:space="preserve"><value>Autre</value></data>
+  <data name="Pay2.Later" xml:space="preserve"><value>À terme</value></data>
+  <data name="Pay2.Gross" xml:space="preserve"><value>Total</value></data>
+  <data name="Pay2.ClientBank" xml:space="preserve"><value>Banque du client</value></data>
+  <data name="Pay2.Piece" xml:space="preserve"><value>N° de pièce</value></data>
+  <data name="Pay2.MyAccount" xml:space="preserve"><value>Mon compte</value></data>
+  <data name="Pay2.TooMuchCash" xml:space="preserve"><value>Une facture payée en espèces ne peut pas dépasser {0}.</value></data>
+  <data name="Pay2.ContinueAnyway" xml:space="preserve"><value>Continuer quand même ?</value></data>
+  <data name="Pay2.NoCreditCode" xml:space="preserve"><value>Ce client n'a pas de code de crédit. Ajoutez-le dans sa fiche.</value></data>
+  <data name="Pay2.WrongCreditCode" xml:space="preserve"><value>Code incorrect : pas de crédit.</value></data>
+  <data name="Sale2.WholeUnits" xml:space="preserve"><value>« {0} » se vend à la pièce : la quantité doit être un nombre entier.</value></data>
+  <data name="Sale2.NoProfit" xml:space="preserve"><value>« {0} » est vendu sans bénéfice. Continuer ?</value></data>
+  <data name="Set.NotApplied" xml:space="preserve"><value>Enregistré, mais sans effet pour le moment</value></data>
+  <data name="Set.Scale" xml:space="preserve"><value>Balance avec code-barres</value></data>
+  <data name="Set.Ticket" xml:space="preserve"><value>Ticket</value></data>
+  <data name="Set.Taxes" xml:space="preserve"><value>TVA et timbre (taux à confirmer avec le comptable)</value></data>
+  <data name="Set.Numbers" xml:space="preserve"><value>Numérotation</value></data>
+  <data name="Set.Documents" xml:space="preserve"><value>Documents</value></data>
+  <data name="Set.Language" xml:space="preserve"><value>Langue</value></data>
+  <data name="Set.Language.Options" xml:space="preserve"><value>Français|Arabe</value></data>
+  <data name="Set.ShopName" xml:space="preserve"><value>Nom de l'établissement</value></data>
+  <data name="Set.ShopCity" xml:space="preserve"><value>Ville</value></data>
+  <data name="Set.ShopAddress" xml:space="preserve"><value>Coordonnées</value></data>
+  <data name="Set.ShopActivity" xml:space="preserve"><value>Activité</value></data>
+  <data name="Set.ShopRegister" xml:space="preserve"><value>Registre du commerce (RC)</value></data>
+  <data name="Set.ShopTaxNumber" xml:space="preserve"><value>Identifiant fiscal (NIF)</value></data>
+  <data name="Set.ShopTaxArticle" xml:space="preserve"><value>Article d'imposition (AI)</value></data>
+  <data name="Set.ShopStatistics" xml:space="preserve"><value>N° statistique (NIS)</value></data>
+  <data name="Set.ShopAccount" xml:space="preserve"><value>Compte bancaire par défaut</value></data>
+  <data name="Set.ShopLogo" xml:space="preserve"><value>Logo</value></data>
+  <data name="Set.ClassCount" xml:space="preserve"><value>Nombre de classements des articles</value></data>
+  <data name="Set.ClassCount.Options" xml:space="preserve"><value>1|2|3</value></data>
+  <data name="Set.ClassName1" xml:space="preserve"><value>Nom du classement 1</value></data>
+  <data name="Set.ClassName2" xml:space="preserve"><value>Nom du classement 2</value></data>
+  <data name="Set.ClassName3" xml:space="preserve"><value>Nom du classement 3</value></data>
+  <data name="Set.Scanner" xml:space="preserve"><value>Lecteur de code-barres</value></data>
+  <data name="Set.Scanner.Options" xml:space="preserve"><value>Désactivé|Activé</value></data>
+  <data name="Set.Keyboard" xml:space="preserve"><value>Clavier</value></data>
+  <data name="Set.Keyboard.Options" xml:space="preserve"><value>AZERTY|QWERTY</value></data>
+  <data name="Set.Display" xml:space="preserve"><value>Afficheur client</value></data>
+  <data name="Set.ScaleKey" xml:space="preserve"><value>Clé au début du code</value></data>
+  <data name="Set.ScaleArticleDigits" xml:space="preserve"><value>Chiffres du code de l'article</value></data>
+  <data name="Set.ScaleWeightDigits" xml:space="preserve"><value>Chiffres du poids (en grammes)</value></data>
+  <data name="Set.ScaleDirect" xml:space="preserve"><value>Balance reliée directement au PC</value></data>
+  <data name="Set.TicketPrinter" xml:space="preserve"><value>Imprimante des tickets</value></data>
+  <data name="Set.LabelPrinter" xml:space="preserve"><value>Imprimante des étiquettes</value></data>
+  <data name="Set.PrintTicket" xml:space="preserve"><value>Proposer le ticket à chaque vente</value></data>
+  <data name="Set.BackupDrive" xml:space="preserve"><value>Clé USB de sauvegarde (vide : automatique)</value></data>
+  <data name="Set.DrawerOnPrinter" xml:space="preserve"><value>Tiroir-caisse branché sur l'imprimante</value></data>
+  <data name="Set.DrawerPort" xml:space="preserve"><value>Port du tiroir-caisse</value></data>
+  <data name="Set.Decimals" xml:space="preserve"><value>Chiffres après la virgule (0 à 3)</value></data>
+  <data name="Set.Symbol" xml:space="preserve"><value>Symbole monétaire</value></data>
+  <data name="Set.GiveChange" xml:space="preserve"><value>Rendre la monnaie</value></data>
+  <data name="Set.GiveChange.Options" xml:space="preserve"><value>Non (versement direct)|Oui</value></data>
+  <data name="Set.WeightedCost" xml:space="preserve"><value>Prix d'achat retenu</value></data>
+  <data name="Set.WeightedCost.Options" xml:space="preserve"><value>Dernier prix|Prix moyen pondéré</value></data>
+  <data name="Set.PurchaseShows" xml:space="preserve"><value>Prix proposé à l'achat</value></data>
+  <data name="Set.PurchaseShows.Options" xml:space="preserve"><value>Dernier prix|Prix moyen</value></data>
+  <data name="Set.ProfitBasis" xml:space="preserve"><value>Bénéfice calculé sur</value></data>
+  <data name="Set.ProfitBasis.Options" xml:space="preserve"><value>Dernier prix d'achat|Prix d'achat moyen</value></data>
+  <data name="Set.EuroPurchase" xml:space="preserve"><value>Saisir aussi le prix d'achat en euros</value></data>
+  <data name="Set.EuroRate" xml:space="preserve"><value>Cours de l'euro</value></data>
+  <data name="Set.GlobalSale" xml:space="preserve"><value>Solde sur tout le magasin</value></data>
+  <data name="Set.GlobalSaleRate" xml:space="preserve"><value>Taux de ce solde (%)</value></data>
+  <data name="Set.Credit" xml:space="preserve"><value>Accorder un crédit aux clients</value></data>
+  <data name="Set.Credit.Options" xml:space="preserve"><value>Non|Oui|Avec code</value></data>
+  <data name="Set.CreditLimitBlock" xml:space="preserve"><value>Bloquer au-delà du plafond de crédit</value></data>
+  <data name="Set.BankBlock" xml:space="preserve"><value>Bloquer un retrait si le compte bancaire ne suffit pas</value></data>
+  <data name="Set.Vat" xml:space="preserve"><value>TVA par défaut (%)</value></data>
+  <data name="Set.CashInvoiceMax" xml:space="preserve"><value>Facture en espèces : maximum TTC (vide : aucun)</value></data>
+  <data name="Set.StampRate1" xml:space="preserve"><value>Timbre : 1er taux (%)</value></data>
+  <data name="Set.StampLimit1" xml:space="preserve"><value>1er taux jusqu'à</value></data>
+  <data name="Set.StampRate2" xml:space="preserve"><value>Timbre : 2e taux (%)</value></data>
+  <data name="Set.StampLimit2" xml:space="preserve"><value>2e taux jusqu'à</value></data>
+  <data name="Set.StampRate3" xml:space="preserve"><value>Timbre : taux au-delà (%)</value></data>
+  <data name="Set.StampMin" xml:space="preserve"><value>Timbre minimum</value></data>
+  <data name="Set.StampMax" xml:space="preserve"><value>Timbre maximum (vide : aucun)</value></data>
+  <data name="Set.Tap" xml:space="preserve"><value>TAP (%)</value></data>
+  <data name="Set.TapBase" xml:space="preserve"><value>TAP : part du HT (%)</value></data>
+  <data name="Set.Numbering" xml:space="preserve"><value>Numéros</value></data>
+  <data name="Set.Numbering.Options" xml:space="preserve"><value>Depuis l'ouverture (0000001)|Par année (001/26)</value></data>
+  <data name="Set.ResetNotes" xml:space="preserve"><value>Remettre à zéro le N° des bons</value></data>
+  <data name="Set.LastInvoice" xml:space="preserve"><value>Dernier N° de facture déjà utilisé</value></data>
+  <data name="Set.LastNote" xml:space="preserve"><value>Dernier N° de bon de livraison</value></data>
+  <data name="Set.LastQuote" xml:space="preserve"><value>Dernier N° de proforma</value></data>
+  <data name="Set.LastCredit" xml:space="preserve"><value>Dernier N° de facture d'avoir</value></data>
+  <data name="Set.LastClientOrder" xml:space="preserve"><value>Dernier N° de commande client</value></data>
+  <data name="Set.LastSupplierOrder" xml:space="preserve"><value>Dernier N° de commande fournisseur</value></data>
+  <data name="Set.LastReturn" xml:space="preserve"><value>Dernier N° de bon de retour</value></data>
+  <data name="Set.NoteTitle" xml:space="preserve"><value>Titre du bon de livraison</value></data>
+  <data name="Set.LockInvoiced" xml:space="preserve"><value>Verrouiller les bons facturés</value></data>
+  <data name="Set.NotePrice" xml:space="preserve"><value>Prix du bon de livraison</value></data>
+  <data name="Set.NotePrice.Options" xml:space="preserve"><value>HT|HT avec TVA|TTC</value></data>
+  <data name="Set.PaperSize" xml:space="preserve"><value>Feuille</value></data>
+  <data name="Set.PaperSize.Options" xml:space="preserve"><value>A4|A5</value></data>
+  <data name="Set.PreviewAfter" xml:space="preserve"><value>Montrer le document après la vente</value></data>
+  <data name="Set.NoteQuantities" xml:space="preserve"><value>Bon sans les prix (quantités)</value></data>
+  <data name="Set.NoteTechnical" xml:space="preserve"><value>Imprimer la fiche technique</value></data>
+  <data name="Set.RemovalNote" xml:space="preserve"><value>Sortir aussi un bon d'enlèvement</value></data>
+  <data name="Set.NoteBulletin" xml:space="preserve"><value>Bulletin COM</value></data>
+  <data name="Set.PrintDebts" xml:space="preserve"><value>Imprimer le solde du client</value></data>
+  <data name="Set.Cartons" xml:space="preserve"><value>Vente en gros (cartons)</value></data>
+  <data name="Set.NoteTaxDetails" xml:space="preserve"><value>Coordonnées fiscales sur le bon</value></data>
+  <data name="Set.ExtraTax" xml:space="preserve"><value>Taxe supplémentaire</value></data>
+  <data name="Set.ExtraTax.Options" xml:space="preserve"><value>Non|Globale|Par article</value></data>
+  <data name="Set.InvoiceControl" xml:space="preserve"><value>Contrôler les factures (achats facturés)</value></data>
+  <data name="Set.WithHeader" xml:space="preserve"><value>Imprimer l'en-tête du magasin</value></data>
+  <data name="Set.NoteDiscounted" xml:space="preserve"><value>Bon avec prix remisés</value></data>
+  <data name="Set.WithNoteNumber" xml:space="preserve"><value>Imprimer le N° du bon</value></data>
+  <data name="Set.Regime" xml:space="preserve"><value>Régime fiscal du magasin</value></data>
+  <data name="Set.Regime.Options" xml:space="preserve"><value>Réel|Forfait</value></data>
+  <data name="Set.ModelNote" xml:space="preserve"><value>Mon modèle : bon de livraison</value></data>
+  <data name="Set.ModelKit" xml:space="preserve"><value>Mon modèle : kit</value></data>
+  <data name="Set.ModelInvoice" xml:space="preserve"><value>Mon modèle : facture</value></data>
+  <data name="Set.ModelQuote" xml:space="preserve"><value>Mon modèle : proforma</value></data>
+  <data name="Set.ModelRemoval" xml:space="preserve"><value>Mon modèle : bon d'enlèvement</value></data>
+  <data name="Set.ModelPayment" xml:space="preserve"><value>Mon modèle : versement (achat)</value></data>
+  <data name="Set.Articles2D" xml:space="preserve"><value>Articles en longueur et largeur</value></data>
+  <data name="Set.BlockStock" xml:space="preserve"><value>Bloquer la vente si la quantité manque</value></data>
+  <data name="Set.GlobalAlert" xml:space="preserve"><value>Seuil d'alerte</value></data>
+  <data name="Set.GlobalAlert.Options" xml:space="preserve"><value>Celui de chaque article|Le même pour tous|Désactivé</value></data>
+  <data name="Set.DefaultAlert" xml:space="preserve"><value>Seuil commun (et seuil des nouveaux articles)</value></data>
+  <data name="Set.Pictures" xml:space="preserve"><value>Articles avec photo</value></data>
+  <data name="Set.Expiry" xml:space="preserve"><value>Dates d'expiration et lots</value></data>
+  <data name="Set.SortSale" xml:space="preserve"><value>Ordre des articles à la vente</value></data>
+  <data name="Set.SortSale.Options" xml:space="preserve"><value>Ordre de saisie|Famille|Alphabétique|Localisation</value></data>
+  <data name="Set.FixedFavourites" xml:space="preserve"><value>Favoris fixes</value></data>
+  <data name="Set.BeepUnknown" xml:space="preserve"><value>Signal si le code est inconnu</value></data>
+  <data name="Set.BeepTwice" xml:space="preserve"><value>Signal si l'article est déjà dans le panier</value></data>
+  <data name="Set.CheckUnits" xml:space="preserve"><value>Refuser une fraction pour un article vendu à la pièce</value></data>
+  <data name="Set.AlertNoProfit" xml:space="preserve"><value>Alerter si une vente est sans bénéfice</value></data>
+  <data name="Set.QuantityMode" xml:space="preserve"><value>Quantité</value></data>
+  <data name="Set.QuantityMode.Options" xml:space="preserve"><value>Ouvrir la fenêtre quantité et prix|Mettre 1</value></data>
+  <data name="Set.OpeningHour" xml:space="preserve"><value>Heure d'ouverture</value></data>
+  <data name="Set.TimeZone" xml:space="preserve"><value>Fuseau horaire (GMT +)</value></data>
+  <data name="Set.TicketCopies" xml:space="preserve"><value>Nombre de tickets</value></data>
+  <data name="Set.TicketCopies.Options" xml:space="preserve"><value>1|2</value></data>
+  <data name="Set.TicketVat" xml:space="preserve"><value>TVA sur le ticket</value></data>
+  <data name="Set.TicketStamp" xml:space="preserve"><value>Timbre sur le ticket</value></data>
+  <data name="Set.ShowSeller" xml:space="preserve"><value>Indiquer le vendeur sur les documents</value></data>
+  <data name="Set.ShowTtc" xml:space="preserve"><value>Montrer les prix TTC dans la liste de vente</value></data>
+  <data name="Set.VoucherBalance" xml:space="preserve"><value>Solde sur le bon de versement</value></data>
+  <data name="Set.ScalePrice" xml:space="preserve"><value>Code de la balance avec prix</value></data>
+  <data name="Set.Serials" xml:space="preserve"><value>Numéros de série (IMEI)</value></data>
+  <data name="Set.KeepClient" xml:space="preserve"><value>Garder le même client après une vente</value></data>
+  <data name="Set.QuickCash" xml:space="preserve"><value>Encaissement rapide (Espace deux fois)</value></data>
+  <data name="Set.CheckOrdered" xml:space="preserve"><value>Contrôler les articles commandés</value></data>
+  <data name="Set.LabelSale" xml:space="preserve"><value>Vente avec étiquettes</value></data>
+  <data name="Err.invalid_field" xml:space="preserve"><value>Une des informations est vide, trop longue ou hors limites. Rien n'a été enregistré.</value></data>
+  <data name="Err.already_used" xml:space="preserve"><value>Ce nom, ce code ou ce numéro est déjà utilisé.</value></data>
+  <data name="Err.in_use" xml:space="preserve"><value>Impossible de supprimer : des opérations y sont liées.</value></data>
+  <data name="Err.amounts_differ" xml:space="preserve"><value>Le total affiché ne correspond pas au calcul du service. Vérifiez les paramètres, fermez puis rouvrez l'écran. Rien n'a été enregistré.</value></data>
+  <data name="Err.not_enough_stock" xml:space="preserve"><value>La quantité en stock n'est pas suffisante.</value></data>
+  <data name="Err.whole_units" xml:space="preserve"><value>Un article vendu à l'unité demande une quantité entière.</value></data>
+  <data name="Err.credit_refused" xml:space="preserve"><value>Le crédit n'est pas autorisé par les paramètres.</value></data>
+  <data name="Err.credit_limit" xml:space="preserve"><value>Le plafond de crédit de ce client serait dépassé.</value></data>
+  <data name="Err.credit_code_wrong" xml:space="preserve"><value>Code incorrect : pas de crédit.</value></data>
+  <data name="Err.tax_numbers_missing" xml:space="preserve"><value>Les numéros fiscaux du client sont incomplets : la facture ne peut pas être faite.</value></data>
+  <data name="Err.too_much_cash" xml:space="preserve"><value>Ce montant ne peut pas être facturé en espèces.</value></data>
+  <data name="Err.already_done" xml:space="preserve"><value>Cette opération a déjà été faite.</value></data>
+  <data name="Err.note_invoiced" xml:space="preserve"><value>Ce bon est facturé : il ne peut plus être modifié.</value></data>
+  <data name="Err.has_returns" xml:space="preserve"><value>Des retours sont liés à ce document : il ne peut pas être annulé.</value></data>
+  <data name="Err.too_many_returned" xml:space="preserve"><value>La quantité retournée dépasse ce qui reste du document d'origine.</value></data>
+  <data name="Err.not_enough_cash" xml:space="preserve"><value>Il n'y a pas assez d'argent dans la caisse.</value></data>
+  <data name="Err.not_enough_in_bank" xml:space="preserve"><value>Le solde du compte bancaire n'est pas suffisant.</value></data>
+  <data name="Shop.NotLoaded" xml:space="preserve"><value>Les données du commerce n'ont pas pu être lues. Reconnectez-vous avant de travailler.</value></data>
+  <data name="Shop.Busy" xml:space="preserve"><value>Un enregistrement est déjà en cours. Attendez un instant.</value></data>
+  <data name="Shop.Unknown" xml:space="preserve"><value>Le service n'a pas répondu à temps. La modification a peut-être été enregistrée : elle sera vérifiée d'abord au prochain enregistrement, sans doublon.</value></data>
+  <data name="Shop.EarlierSaved" xml:space="preserve"><value>L'opération précédente, dont la réponse s'était perdue, est bien enregistrée. Vérifiez la liste avant de recommencer.</value></data>
+  <data name="Shop.SavedNotShown" xml:space="preserve"><value>C'est enregistré, mais l'écran n'a pas pu être mis à jour. Reconnectez-vous pour voir le résultat.</value></data>
+  <data name="Client.CreditCodeChange" xml:space="preserve"><value>Nouveau code de crédit (vide : inchangé, - : supprimer)</value></data>
+  <data name="Act.ArticleAdded" xml:space="preserve"><value>Article ajouté</value></data>
+  <data name="Act.ArticleChanged" xml:space="preserve"><value>Article modifié</value></data>
+  <data name="Act.ArticleRemoved" xml:space="preserve"><value>Article supprimé</value></data>
+  <data name="Act.StockCounted" xml:space="preserve"><value>Stock corrigé</value></data>
+  <data name="Act.Family" xml:space="preserve"><value>Famille</value></data>
+  <data name="Act.FamilyRemoved" xml:space="preserve"><value>Famille supprimée</value></data>
+  <data name="Act.ExpenseType" xml:space="preserve"><value>Type de dépense</value></data>
+  <data name="Act.ExpenseTypeRemoved" xml:space="preserve"><value>Type de dépense supprimé</value></data>
+  <data name="Act.PartySaved" xml:space="preserve"><value>Fiche enregistrée</value></data>
+  <data name="Act.PartyRemoved" xml:space="preserve"><value>Fiche supprimée</value></data>
+  <data name="Act.Payment" xml:space="preserve"><value>Versement</value></data>
+  <data name="Act.PaymentCancelled" xml:space="preserve"><value>Versement annulé</value></data>
+  <data name="Act.Safe" xml:space="preserve"><value>Coffre</value></data>
+  <data name="Act.Expense" xml:space="preserve"><value>Dépense</value></data>
+  <data name="Act.ExpenseRemoved" xml:space="preserve"><value>Dépense supprimée</value></data>
+  <data name="Act.Bank" xml:space="preserve"><value>Opération bancaire</value></data>
+  <data name="Act.BankCancelled" xml:space="preserve"><value>Opération bancaire annulée</value></data>
+  <data name="Act.Account" xml:space="preserve"><value>Compte bancaire</value></data>
+  <data name="Act.AccountRemoved" xml:space="preserve"><value>Compte bancaire supprimé</value></data>
+  <data name="Act.Sale" xml:space="preserve"><value>Vente</value></data>
+  <data name="Act.CustomerReturn" xml:space="preserve"><value>Retour client</value></data>
+  <data name="Act.Purchase" xml:space="preserve"><value>Achat</value></data>
+  <data name="Act.SupplierReturn" xml:space="preserve"><value>Retour fournisseur</value></data>
+  <data name="Act.Order" xml:space="preserve"><value>Commande</value></data>
+  <data name="Act.Quote" xml:space="preserve"><value>Devis</value></data>
+  <data name="Act.DocumentChanged" xml:space="preserve"><value>Document modifié</value></data>
+  <data name="Act.DocumentCancelled" xml:space="preserve"><value>Document annulé</value></data>
+  <data name="Act.Invoice" xml:space="preserve"><value>Facture</value></data>
+  <data name="Act.InvoiceCancelled" xml:space="preserve"><value>Facture annulée</value></data>
+  <data name="Act.Delivery" xml:space="preserve"><value>Livraison</value></data>
+  <data name="Act.Settings" xml:space="preserve"><value>Paramètres</value></data>
 </root>

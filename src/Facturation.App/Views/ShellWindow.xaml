@@ -12,7 +12,8 @@
         xmlns:invoices="clr-namespace:Facturation.App.Views.Invoices"
         xmlns:cash="clr-namespace:Facturation.App.Views.Cash"
         xmlns:auto="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
-        Title="{res:Text App.Title}" Width="1100" Height="720" MinWidth="900" MinHeight="600"
+        shared:ListWindow.CloseRequested="OnListClosed"
+        Title="{res:Text App.Title}" Width="1280" Height="800" MinWidth="1100" MinHeight="720"
         WindowStartupLocation="CenterScreen" Background="{StaticResource Surface}">
     <Window.Resources>
         <!-- Which screen shows for which view-model. The shell decides the view-model; this only draws it. -->
@@ -31,38 +32,51 @@
         <DataTemplate DataType="{x:Type vm:CashSessionViewModel}"><cash:CashSessionView /></DataTemplate>
     </Window.Resources>
     <DockPanel>
-        <!-- Top bar: who is signed in and the menu. Hidden until someone signs in. -->
-        <Border DockPanel.Dock="Top" Background="{StaticResource Brand}" Padding="16,8"
+        <!-- Menu bar (Fichier, Outils, Aide) and "Fermer" for an open screen. Hidden until someone signs in.
+             A menu line without a command is a feature not built yet and shows greyed out. -->
+        <Border DockPanel.Dock="Top" Background="White" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1"
                 Visibility="{Binding IsSignedIn, Converter={StaticResource BoolToVisibility}}">
-            <DockPanel LastChildFill="False">
-                <TextBlock DockPanel.Dock="Left" Foreground="White" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="NoWrap" Margin="0,0,8,0"
-                           Text="{res:Text App.Title}" />
-                <Button DockPanel.Dock="Right" Style="{StaticResource MenuButton}" auto:AutomationProperties.AutomationId="Nav.SignOut"
-                        Margin="8,0,0,0" Content="{res:Text Nav.SignOut}" Command="{Binding SignOutCommand}" />
-                <Button DockPanel.Dock="Right" Style="{StaticResource MenuButton}" auto:AutomationProperties.AutomationId="Nav.Users"
-                        Content="{res:Text Nav.Users}" Command="{Binding ShowUsersCommand}"
-                        Visibility="{Binding CanManageUsers, Converter={StaticResource BoolToVisibility}}" />
-                <Button DockPanel.Dock="Right" Style="{StaticResource MenuButton}" auto:AutomationProperties.AutomationId="Nav.Cash"
-                        Content="{res:Text Nav.Cash}" Command="{Binding ShowCashCommand}" />
-                <Button DockPanel.Dock="Right" Style="{StaticResource MenuButton}" auto:AutomationProperties.AutomationId="Nav.Invoices"
-                        Content="{res:Text Nav.Invoices}" Command="{Binding ShowInvoicesCommand}" />
-                <Button DockPanel.Dock="Right" Style="{StaticResource MenuButton}" auto:AutomationProperties.AutomationId="Nav.Customers"
-                        Content="{res:Text Nav.Customers}" Command="{Binding ShowCustomersCommand}" />
-                <Button DockPanel.Dock="Right" Style="{StaticResource MenuButton}" auto:AutomationProperties.AutomationId="Nav.Products"
-                        Content="{res:Text Nav.Products}" Command="{Binding ShowProductsCommand}" />
-                <Button DockPanel.Dock="Right" Style="{StaticResource MenuButton}" auto:AutomationProperties.AutomationId="Nav.Sale"
-                        Content="{res:Text Nav.Sale}" Command="{Binding ShowSaleCommand}" />
-                <Button DockPanel.Dock="Right" Style="{StaticResource MenuButton}" auto:AutomationProperties.AutomationId="Nav.Home"
-                        Content="{res:Text Nav.Home}" Command="{Binding ShowHomeCommand}" />
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Margin="0,0,8,0" Padding="14,0" MinHeight="26" FontSize="13" Style="{StaticResource MenuButton}"
+                        Foreground="{StaticResource Brand}" BorderBrush="{StaticResource Brand}" auto:AutomationProperties.AutomationId="Nav.Home"
+                        Content="{res:Text Menu.Close}" Command="{Binding ShowHomeCommand}"
+                        Visibility="{Binding IsScreenOpen, Converter={StaticResource BoolToVisibility}}" />
+                <Menu Background="Transparent" FontSize="12">
+                    <MenuItem Header="{res:Text Menu.File}">
+                        <MenuItem Header="{res:Text Menu.ChangeUser}" Command="{Binding SignOutCommand}" auto:AutomationProperties.AutomationId="Menu.ChangeUser" />
+                        <Separator />
+                        <MenuItem Header="{res:Text Menu.Quit}" Click="OnQuit" auto:AutomationProperties.AutomationId="Menu.Quit" />
+                    </MenuItem>
+                    <MenuItem Header="{res:Text Menu.Tools}">
+                        <MenuItem Header="{res:Text Menu.Calculator}" Click="OnCalculator" auto:AutomationProperties.AutomationId="Menu.Calculator" />
+                        <MenuItem Header="{res:Text Menu.AccessRights}">
+                            <MenuItem Header="{res:Text Menu.Passwords}" Command="{Binding ShowUsersCommand}" auto:AutomationProperties.AutomationId="Menu.Users" />
+                            <MenuItem Header="{res:Text Menu.Rights}" Tag="Rights" Click="OnScreen" auto:AutomationProperties.AutomationId="Menu.Rights" />
+                        </MenuItem>
+                        <MenuItem Header="{res:Text Menu.ActivityLog}" Tag="ActivityLog" Click="OnScreen" auto:AutomationProperties.AutomationId="Menu.ActivityLog" />
+                        <MenuItem Header="{res:Text Menu.Data}">
+                            <MenuItem Header="{res:Text Menu.Backup}" IsEnabled="False" ToolTip="{res:Text Menu.NotYet}" ToolTipService.ShowOnDisabled="True" />
+                            <MenuItem Header="{res:Text Menu.Restore}" IsEnabled="False" ToolTip="{res:Text Menu.NotYet}" ToolTipService.ShowOnDisabled="True" />
+                            <MenuItem Header="{res:Text Menu.ExcelImport}" Tag="ExcelImport" Click="OnScreen" auto:AutomationProperties.AutomationId="Menu.ExcelImport" />
+                            <MenuItem Header="{res:Text Menu.ExcelExport}" Tag="ExcelExport" Click="OnScreen" auto:AutomationProperties.AutomationId="Menu.ExcelExport" />
+                        </MenuItem>
+                        <MenuItem Header="{res:Text Menu.Settings}" Tag="Settings" Click="OnScreen" auto:AutomationProperties.AutomationId="Menu.Settings" />
+                    </MenuItem>
+                    <MenuItem Header="{res:Text Menu.Help}">
+                        <MenuItem Header="{res:Text Menu.Documentation}" Tag="Documentation" Click="OnScreen" auto:AutomationProperties.AutomationId="Menu.Documentation" />
+                        <MenuItem Header="{res:Text Menu.RemoteHelp}" IsEnabled="False" ToolTip="{res:Text Menu.NotYet}" ToolTipService.ShowOnDisabled="True" />
+                        <MenuItem Header="{res:Text Menu.About}" Tag="About" Click="OnScreen" auto:AutomationProperties.AutomationId="Menu.About" />
+                    </MenuItem>
+                </Menu>
             </DockPanel>
         </Border>
 
         <!-- Bottom bar: the link to the service, always visible. -->
         <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0" Padding="16,6">
-            <DockPanel>
-                <TextBlock DockPanel.Dock="Right" FontSize="13" Foreground="{StaticResource TextDark}" TextWrapping="NoWrap"
+            <DockPanel LastChildFill="False">
+                <TextBlock DockPanel.Dock="Left" FontSize="12" Foreground="{StaticResource TextDark}" TextWrapping="NoWrap"
                            auto:AutomationProperties.AutomationId="Shell.User" Text="{Binding UserText}" />
-                <TextBlock FontSize="13" Foreground="{StaticResource TextMuted}" auto:AutomationProperties.AutomationId="Shell.Status"
+                <TextBlock DockPanel.Dock="Right" FontSize="12" Foreground="{StaticResource TextMuted}" auto:AutomationProperties.AutomationId="Shell.Status"
                            Text="{Binding StatusText}" />
             </DockPanel>
         </Border>

@@ -74,31 +74,7 @@ public sealed class SecurityHarness
 
         var reporter = new ErrorReporter(new ReporterInfo("service", "1.0", "inst-0123456789", "Test"), new ReportQueue(ReportFolder, Clock),
             new BreadcrumbTrail(Clock), new RecordingLog(), Clock);
-        var permissions = new CommandPermissions()
-            .Allow(CreateUserHandler.CommandName, Role.Owner)
-            .Allow(DeactivateUserHandler.CommandName, Role.Owner)
-            .Allow(ChangePasswordHandler.CommandName, Role.Cashier)
-            .Allow(SaveCatalogItemHandler.CommandName, Role.Manager)
-            .Allow(ReceiveStockHandler.CommandName, Role.Manager)
-            .Allow(AdjustStockHandler.CommandName, Role.Manager)
-            .Allow(CreateCustomerHandler.CommandName, Role.Cashier)
-            .Allow(UpdateCustomerHandler.CommandName, Role.Manager)
-            .Allow(IssueInvoiceHandler.CommandName, Role.Cashier)
-            .Allow(OpenCashSessionHandler.CommandName, Role.Manager);
-        var handlers = new ICommandHandler[]
-        {
-            new CreateUserHandler(Hasher, Clock, Settings),
-            new DeactivateUserHandler(Clock),
-            new ChangePasswordHandler(Hasher, Settings),
-            new SaveCatalogItemHandler(Clock),
-            new ReceiveStockHandler(new StockPoster(Clock, StockSettings)),
-            new AdjustStockHandler(new StockPoster(Clock, StockSettings)),
-            new CreateCustomerHandler(Clock),
-            new UpdateCustomerHandler(Clock),
-            new IssueInvoiceHandler(Clock, StockSettings),
-            new OpenCashSessionHandler(Clock),
-        };
-        Pipeline = new CommandPipeline(Database, permissions, handlers, Clock, reporter);
+        Pipeline = CommandSetup.CreatePipeline(Database, Hasher, Clock, Settings, reporter, StockSettings);
     }
 
     public ActorContext Owner => new(OwnerId, Role.Owner);

@@ -3,17 +3,50 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:res="clr-namespace:Facturation.App.Resources"
              xmlns:auto="clr-namespace:System.Windows.Automation;assembly=PresentationCore">
-    <Border Style="{StaticResource FormCard}">
-        <StackPanel>
-            <TextBlock Style="{StaticResource Title}" Text="{res:Text SignIn.Title}" />
-            <TextBlock Style="{StaticResource Label}" Text="{res:Text SignIn.Username}" />
-            <TextBox x:Name="UsernameBox" auto:AutomationProperties.AutomationId="SignIn.Username"
-                     Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" />
-            <TextBlock Style="{StaticResource Label}" Text="{res:Text SignIn.Secret}" />
-            <PasswordBox x:Name="SecretBox" auto:AutomationProperties.AutomationId="SignIn.Secret" PasswordChanged="OnSecretChanged" />
-            <TextBlock Style="{StaticResource Error}" auto:AutomationProperties.AutomationId="SignIn.Message" Text="{Binding Message}" />
-            <Button IsDefault="True" auto:AutomationProperties.AutomationId="SignIn.Button"
-                    Content="{res:Text SignIn.Button}" Command="{Binding SignInCommand}" />
+    <!-- Sign-in as the reference shows it: the dark board with a thin menu, the number and the logo top left, a theme sun top right,
+         the small user / password / Entrer group at the right, a help ring and the date bottom right. Nothing else to click. -->
+    <UserControl.Resources>
+        <Style x:Key="BoardLabel" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Margin" Value="0,0,0,1" />
+        </Style>
+    </UserControl.Resources>
+    <Grid Background="#2D2E37">
+        <Menu Background="White" FontSize="12" VerticalAlignment="Top" Padding="2,1">
+            <MenuItem Header="Fichier">
+                <MenuItem Header="{res:Text Menu.Quit}" Click="OnQuit" auto:AutomationProperties.AutomationId="SignIn.Quit" />
+            </MenuItem>
+            <MenuItem Header="Aide" IsEnabled="False" />
+        </Menu>
+
+        <TextBlock Margin="8,34,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="30" FontWeight="Bold" Foreground="#B9BBC4" Text="1" />
+        <Border Margin="86,34,0,0" Width="178" Height="146" HorizontalAlignment="Left" VerticalAlignment="Top" Background="White">
+            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="30" Foreground="#44546A" Text="{res:Text SignIn.LogoHere}" />
+        </Border>
+        <TextBlock Margin="0,30,6,0" HorizontalAlignment="Right" VerticalAlignment="Top" FontFamily="Segoe MDL2 Assets" FontSize="26" Foreground="#FFC21A" Text="&#xE706;" />
+
+        <StackPanel Margin="0,236,25,0" HorizontalAlignment="Right" VerticalAlignment="Top" Width="400">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <StackPanel Width="225">
+                    <TextBlock Style="{StaticResource BoardLabel}" Text="{res:Text SignIn.Username}" />
+                    <ComboBox x:Name="UsernameBox" IsEditable="True" Height="22" MinHeight="0" FontSize="13" FontWeight="Bold" Background="#E4E0FF"
+                              auto:AutomationProperties.AutomationId="SignIn.Username" Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" />
+                </StackPanel>
+                <StackPanel Width="90" Margin="5,0,0,0">
+                    <TextBlock Style="{StaticResource BoardLabel}" Text="{res:Text SignIn.Secret}" />
+                    <PasswordBox x:Name="SecretBox" Height="22" MinHeight="0" Padding="2,0" FontSize="13" Background="#E4E0FF"
+                                 auto:AutomationProperties.AutomationId="SignIn.Secret" PasswordChanged="OnSecretChanged" />
+                </StackPanel>
+                <Button IsDefault="True" Width="71" Height="22" MinHeight="0" Margin="8,18,0,0" Padding="0" FontSize="14"
+                        auto:AutomationProperties.AutomationId="SignIn.Button" Content="{res:Text SignIn.Button}" Command="{Binding SignInCommand}" />
+            </StackPanel>
+            <TextBlock Margin="0,12,0,0" HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap" Foreground="#FF8A80" FontSize="14"
+                       auto:AutomationProperties.AutomationId="SignIn.Message" Text="{Binding Message}" />
         </StackPanel>
-    </Border>
+
+        <TextBlock Margin="0,0,42,64" HorizontalAlignment="Right" VerticalAlignment="Bottom" FontFamily="Segoe MDL2 Assets" FontSize="30" Foreground="#E5484D" Text="&#xE9CE;" />
+        <TextBlock x:Name="ClockText" Margin="0,0,34,20" HorizontalAlignment="Right" VerticalAlignment="Bottom" FontSize="24" FontWeight="Bold" Foreground="#8E909C"
+                   auto:AutomationProperties.AutomationId="SignIn.Clock" />
+    </Grid>
 </UserControl>

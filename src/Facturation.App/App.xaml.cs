@@ -2,12 +2,16 @@ using System;
 using System.Net.Http;
 using System.Reflection;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
 using Facturation.App.Resources;
+using Facturation.App.Services;
 using Facturation.App.Services.Client;
 using Facturation.App.ViewModels;
 using Facturation.App.Views;
+using Facturation.App.Views.Replica;
+using Facturation.Contracts.Rpc;
 using Facturation.Platform.Ipc;
 using Facturation.Platform.Logging;
 using Facturation.Platform.Paths;
@@ -43,7 +47,7 @@ public partial class App : Application
 
         var client = new PipeServiceClient(PipeNames.FromEnvironmentOrDefault());
         _client = client;
-        var shell = new ShellViewModel(client, action => Dispatcher.BeginInvoke(action));
+        var shell = new ShellViewModel(client, action => Dispatcher.BeginInvoke(action), prepare: info => PrepareScreensAsync(client, info));
         new ShellWindow(shell).Show();
         _ = shell.StartAsync();
     }
@@ -54,6 +58,25 @@ public partial class App : Application
         _stopUploads.Cancel();
         _client?.Dispose();
         base.OnExit(e);
+    }
+
+    /// <summary>After a sign-in: the screens take the person's name, the shop's settings and the saved shop. If something cannot be read, the person is told.</summary>
+    private static async Task PrepareScreensAsync(IServiceClient client, SignInInfo info)
+    {
+        ShopBook.User = info.Username;
+        SettingsStore.Current = new SettingsStore(client, info.Role);
+        ShopStore.Current = new ShopStore(client);
+        var problem = await SettingsStore.Current.LoadAsync();
+        if (problem != null)
+        {
+            ScreenCatalog.Notify(Current.MainWindow, Texts.Get("Settings.NotLoaded") + "\n" + problem);
+        }
+
+        problem = await ShopStore.Current.LoadAsync();
+        if (problem != null)
+        {
+            ScreenCatalog.Notify(Current.MainWindow, Texts.Get("Shop.NotLoaded") + "\n" + problem);
+        }
     }
 
     private void StartDiagnostics()

@@ -669,6 +669,21 @@ public class InvoiceReadsOverPipeTests : IDisposable
     }
 
     [Fact]
+    public void Settings_travel_both_ways_with_the_largest_logo_and_a_cashier_can_read_them()
+    {
+        var owner = Owner();
+        Assert.Equal("Epicerie Test", Assert.Single(WireJson.Read<SettingsInfo>(_h.Raw(RpcOperations.GetSettings, null, owner).Body).Values).Value);
+        var logo = new string('A', Facturation.Contracts.Settings.SettingsCatalog.LongestLogo);
+        Run(owner, "SaveSettings", new SaveSettingsPayload { Values = { new SettingValue { Name = "ShopLogo", Value = logo }, new SettingValue { Name = "Vat", Value = "9" } } });
+
+        _h.Service.AddUser("amine", Facturation.Core.Role.Cashier, "4829");
+        var values = WireJson.Read<SettingsInfo>(_h.Raw(RpcOperations.GetSettings, null, _h.SignInToken("amine", "4829")).Body).Values;
+        Assert.Equal(logo, values.Single(v => v.Name == "ShopLogo").Value);
+        Assert.Equal("9", values.Single(v => v.Name == "Vat").Value);
+        Assert.Equal(RpcErrors.SessionInvalid, _h.Raw(RpcOperations.GetSettings, null, null).ErrorCode);
+    }
+
+    [Fact]
     public void Every_invoice_read_needs_a_session_and_a_bad_query_is_refused()
     {
         foreach (var operation in new[] { RpcOperations.ListInvoices, RpcOperations.GetInvoice, RpcOperations.GetCashSession, RpcOperations.GetCustomerBalance })

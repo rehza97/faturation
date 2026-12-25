@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:res="clr-namespace:Facturation.App.Resources"
              xmlns:auto="clr-namespace:System.Windows.Automation;assembly=PresentationCore">
-    <Grid Margin="32,24,32,16">
+    <Grid Margin="24,14,24,10">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="420" />
@@ -34,9 +34,9 @@
                 </ListView.View>
             </ListView>
             <DockPanel Grid.Row="3" Margin="0,8,0,0" LastChildFill="False">
-                <Button DockPanel.Dock="Right" Width="110" Margin="8,0,0,0" auto:AutomationProperties.AutomationId="Invoices.Next"
+                <Button DockPanel.Dock="Right" MinWidth="130" Padding="12,0" Margin="8,0,0,0" auto:AutomationProperties.AutomationId="Invoices.Next"
                         Content="{res:Text Paging.Next}" Command="{Binding NextPageCommand}" />
-                <Button DockPanel.Dock="Right" Width="110" auto:AutomationProperties.AutomationId="Invoices.Previous"
+                <Button DockPanel.Dock="Right" MinWidth="130" Padding="12,0" auto:AutomationProperties.AutomationId="Invoices.Previous"
                         Content="{res:Text Paging.Previous}" Command="{Binding PreviousPageCommand}" />
                 <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Foreground="{StaticResource TextMuted}"
                            auto:AutomationProperties.AutomationId="Invoices.PageText" Text="{Binding PageText}" />

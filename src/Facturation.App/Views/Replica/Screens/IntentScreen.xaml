@@ -1,0 +1,78 @@
+<UserControl x:Class="Facturation.App.Views.Replica.Screens.IntentScreen"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Facturation.App.Resources"
+             xmlns:auto="clr-namespace:System.Windows.Automation;assembly=PresentationCore">
+    <!-- Editor of an order or a quote: party and date on top, the articles to choose from, then the lines of the document and its totals. -->
+    <DockPanel Background="White">
+        <Border DockPanel.Dock="Top" Background="#CDCDD9" Padding="16,6,16,10">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
+                    <TextBlock FontSize="13" VerticalAlignment="Center" Margin="0,0,6,0" Text="{res:Text Label.Date}" />
+                    <TextBlock x:Name="DateText" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock x:Name="TitleText" FontSize="32" Foreground="#101419" auto:AutomationProperties.AutomationId="Intent.Title" />
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                        <TextBlock x:Name="PartyLabel" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <ComboBox x:Name="PartyBox" DisplayMemberPath="Name" Width="300" Height="28" MinHeight="0" Padding="5,0" VerticalContentAlignment="Center" FontSize="14" FontWeight="Bold" auto:AutomationProperties.AutomationId="Intent.Party" />
+                        <TextBlock FontSize="14" VerticalAlignment="Center" Margin="24,0,8,0" Text="{res:Text Label.CodeBarre}" />
+                        <TextBox x:Name="CodeBox" Width="150" Height="28" MinHeight="0" Padding="3,0" VerticalContentAlignment="Center" FontSize="14" KeyDown="OnCodeKey" auto:AutomationProperties.AutomationId="Intent.Code" />
+                    </StackPanel>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="16,8,16,14">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
+                <Button Style="{StaticResource FrameButton}" Width="120" Height="38" Content="{res:Text Label.Enregistrer}" Click="OnSave" auto:AutomationProperties.AutomationId="Intent.Save" />
+                <Button Style="{StaticResource FrameButton}" Width="100" Height="38" Margin="8,0,0,0" Content="{res:Text Label.Annuler}" Click="OnClose" auto:AutomationProperties.AutomationId="Intent.Cancel" />
+            </StackPanel>
+            <StackPanel>
+                <CheckBox x:Name="WithVat" Margin="0" Click="OnVatChanged" auto:AutomationProperties.AutomationId="Intent.Vat"><TextBlock FontSize="13" Text="{res:Text Label.AjouterLaTVA}" /></CheckBox>
+                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                    <TextBlock FontSize="13" VerticalAlignment="Center" Text="{res:Text Label.Observation}" />
+                    <TextBox x:Name="RemarkBox" Width="300" Height="26" MinHeight="0" Padding="3,0" VerticalContentAlignment="Center" Margin="8,0,24,0" FontSize="13" />
+                    <TextBlock FontSize="14" VerticalAlignment="Center" Text="{res:Text Label.Total}" />
+                    <TextBlock x:Name="TotalText" Margin="10,0,0,0" FontSize="26" FontWeight="Bold" Foreground="#0000A0" TextWrapping="NoWrap" auto:AutomationProperties.AutomationId="Intent.Total" />
+                </StackPanel>
+            </StackPanel>
+        </DockPanel>
+
+        <Grid Margin="16,8,16,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="2*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="3*" />
+            </Grid.RowDefinitions>
+            <ListView x:Name="Articles" FontSize="13" SelectionMode="Single" ItemContainerStyle="{StaticResource ListWindowRow}" MouseDoubleClick="OnArticleDoubleClick" auto:AutomationProperties.AutomationId="Intent.Articles">
+                <ListView.View>
+                    <GridView>
+                        <GridViewColumn Header="{res:Text Label.Designation}" Width="360" DisplayMemberBinding="{Binding Name}" />
+                        <GridViewColumn Header="{res:Text Label.Ref}" Width="130" DisplayMemberBinding="{Binding Reference}" />
+                        <GridViewColumn Header="{res:Text Label.Famille}" Width="150" DisplayMemberBinding="{Binding Family}" />
+                        <GridViewColumn Header="{res:Text Label.Qte}" Width="90" DisplayMemberBinding="{Binding Stock, StringFormat={}{0:0.###}}" />
+                        <GridViewColumn Header="{res:Text Label.Seuil}" Width="80" DisplayMemberBinding="{Binding AlertLevel, StringFormat={}{0:0.###}}" />
+                        <GridViewColumn x:Name="PriceColumn" Width="130" />
+                    </GridView>
+                </ListView.View>
+            </ListView>
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8">
+                <Button Style="{StaticResource FrameButton}" Width="120" Height="32" Content="{res:Text Label.Ajouter}" Click="OnAdd" auto:AutomationProperties.AutomationId="Intent.Add" />
+                <Button Style="{StaticResource FrameButton}" Width="120" Height="32" Margin="8,0,0,0" Content="{res:Text Label.Modifier}" Click="OnEdit" auto:AutomationProperties.AutomationId="Intent.Edit" />
+                <Button Style="{StaticResource FrameButton}" Width="120" Height="32" Margin="8,0,0,0" Content="{res:Text Label.Supprimer}" Click="OnRemove" auto:AutomationProperties.AutomationId="Intent.Remove" />
+            </StackPanel>
+            <ListView x:Name="Lines" Grid.Row="2" FontSize="13" SelectionMode="Single" ItemContainerStyle="{StaticResource ListWindowRow}" MouseDoubleClick="OnLineDoubleClick" auto:AutomationProperties.AutomationId="Intent.Lines">
+                <ListView.View>
+                    <GridView>
+                        <GridViewColumn Header="{res:Text Label.Designation}" Width="420" DisplayMemberBinding="{Binding Name}" />
+                        <GridViewColumn Header="{res:Text Label.Ref}" Width="150" DisplayMemberBinding="{Binding Reference}" />
+                        <GridViewColumn Header="{res:Text Label.Qte}" Width="100" DisplayMemberBinding="{Binding QuantityText}" />
+                        <GridViewColumn Header="{res:Text Label.PrixUHT}" Width="140" DisplayMemberBinding="{Binding PriceText}" />
+                        <GridViewColumn Header="{res:Text Label.Total}" Width="150" DisplayMemberBinding="{Binding TotalText}" />
+                    </GridView>
+                </ListView.View>
+            </ListView>
+        </Grid>
+    </DockPanel>
+</UserControl>
