@@ -1,6 +1,6 @@
 using System.Linq;
+using Facturation.Contracts.Security;
 using Facturation.Contracts.Shop;
-using Facturation.Core;
 using Facturation.Service.Security;
 
 namespace Facturation.Service.Shop;
@@ -11,8 +11,8 @@ internal static class PartyCommands
     private const int MostAtOnce = 500;
 
     /// <summary>
-    /// Adds clients or suppliers, or changes existing ones. A cashier may write down a client, but what is worth money (credit limit, credit
-    /// code, opening balance) and the suppliers are for a manager.
+    /// Adds clients or suppliers, or changes existing ones. Whoever may see the clients may write one down, but what is worth money (credit limit, credit
+    /// code, opening balance) needs its own right, and so do the suppliers.
     /// </summary>
     internal static string Save(ShopWriter shop, SavePartiesPayload payload, PasswordHasher hasher)
     {
@@ -24,7 +24,7 @@ internal static class PartyCommands
 
         if (payload.HasNewCreditCode)
         {
-            shop.Need(Role.Manager);
+            shop.Need(RightsCatalog.ClientTerms);
             ShopRefusal.Unless(!payload.Items[0].IsSupplier, ShopErrors.InvalidField);
             shop.Ledger.SetCreditCode(shop.Unit, shop.ShopId, payload.Items[0].Id, string.IsNullOrEmpty(shop.Secret) ? null : hasher.Hash(shop.Secret));
         }
@@ -37,6 +37,7 @@ internal static class PartyCommands
     internal static string Remove(ShopWriter shop, RowPayload payload)
     {
         var party = shop.Party(payload.Id);
+        shop.Need(party.IsSupplier ? RightsCatalog.Suppliers : RightsCatalog.ClientTerms);
         var uses = shop.Ledger.Number(
             shop.Unit,
             shop.ShopId,
@@ -58,9 +59,10 @@ internal static class PartyCommands
         CheckFields(item);
         CheckUnique(shop, item);
         CheckPartner(shop, item);
-        if (item.IsSupplier || item.CreditLimitMinor != old.CreditLimitMinor || item.OpeningBalanceMinor != old.OpeningBalanceMinor)
+        shop.Need(item.IsSupplier ? RightsCatalog.Suppliers : RightsCatalog.Clients);
+        if (!item.IsSupplier && (item.CreditLimitMinor != old.CreditLimitMinor || item.OpeningBalanceMinor != old.OpeningBalanceMinor))
         {
-            shop.Need(Role.Manager);
+            shop.Need(RightsCatalog.ClientTerms);
         }
 
         item.Active = true;

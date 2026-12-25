@@ -173,6 +173,20 @@ public sealed class ShopCommandTests : IDisposable
     }
 
     [Fact]
+    public void Goods_without_an_old_note_can_come_back_at_a_price_that_holds_the_vat()
+    {
+        var (article, client) = (_shop.AddArticle(), _shop.AddParty());
+        var back = ShopHarness.Doc("CustomerReturn", client, article, 1_000);
+        back.Document.IsTaxIncluded = true;
+        Assert.Equal(ShopErrors.AmountsDiffer, _shop.Refuse("RecordDocument", back)); // the VAT inside must be named
+
+        back.Document.VatMinor = 127_731; // 8 000.00 at 19 %
+        _shop.Do("RecordDocument", back);
+        Assert.Equal(800_000, _shop.Party(client).BalanceMinor);
+        _shop.AssertBooksBalance();
+    }
+
+    [Fact]
     public void A_purchase_moves_the_average_cost_the_debt_and_the_bank_and_can_be_cancelled()
     {
         var (article, supplier) = (_shop.AddArticle(stock: 10_000), _shop.AddParty("F", true));

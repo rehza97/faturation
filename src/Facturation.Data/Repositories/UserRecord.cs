@@ -32,4 +32,7 @@ public sealed class UserRecord
 
     /// <summary>The account refuses sign-in until this moment, or null when it is not locked.</summary>
     public DateTimeOffset? LockedUntil { get; set; }
+
+    /// <summary>True while the person still uses a secret that the owner chose: they must choose their own before anything else.</summary>
+    public bool MustChange { get; set; }
 }

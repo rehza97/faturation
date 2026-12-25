@@ -11,7 +11,7 @@ namespace Facturation.Service.Handlers;
 
 /// <summary>
 /// Owner adds a user. Payload: <c>{"username":"amine","role":"Cashier"}</c>. The new password or PIN travels in
-/// <see cref="CommandRequest.Secret"/>, so it is never stored or audited as text.
+/// <see cref="CommandRequest.Secret"/>, so it is never stored or audited as text. The person must choose another one at the first sign-in.
 /// </summary>
 public sealed class CreateUserHandler : ICommandHandler
 {
@@ -67,7 +67,7 @@ public sealed class CreateUserHandler : ICommandHandler
             return HandlerResult.Refuse(UsernameTaken);
         }
 
-        var user = new UserRecord { Id = Guid.NewGuid(), ShopId = request.ShopId, Username = username, PasswordHash = _hasher.Hash(request.Secret), Role = role, Active = true };
+        var user = new UserRecord { Id = Guid.NewGuid(), ShopId = request.ShopId, Username = username, PasswordHash = _hasher.Hash(request.Secret), Role = role, Active = true, MustChange = true };
         _users.Insert(unit, user, _clock.UtcNow);
         return HandlerResult.Ok(user.Id.ToString());
     }

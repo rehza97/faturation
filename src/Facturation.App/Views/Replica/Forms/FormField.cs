@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Facturation.App.Services;
+using Facturation.Contracts.Security;
 
 namespace Facturation.App.Views.Replica.Forms;
 
@@ -82,6 +84,9 @@ internal sealed class FormField
     /// <summary>The option of <see cref="DecidedBy"/> with which this field is shown.</summary>
     public int ShownWithOption { get; private set; }
 
+    /// <summary>True when the person signed in may not see the field.</summary>
+    public bool IsRefused { get; private set; }
+
     /// <summary>A line of text.</summary>
     public static FormField Text(string key, string caption, string value = "") => new(FieldKind.Text, key, caption, value);
 
@@ -136,6 +141,14 @@ internal sealed class FormField
     {
         DecidedBy = key;
         ShownWithOption = option;
+        return this;
+    }
+
+    /// <summary>Hides the field from somebody without a right. It keeps its value, so saving the form changes nothing in it.</summary>
+    /// <param name="right">A name from <see cref="RightsCatalog"/>.</param>
+    public FormField Needs(string right)
+    {
+        IsRefused = !Access.May(right);
         return this;
     }
 

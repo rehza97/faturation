@@ -7,7 +7,7 @@ finished, and say honestly what is built but not verified. The per-phase task li
 Tags: **v1** = needed before the first shop uses it - **v2** = multi-PC / later - **verify** = built but not proven yet - **IMPORTANT** = the owner asked to come back to this later (listed first, in section 0).
 Scope decision: v1 is local, one PC (`docs/adr/0008-v1-single-pc-scope.md`).
 
-*Last updated: 2026-12-25 (the screens now save articles, clients, documents and money through the service)*
+*Last updated: 2026-12-25 (full review)*
 
 Status report: `docs/report/status-report.pdf` (LaTeX, 6 pages: 1 plain-words page + 5 technical; rebuild steps in `docs/report/README.md`). Its hand-written tables
 (all sections) must be reviewed whenever this file changes meaningfully.
@@ -18,13 +18,13 @@ Status report: `docs/report/status-report.pdf` (LaTeX, 6 pages: 1 plain-words pa
 Left over from users and sign-in (ADR 0012). Nothing here is broken today; each item is a gap or an unproven point to close before the first shop uses the software.
 
 **Missing features (all v1)**
-- [ ] **IMPORTANT** Owner can unlock a locked account (today a lock only ends when its time runs out).
-- [ ] **IMPORTANT** Owner can reset another user's password or PIN.
-- [ ] **IMPORTANT** "Forgot the owner password" path. Today the recovery code (ADR 0010) is the only way back; decide the safe procedure.
-- [ ] **IMPORTANT** Per-PC limit against guessing many different names (today the lockout is per account only).
-- [ ] **IMPORTANT** Re-make old password hashes at sign-in when the rounds change (`PasswordHasher.NeedsRehash` exists, nothing calls it yet).
-- [ ] **IMPORTANT** Force a new user to change the first PIN or password at their first sign-in.
-- [ ] **IMPORTANT** Count wrong current-secret attempts in `ChangePassword` toward the lockout (today the refused command is rolled back, so they are not counted).
+- [x] Owner can unlock a locked account: done 2026-12-25 (ADR 0024).
+- [x] Owner can reset another user's password or PIN: done 2026-12-25 (ADR 0024).
+- [x] "Forgot the owner password" path: done 2026-12-25 (ADR 0024).
+- [x] Per-PC limit against guessing many different names: done 2026-12-25 (ADR 0024).
+- [x] Re-make old password hashes at sign-in when the rounds change: done 2026-12-25 (ADR 0024).
+- [x] Force a new user to change the first PIN or password at their first sign-in: done 2026-12-25 (ADR 0024).
+- [x] Count wrong current-secret attempts in `ChangePassword` toward the lockout: done 2026-12-25 (ADR 0024).
 
 **Built but not proven (verify)**
 - [x] No screen and no link between the App and the Service: DONE 2026-12-23 (ADR 0013). The real App was driven by UI Automation against a real console Service: first-run, recovery code, add cashiers, lockout, restart. Still unproven: a real person at a real counter, a small or touch screen, the installed Windows service together with the App (needs administrator).
@@ -32,11 +32,26 @@ Left over from users and sign-in (ADR 0012). Nothing here is broken today; each 
 - [ ] **IMPORTANT** Real Windows service test (`service-test.ps1`, run as administrator) not re-run after the sign-in step.
 - [ ] **IMPORTANT** Hash speed measured on the development PC only; a cheap shop PC may be 2 to 4 times slower. The owner chose to KEEP 100 000 rounds (about 0.27 s here) on 2026-12-23: do not change it unless a real shop PC makes sign-in feel slow.
 
+**Found by the full review of 2026-12-25 (nothing of this is fixed yet)**
+Proven with a test written for the review, not kept in the repository:
+- [ ] **v1** Return after a change of VAT rate: the return and its credit note take the rate of today, not the rate of the sale (sold with 1 520,00 of VAT, credited 720,00; the right amount is refused). `DocumentCommands.PrepareLines`, and `TradeLine` in the App
+- [ ] **v1** Cancelling a transfer between two bank accounts cancels one side only, so the total of the bank is wrong. `MoneyCommands.MoveBank` and `CancelBankLine`
+- [ ] **v1** A sale or invoice may carry any date from 2000 to 2100: a cashier could make invoice 001/26 dated 05/01/2001. `ShopWriter.ReadMoment`, `DocumentCommands.Record`
+- [ ] **v1** Stamp duty of an invoice made from several notes follows the payment mode of the first note only: the same two notes give 190,00 or 0,00 by their order. `DocumentCommands.MakeInvoice` (ask the accountant for the rule)
+- [ ] **v1** Bank accounts, bank lines, expenses and all money movements are sent to every signed-in person, also without the right; only the screens hide them. `ShopReader.Read`
+- [ ] **v1** Any Windows user of the PC can add files to `backups` (seen in the folder rights of the installed program). Fourteen files with a future date in their name make the service delete the real daily backups. `installer/facturation.iss`, `BackupFolder.RemoveOld`
+Read in the code, not tried:
+- [ ] **v1** `REQUIRE_ADMIN_2FA` only adds a flag to the answer: an administrator without a second factor still gets a full session
+- [ ] **v1** The proxy lets 700 MB through on every address, also the ones without sign-in, and the API reads a JSON body whole into memory; only the upload of an installer needs that size
+- [ ] Error reports need no proof of the PC, so invented ones can pause a release (`autohalt`)
+- [ ] The service is registered with a path without quotation marks (seen on the installed program); add them in the installer
+- [ ] Before activation, turning the PC clock back gives more trial days; the latest moment seen is kept only once activated
+
 **Left over from the App-to-Service link and screens (ADR 0013), marked by the owner on 2026-12-23**
 - [ ] **IMPORTANT** No real person has used the screens yet, and no small or touch screen was tried (only driven by UI Automation on the development PC).
 - [ ] **IMPORTANT** The pipe permissions for a second Windows user were checked by reading the rules, not with a real second account (E04).
 - [ ] **IMPORTANT** The installed Windows service together with the App was never run (needs an administrator); `service-test.ps1` was not re-run since step 3.
-- [ ] **IMPORTANT** The "update needed" screen only tells the person to update; there is no updater yet.
+- [ ] **IMPORTANT** The "update needed" screen only tells the person to update; the updater (ADR 0026) works from Aide, Mises à jour, after a sign-in, not from that screen.
 
 **Left over from products and stock (ADR 0014), marked by the owner on 2026-12-23**
 - [ ] **IMPORTANT** Product list speed was measured with up to 500 000 products on the development PC (ADR 0016: first page 0.8 s, text search 4.8 s at 500 000, till scan 0.13 ms); not measured on a cheap shop PC or a slow disk, and the screen was only seen with a few products. Text search follow-ups are scheduled in the invoicing step.
@@ -83,10 +98,39 @@ records are **kept forever**; **existing licences keep their sold terms** when a
 - [x] DPAPI-protected database key + recovery key (E01 E02 E58 E59) - done 2026-12-23, ADR 0010. Left: first-run screen that shows the recovery code and calls `ConfirmRecoveryCodeSaved`; key rotation
 - [x] Command pipeline: command id, receipt, one transaction, audit, permissions (E16 E18 E19 E29 E42 E122) - done 2026-12-23, ADR 0011. Left: chained integrity MAC on audit lines; sync outbox row inside the transaction; the App must send each command's content in one stable text form
 - [x] Version handshake app / pipe protocol / schema (E63 E128); connection state incl. "outcome unknown" (E121 E122) - done 2026-12-23, ADR 0013. Left: E129 (blocking incompatible commands with update guidance once the updater exists); the "update needed" screen only tells the person to update, it does not start an update; LAN/TLS transport and pairing (v2)
-- [x] Users, roles, password hashing, lockout, session timeout (E05 E09); first-run setup shop + owner (E111) - service side done 2026-12-23, ADR 0012. Left (all v1): owner unlocks a locked account; owner resets another user's password; "forgot the owner password" path (the recovery code is the only way back today); per-PC throttle against guessing many names; re-make old hashes at sign-in (`NeedsRehash` exists, nothing calls it); force a new user to change the first PIN; count wrong `ChangePassword` attempts toward the lockout; sign-in, first-run and users screens are DONE (ADR 0013). Still missing on the users screen: change role, reset password or PIN, unlock; tap-to-pick user tiles at sign-in (typed names today); tune hash rounds on the slowest shop PC (100 000 now)
+- [x] Users, roles, password hashing, lockout, session timeout (E05 E09); first-run setup shop + owner (E111) - service side done 2026-12-23, ADR 0012. Unlock, reset, forgotten password, guess limit, rehash and first PIN done 2026-12-25 (ADR 0024). Left: change a role; tap-to-pick user tiles at sign-in (typed names today); tune hash rounds on the slowest shop PC (100 000 now)
 - [ ] Screens, left over from step 4 (ADR 0013): tap-to-pick user tiles at sign-in; keyboard shortcuts; check layout on a small or touch screen; a "Signaler un problème" link on the error and wait screens; show the connection state with a colour; an auto-update prompt when the service says `client_incompatible`; pipe ownership check (the first pipe instance flag is not set, so a program started earlier by an administrator account could squat the name; low risk, closed by installer ACLs)
-- [ ] Licence client: activate, DPAPI-stored entitlement, offline verify, `LicenseState` (warn_only / block_selling / read_only), offline-grace counter (E47 E76-E79)
-- [ ] Updater: check at start, owner approval, signature + installer hash, never mid-session / open drawer, backup before migration, mandatory-release postponement (7 days), report update events (E63 E129)
+- [x] Licence client: activation in the program, licence file locked for the PC, signature checked offline, 30 days without activation, days offline counted, blocking by plan, release of a PC (E47 E73 E76-E79) - built 2026-12-25, ADR 0026, tried with the real program against the server in Docker
+- [ ] Licence, left out of ADR 0026:
+  - [ ] **IMPORTANT** Owner to confirm: 30 days without activation, then no new sales (`LicenceState.TrialDays`)
+  - [ ] **IMPORTANT** Owner to confirm: the server counts a month as 30 days, so a licence of 12 months ends after 360 days
+  - [x] Build for testers without activation, 90 days (`installer/build.ps1 -TesterDays 90`) - done 2026-12-25
+  - [ ] Error reports of testers stay on their PC until a real server exists
+  - [x] The tester installer was run on a real PC (new installation, not an upgrade); a full shop day was worked in the installed program - done 2026-12-25
+  - [x] Installer 0.1.1 run by hand over 0.1.0 on a real PC: articles, debts and the installation identity were kept (no database change in this version) - done 2026-12-25
+  - [ ] Small shop, built but not tried on a real machine: a ticket straight to a printer; a return without an old note at prices with tax (covered by a service test only)
+  - [x] "Petit magasin": ticket, prices with tax, no window after a sale; supplier by name only; words for an unknown barcode; expense type "Divers"; user name filled in and given back by the recovery code - done 2026-12-25, ADR 0028
+  - [x] Ticket only for the client who wants one: `T` in the payment window, "Dernier ticket" (F11) after the sale; tried in the program, on a separate demo shop - done 2026-12-25, ADR 0028
+  - [x] User guide in French, 42 pages, with the screens of an invented shop (`docs/guide`), opened by Aide > Documentation - done 2026-12-25
+  - [ ] User guide, left out: an Arabic version; pictures of the phone while it takes a photo; no shop owner has read it yet. The pictures are not made by a script of the repository: a changed screen needs a new capture by hand
+  - [x] Space opens the till right after a scan; the sign-in screen lists the active users (it was always empty) - done 2026-12-25, version 0.1.3
+  - [ ] **IMPORTANT** Small shop, still open:
+    - [ ] Shops that charge no VAT: 0 % must be typed on each article, or profit is shown too low (ask the accountant, then offer it when the shop is created)
+    - [ ] A return cannot be finished without a phone for the photo, unless the setting is switched off
+    - [ ] The first settings of a small shop do not ask for the ticket printer
+    - [ ] Changing the kind of shop does not convert the prices already typed
+  - [ ] The "Nouvel achat" window ignores a close from its title bar while the supplier list is open (seen with an automatic close, not tried with a mouse); "Annuler" works
+  - [x] Old and new price of an article, who changed it and when - done 2026-12-25, ADR 0027
+  - [x] Unfinished baskets come back after a closed window, a crash or a power cut - done 2026-12-25, ADR 0027
+  - [ ] An unfinished client return is not kept
+  - [ ] Activation of a PC that never has Internet (a file or a code by telephone)
+  - [ ] A PC with a dead disk keeps its place until the helpdesk releases it in the admin panel
+- [x] Updater: search every few hours and by hand, owner's approval, signature, size and SHA-256 checked, backup first, start of the installer, result told to the server (E63 E129) - built 2026-12-25, ADR 0026
+- [ ] Updater, left out of ADR 0026:
+  - [ ] **IMPORTANT verify** The real installer was never run by the updater, nor on a clean PC: the test used a harmless program in its place. It needs administrator rights and a spare PC or virtual machine
+  - [ ] The program does not open again by itself after an update; the owner is told to open it
+  - [ ] Going back to the version before when the new one does not start (the backup is there, the return is by hand)
+  - [ ] A mandatory version opens its screen at every sign-in of the owner from the first day; the 7 days of ADR 0006 are not counted
 - [x] Local backup and verified restore, backup of the day, "last backup" visible, backup before a migration - done 2026-12-25 (ADR 0022)
 - [ ] Sync outbox in the same transaction; uploader; daily snapshot to the cloud (E42 E47-E53)
 - [ ] Support bundle export; health screen; support session (E130)
@@ -95,9 +139,17 @@ records are **kept forever**; **existing licences keep their sold terms** when a
 - [ ] Screens and handlers must start adding breadcrumbs and failing-action `context` to error reports
 ### Cloud
 - [ ] Sync ingest with signed acknowledgement; backup upload (quota, atomic write); restore flow (E80-E84)
-- [ ] Update check honours the plan's `updates_until_term_end` (security fixes always allowed)
+- [x] Update check honours the plan's `updates_until_term_end` (security fixes always allowed) - done 2026-12-25
 - [ ] Admin pages still placeholders: Shops, Backups, Restores
-- [ ] Production setup: real secrets, HTTPS (nginx config is a stub), off-server copy of backups and dumps, non-root Celery worker
+- [x] Production setup: HTTPS, real secrets, no start with development secrets, programs without administrator rights (ADR 0025) - built 2026-12-25 and tested in Docker on the development PC (`deploy/test_docker.py`, 32 checks)
+- [ ] Production setup, left out of ADR 0025:
+  - [ ] **verify** Never run on a real server: public certificate, domain name, firewall, a real load. The host and the domain are still to be chosen by the owner
+  - [x] Download address for the installer, for activated PCs only - done 2026-12-25
+  - [ ] **v1** Copy of the dumps and backups to another place than the server
+  - [ ] Alerts go nowhere until an e-mail service, Telegram or a webhook is set
+  - [ ] The limits of tries are counted in the memory of one API process; move them to Redis before running several
+  - [x] The error uploader of the desktop service was run against this server - done 2026-12-25. It showed that the server refused the kinds `backup`, `command`, `audit`, `update`, so those reports were lost; fixed, and a test keeps both sides in step
+  - [ ] "Signaler un problème" button, steps of the person in the reports (`Breadcrumbs.Add`), wording for law 18-07
 - [ ] Error-report contract text incl. personal-data wording (Algerian law 18-07); dumps contain personal values - encrypt or restrict
 ### Installer
 - [ ] Run end to end on a clean Windows 10/11 VM (E64 E65 E66 E111 E112)
@@ -126,7 +178,7 @@ records are **kept forever**; **existing licences keep their sold terms** when a
   - [x] Credit notes, returns and cancelling a sale - done 2026-12-25 (ADR 0019, 0021)
   - [ ] Discounts (per line and per invoice)
   - [ ] Overpayment, change given and customer credit
-  - [ ] Parked (saved) baskets; quotes
+  - [x] Parked (saved) baskets - done 2026-12-25, ADR 0027
   - [ ] Printing: thermal receipt, A4 invoice, PDF, reprint (E21)
   - [ ] Search invoices by date range; filter paid/unpaid
   - [ ] Stamp duty on the service's invoice
@@ -144,7 +196,17 @@ records are **kept forever**; **existing licences keep their sold terms** when a
 - [ ] **IMPORTANT** Tax and stamp duty in the new screens are example rules, not confirmed by the accountant.
 - [ ] **IMPORTANT** No document was printed on paper: only the preview and the PDF file were checked. Ticket width and margins need a real 80 mm printer.
 - [ ] The PDF holds one picture per page: its text cannot be selected or searched.
-- [ ] Rights per screen: the ticks are kept in memory and block nothing.
+- [x] Rights for each person, unlock, new password, forgotten password, new recovery code (ADR 0024, migration 013) - built 2026-12-25. Driven in the real program as owner and as cashier.
+- [ ] Rights and passwords, left out of ADR 0024:
+  - [ ] Change the role of a person (a cashier has a PIN, a manager a password: the secret must change with it)
+  - [ ] "Scanner only" (no choosing from the list) as in the reference; the date of a sale is not greyed for somebody without the right to change sales
+  - [ ] The older `IssueInvoice` command, which no screen of the new home menu uses, checks the right to invoice but not the refused families or discounts
+  - [ ] Balances of suppliers and money paid to them are still sent to a PC whose user cannot see costs; no screen shows them there
+  - [ ] An open session of the owner is not ended when the password is replaced with the recovery code
+  - [ ] **verify** Only the rights of a cashier were seen on the screens; a manager was checked by tests only. The "too many tries on this PC" message was tested, not seen on the screen
+- [ ] **v1** A service (or kit) is counted in the stock: each sale takes it below zero, it shows under "Sous le seuil", and "Bloquer la vente si la quantité manque" should refuse it (not tried). Seen 2026-12-25 in a demo shop while writing the guide; the guide says so until it is fixed.
+- [ ] **v1** Sale screen, menu Jumeaux: the window only shows sample texts ("Article exemple A"). Finish it or hide the menu.
+- [x] The user guide covers every screen, button and setting (2026-12-25): steps tried in a demo shop. Written from the program's texts and not tried by hand: moving the licence to another PC, uninstalling, ticket printer, logo, the terminal file import and most of the settings.
 - [ ] Still greyed: Aide à distance, XML import, Arabic. Not drawn: barcode labels, document layout designer, article pictures, expiry dates and lots, serial numbers, scale, customer display and cash drawer hardware.
 - [ ] Sale and purchase parts still without effect: photo, hover tip, "Trace", "Prix" and "Fiche technique" in the line editor, price categories; the drawer password is not checked.
 - [ ] Excel files: only .xlsx is read, not the old .xls. Files were written and read back by the program; not opened in Excel itself.
@@ -176,8 +238,8 @@ records are **kept forever**; **existing licences keep their sold terms** when a
   - [ ] The barcode of the ticket was read from the screen, not from paper, and not yet with a scanner in "retour sur un ancien bon"
 - [ ] Backup and restore, left out of ADR 0022:
   - [ ] **IMPORTANT** When the database is too damaged for the service to start, there is no window to restore: the data folder must be moved aside by hand
-  - [ ] **IMPORTANT** The recovery code can be shown only once; there is no way to make a new one if the owner loses the paper
-  - [ ] Only the owner can back up; a right per person comes with the rights step. No automatic copy to the USB key: the owner must press the button
+  - [x] A new recovery code when the paper is lost - done 2026-12-25 (ADR 0024). Older backups still need the old code
+  - [ ] No automatic copy to the USB key: somebody must press the button (making a backup is a right since ADR 0024)
   - [ ] Time and size on a large shop were not measured; free space is not checked beforehand (a full disk gives a refusal)
 - [ ] Printing, left out: opening the cash drawer through the ticket printer, labels, a fixed printer for A4, choice of ticket width, text that can be selected in the PDF files
 - [x] Settings: all seven tabs, saved by the service (migration 008), owner only; checked in the real program after a restart - done 2026-12-25.
@@ -196,7 +258,7 @@ records are **kept forever**; **existing licences keep their sold terms** when a
   - [x] Till: opening float per day and user - done 2026-12-25 (ADR 0021)
   - [ ] Stock count: entered / not entered mode. Periods: from-hour and to-hour
   - [ ] Printing choices: cartons, goods-received statement, line range (quantities only, removal note and header are done); "stamp duty to expect" line on unpaid invoices
-  - [ ] Rights: hide the purchase price, forbid discounts, limit to some families, scanner only; forbidden menu entries should disappear
+  - [x] Rights: hide the purchase price, forbid discounts, limit to some families, forbidden menu entries disappear - done 2026-12-25 (ADR 0024); "scanner only" is left
 - [ ] **IMPORTANT** Must NOT be copied from the reference: printing an unregistered paper as an invoice, giving a cancelled invoice number again, settling an account that is already in credit (it doubles the credit).
 - [x] Return question: the note-number case and closing the return screen were confirmed on 2026-12-25; the same note cannot be returned twice.
 
@@ -222,7 +284,7 @@ records are **kept forever**; **existing licences keep their sold terms** when a
 - [x] Migration 009 on an older database: tested on a small one made for the test (articles, stock, clients, debts) - done 2026-12-25. Customer notes stay in the old table and are not shown.
 - [ ] **v1** Shorter sign-in for an old shop: 20,000 sales are read in 2.7 s, 100,000 in 16 s (measured 2026-12-25, `Load/ShopLoadTest.cs`). A wrong index and slow row reading were found and fixed on the way.
 - [ ] **v1** Remove the first connected screens (sale, products, customers, invoices, cash) and their commands. Their menu lines are gone, the code is still there. Invoices made with them are not shown in the new lists.
-- [ ] **v1** A cashier's screens can read costs and purchases until the rights per screen are built.
+- [x] A cashier's screens could read costs and purchases - closed 2026-12-25 (ADR 0024): the service no longer sends them
 - verify - Admin panel pages (Plans, Customers, Licenses, Devices, Login/2FA, Releases, Errors, Security, Audit) compile but were **never opened in a browser**
 - verify - Installer script compiles; never executed (service registration, ACLs, installation id)
 - verify - The WPF window WAS launched and driven by UI Automation on 2026-12-23 (screenshots read), on the development PC only, against a console Service on a scratch folder; not by a human, not on a touch or small screen. The Service DID run as a real Windows service on 2026-12-23 (register, start, stop, start again, delete; as LocalSystem, DPAPI key created and reused, database opened, clean stop). Not covered by that run: the installer's folder permissions, running under a dedicated service account, and a Windows restart

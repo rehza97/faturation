@@ -20,7 +20,7 @@ public sealed class DpapiKeyProtector : IKeyProtector
     {
     }
 
-    /// <summary>Uses a different purpose text. Only tests do this, to imitate a blob that this installation cannot read.</summary>
+    /// <summary>Uses a different purpose text: every kind of file has its own, so one can never be taken for another.</summary>
     public DpapiKeyProtector(string purpose)
     {
         _entropy = Encoding.UTF8.GetBytes(purpose);

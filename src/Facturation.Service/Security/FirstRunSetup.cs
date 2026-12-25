@@ -1,4 +1,5 @@
 using System;
+using Facturation.Contracts.Settings;
 using Facturation.Core;
 using Facturation.Core.Commands;
 using Facturation.Core.Security;
@@ -29,6 +30,7 @@ public sealed class FirstRunSetup
     private readonly ShopRepository _shops = new();
     private readonly UserRepository _users = new();
     private readonly AuditRepository _audit = new();
+    private readonly SettingsRepository _settings = new();
 
     /// <summary>Creates the setup service.</summary>
     public FirstRunSetup(ShopDatabase database, PasswordHasher hasher, IClock clock, SecuritySettings settings)
@@ -47,7 +49,11 @@ public sealed class FirstRunSetup
     }
 
     /// <summary>Creates the shop and its owner. Returns an error code and changes nothing when anything is wrong.</summary>
-    public FirstRunResult Create(string shopName, string ownerUsername, string ownerPassword)
+    /// <param name="shopName">The shop's name.</param>
+    /// <param name="ownerUsername">The owner's sign-in name.</param>
+    /// <param name="ownerPassword">The owner's password.</param>
+    /// <param name="isSmallShop">True to start with the settings of a small shop.</param>
+    public FirstRunResult Create(string shopName, string ownerUsername, string ownerPassword, bool isSmallShop = false)
     {
         if (!IsNeeded())
         {
@@ -74,6 +80,15 @@ public sealed class FirstRunSetup
 
         _shops.Insert(unit, shopId, shopName.Trim());
         _users.Insert(unit, new UserRecord { Id = ownerId, ShopId = shopId, Username = ownerUsername, PasswordHash = hash, Role = Role.Owner, Active = true }, now);
+        if (isSmallShop)
+        {
+            var setup = Guid.NewGuid();
+            foreach (var value in SmallShop.Values)
+            {
+                _settings.Save(unit, shopId, value.Key, value.Value, ownerId, setup, now);
+            }
+        }
+
         _audit.Append(unit, new AuditEntry(shopId, ownerId, "FirstRunSetup", "shop", shopId.ToString(), "succeeded", null, Guid.NewGuid()), now);
         unit.Commit();
         return FirstRunResult.Success(shopId, ownerId);

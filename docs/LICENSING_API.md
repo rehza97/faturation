@@ -20,6 +20,15 @@ Policy behind it: `docs/adr/0006-product-policies.md`. Code: `cloud/api/app/serv
 
 Activating the same `installation_id` again is safe (one seat) and **rotates the device credential**; store the newest.
 
+## Updates (activated PCs only)
+| Call | Headers | Answer |
+|---|---|---|
+| `GET /updates/check?version=x.y.z` | `X-Installation-Id` | `update` (null when up to date), `manifest` (the exact text that was signed), `signature` |
+| `GET /updates/download/{version}/{name}` | same + `X-Device-Credential` | the installer; its size and SHA-256 are in the manifest |
+| `POST /updates/events` | - | 202; what happened: `notified`, `download_started`, `downloaded`, `download_failed`, `installed`, `install_failed` |
+
+A plan with `updates_until_term_end` gets no version released after its end date, except security fixes and mandatory versions.
+
 ## Error codes
 | Code | HTTP | Meaning / what the app does |
 |---|---|---|

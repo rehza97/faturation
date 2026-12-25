@@ -60,7 +60,7 @@ public sealed class ShopLoadTest
         ShopChanges part;
         do
         {
-            part = ShopReader.Read(unit, shop.Service.ShopId, query);
+            part = ShopReader.Read(unit, shop.Service.ShopId, query, shop.Service.Owner);
             query.Cursors = part.Cursors;
         }
         while (part.HasMore);

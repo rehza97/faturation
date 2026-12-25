@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Facturation.Contracts.Security;
 using Facturation.Contracts.Shop;
-using Facturation.Core;
 
 namespace Facturation.Service.Shop;
 
@@ -21,7 +21,7 @@ internal static class MoneyCommands
         var party = shop.Party(payload.PartyId);
         if (party.IsSupplier)
         {
-            shop.Need(Role.Manager);
+            shop.Need(RightsCatalog.Suppliers);
         }
 
         ShopRefusal.Unless(PayModes.IsPaid(payload.Mode), ShopErrors.InvalidField);
@@ -59,7 +59,7 @@ internal static class MoneyCommands
             return null;
         }
 
-        shop.Need(Role.Manager);
+        shop.Need(RightsCatalog.EditPayments);
         var old = LaterPayment(shop, moneyId);
         ShopRefusal.Unless(old.PartyId == party.Id, ShopErrors.InvalidField);
         shop.CancelMoney(new[] { old });

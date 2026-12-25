@@ -180,5 +180,6 @@ internal sealed class ShopStore
         all.Counts.AddRange(part.Counts);
         all.Photos.AddRange(part.Photos);
         all.Activity.AddRange(part.Activity);
+        all.Prices.AddRange(part.Prices);
     }
 }

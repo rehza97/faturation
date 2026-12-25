@@ -579,6 +579,46 @@ public sealed class NameRow : ShopRow
     public bool Active { get; set; } = true;
 }
 
+/// <summary>The prices of an article before and after one change.</summary>
+public sealed class PriceChangeRow : ShopRow
+{
+    /// <summary>The article.</summary>
+    public string ArticleId { get; set; }
+
+    /// <summary>When.</summary>
+    public string Date { get; set; }
+
+    /// <summary>Who.</summary>
+    public string UserName { get; set; } = string.Empty;
+
+    /// <summary>The number of the purchase that set the prices, or empty when they were typed on the article.</summary>
+    public string Source { get; set; } = string.Empty;
+
+    /// <summary>The sale price before the change.</summary>
+    public long PriceBeforeMinor { get; set; }
+
+    /// <summary>The sale price after it.</summary>
+    public long PriceAfterMinor { get; set; }
+
+    /// <summary>The discount before the change.</summary>
+    public long DiscountBeforeScaled { get; set; }
+
+    /// <summary>The discount after it.</summary>
+    public long DiscountAfterScaled { get; set; }
+
+    /// <summary>The VAT rate before the change.</summary>
+    public long TaxRateBeforeScaled { get; set; }
+
+    /// <summary>The VAT rate after it.</summary>
+    public long TaxRateAfterScaled { get; set; }
+
+    /// <summary>The average purchase price before the change.</summary>
+    public long CostBeforeMinor { get; set; }
+
+    /// <summary>The average purchase price after it.</summary>
+    public long CostAfterMinor { get; set; }
+}
+
 /// <summary>One line of the activity log.</summary>
 public sealed class ActivityRow : ShopRow
 {

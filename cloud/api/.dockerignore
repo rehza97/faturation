@@ -1,0 +1,12 @@
+# Never in the image: secrets, the Python packages of the development PC, tests and local data.
+.env
+.env.*
+.venv
+**/__pycache__
+.pytest_cache
+tests
+requirements-dev.txt
+*.db
+backups
+dumps
+releases

@@ -3,9 +3,11 @@ using System.Globalization;
 using System.Linq;
 using System.Windows;
 using Facturation.App.Resources;
+using Facturation.App.Services;
 using Facturation.App.Views.Replica.Documents;
 using Facturation.App.Views.Replica.Forms;
 using Facturation.App.Views.Replica.Lists;
+using Facturation.Contracts.Security;
 
 namespace Facturation.App.Views.Replica.Screens;
 
@@ -13,7 +15,9 @@ namespace Facturation.App.Views.Replica.Screens;
 internal static class TillLists
 {
     /// <summary>The tabs of the till window.</summary>
-    internal static RecordListDefinition[] All() => new RecordListDefinition[] { Entries(), Days(), Profit(), PerClient(), Floats(), Closings() };
+    internal static RecordListDefinition[] All() => Access.May(RightsCatalog.SeeCosts)
+        ? new[] { Entries(), Days(), Profit(), PerClient(), Floats(), Closings() }
+        : new[] { Entries(), Days(), Floats(), Closings() };
 
     private static string Cash => MoneyLists.Modes[0];
 
@@ -24,9 +28,9 @@ internal static class TillLists
     private static RecordListDefinition Entries() => new RecordListDefinition<MoneyEntry>("Till", Texts.Get("Label.Caisse"), () => ShopBook.Money)
         .OnTab(Texts.Get("Label.Caisse"))
         .Dated(m => m.Date, PeriodKind.Day)
-        .Button("In", Texts.Get("Label.CoffrePlus"), ListTools.AddGlyph, ListTools.Green, w => MoveSafe(w, true))
-        .Button("Out", Texts.Get("Label.Coffre"), ListTools.RemoveGlyph, ListTools.Red, w => MoveSafe(w, false))
-        .RowButton("Remove", Texts.Get("Label.Supprimer"), ListTools.RemoveGlyph, "#12A4E0", RemoveSafe)
+        .Button("In", Texts.Get("Label.CoffrePlus"), ListTools.AddGlyph, ListTools.Green, w => MoveSafe(w, true)).Needs(RightsCatalog.ManageTill)
+        .Button("Out", Texts.Get("Label.Coffre"), ListTools.RemoveGlyph, ListTools.Red, w => MoveSafe(w, false)).Needs(RightsCatalog.ManageTill)
+        .RowButton("Remove", Texts.Get("Label.Supprimer"), ListTools.RemoveGlyph, "#12A4E0", RemoveSafe).Needs(RightsCatalog.ManageTill)
         .Button("Summary", Texts.Get("Label.Recapitulatif"), ListTools.DocumentGlyph, "#44546A", ShowSummary)
         .Button("CloseTill", Texts.Get("Till2.CloseTill"), "\uE72E", "#C000B0", CloseTill)
         .Filter(Texts.Get("Label.Type"), Texts.Get("Label.TousRecettesDepenses"), 0, (o, m) => o == 0 || m.Amount > 0 == (o == 1))
@@ -164,9 +168,9 @@ internal static class TillLists
     private static RecordListDefinition Floats() => new RecordListDefinition<TillFloat>("Floats", Texts.Get("Till2.Floats"), () => ShopBook.Floats.OrderByDescending(f => f.Day))
         .OnTab(Texts.Get("Till2.Floats"))
         .Dated(f => f.Day, PeriodKind.Month)
-        .Button("Add", Texts.Get("Label.Ajouter"), ListTools.AddGlyph, "#12A4E0", w => EditFloat(w, null))
-        .RowButton("Delete", Texts.Get("Label.Supprimer"), ListTools.RemoveGlyph, "#12A4E0", RemoveFloat)
-        .RowButton("Edit", Texts.Get("Label.Modifier"), ListTools.EditGlyph, "#2C7BB6", EditFloat, true)
+        .Button("Add", Texts.Get("Label.Ajouter"), ListTools.AddGlyph, "#12A4E0", w => EditFloat(w, null)).Needs(RightsCatalog.ManageTill)
+        .RowButton("Delete", Texts.Get("Label.Supprimer"), ListTools.RemoveGlyph, "#12A4E0", RemoveFloat).Needs(RightsCatalog.ManageTill)
+        .RowButton("Edit", Texts.Get("Label.Modifier"), ListTools.EditGlyph, "#2C7BB6", EditFloat, true).Needs(RightsCatalog.ManageTill)
         .Column(Texts.Get("Label.Date"), 120, f => ScreenDates.Day(f.Day), HorizontalAlignment.Center)
         .Column(Texts.Get("Label.Utilisateur2"), 220, f => f.User)
         .Amount(Texts.Get("Till2.Float"), 160, f => f.Amount)
@@ -208,7 +212,7 @@ internal static class TillLists
         .OnTab(Texts.Get("Till2.Closings"))
         .Dated(c => c.Day, PeriodKind.Month)
         .Button("CloseTill", Texts.Get("Till2.CloseTill"), "\uE72E", "#C000B0", CloseTill)
-        .RowButton("Reopen", Texts.Get("Till2.Reopen"), ListTools.BackGlyph, ListTools.Red, Reopen)
+        .RowButton("Reopen", Texts.Get("Till2.Reopen"), ListTools.BackGlyph, ListTools.Red, Reopen).Needs(RightsCatalog.ManageTill)
         .RowButton("Document", Texts.Get("Label.VoirLeBon"), ListTools.DocumentGlyph, "#44546A", (w, c) => DocumentPreview.Show(w, ShopDocuments.Closing(c)), true)
         .PrintsLine((w, c) => DocumentPreview.Show(w, ShopDocuments.Closing(c)))
         .Column(Texts.Get("Label.Date"), 90, c => ScreenDates.Day(c.Day), HorizontalAlignment.Center)

@@ -49,8 +49,8 @@ public sealed class ShopHarness : IDisposable
     public CommandOutcome Try(string name, object payload, string secret = null, Role role = Role.Owner, Guid? id = null) =>
         _security.Run(Actor(role), name, WireJson.Write(payload), secret, id);
 
-    /// <summary>Every row, as a screen that has nothing yet would read it.</summary>
-    public ShopChanges Read(Dictionary<string, ShopCursor> cursors = null)
+    /// <summary>Every row, as a screen that has nothing yet would read it. The owner reads unless somebody else is named.</summary>
+    public ShopChanges Read(Dictionary<string, ShopCursor> cursors = null, ActorContext actor = null)
     {
         using var unit = new UnitOfWork(_security.Database, forReadingOnly: true);
         var all = new ShopChanges();
@@ -58,7 +58,7 @@ public sealed class ShopHarness : IDisposable
         ShopChanges part;
         do
         {
-            part = ShopReader.Read(unit, _security.ShopId, query);
+            part = ShopReader.Read(unit, _security.ShopId, query, actor ?? _security.Owner);
             all.Articles.AddRange(part.Articles);
             all.Parties.AddRange(part.Parties);
             all.Accounts.AddRange(part.Accounts);
@@ -74,6 +74,7 @@ public sealed class ShopHarness : IDisposable
             all.Photos.AddRange(part.Photos);
             all.Names.AddRange(part.Names);
             all.Activity.AddRange(part.Activity);
+            all.Prices.AddRange(part.Prices);
             query.Cursors = part.Cursors;
         }
         while (part.HasMore);

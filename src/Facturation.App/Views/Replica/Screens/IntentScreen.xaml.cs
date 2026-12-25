@@ -34,6 +34,8 @@ public partial class IntentScreen : UserControl
         DateText.Text = ScreenDates.Day(old?.Date ?? DateTime.Now);
         RemarkBox.Text = old?.Remark ?? string.Empty;
         WithVat.IsChecked = old?.Vat > 0;
+        WithVat.IsEnabled = IsOrder || !ShopTaxes.PricesHoldVat || old?.Vat > 0; // VAT is not added to prices that hold it
+        LinePriceColumn.Header = PriceCaption;
         PriceColumn.Header = IsOrder ? Texts.Get("Label.DernierPrixDAchat") : Texts.Get("Label.PrixDeVente");
         PriceColumn.DisplayMemberBinding = new Binding(IsOrder ? nameof(ShopArticle.LastCost) : nameof(ShopArticle.PriceText));
         Articles.ItemsSource = ShopArticle.All.OrderBy(a => a.Name).ToList();
@@ -46,6 +48,8 @@ public partial class IntentScreen : UserControl
     internal TradeDocument Result { get; private set; }
 
     private bool IsOrder => _kind == TradeKind.Order;
+
+    private string PriceCaption => IsOrder ? Texts.Get("Label.PrixUHT") : PriceTextExtension.For("Label.PrixUHT");
 
     private Window Host => Window.GetWindow(this);
 
@@ -91,7 +95,7 @@ public partial class IntentScreen : UserControl
         var values = FormDialog.Ask(
             Host,
             line.Name,
-            new[] { FormField.Number("Quantity", Texts.Get("Label.Quantite"), line.Quantity).Required(), FormField.Number("Price", Texts.Get("Label.PrixUHT"), line.Price).Required() },
+            new[] { FormField.Number("Quantity", Texts.Get("Label.Quantite"), line.Quantity).Required(), FormField.Number("Price", PriceCaption, line.Price).Required() },
             2,
             460,
             230,

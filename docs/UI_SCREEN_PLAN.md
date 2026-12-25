@@ -12,7 +12,7 @@ Status: **built** = works end to end and is saved by the service (ADR 0019), **s
 | Fichier: change user, quit | built |
 | Outils: calculator, users and passwords | built |
 | Outils: activity log, Excel import and export, settings | built |
-| Outils: rights per screen | sample |
+| Outils: rights per screen | built |
 | Outils: backup, restore | grey |
 | Aide: documentation, about | built |
 | Aide: remote help | grey |
@@ -84,3 +84,4 @@ Screens 149-223 of the study (settings retests) were not looked at one by one; A
 - 2026-12-25: client form with two types, Particulier (short) and Entreprise (all fields).
 - 2026-12-25: photos of returned and damaged articles with a phone (QR code, Wi-Fi made by the PC); new ticket layout with change, message and barcode (ADR 0023).
 - 2026-12-25: Sauvegarder and Restaurer work (ADR 0022), also from the first-run screen; reminder in the bottom bar; tickets are shown first or go straight to the printer of the settings, as the owner chooses.
+- 2026-12-25: rights work (ADR 0024): the home menu, buttons, cost columns and sale screen follow what the person may do; users screen with rights, unlock, new password, switch off and on, new recovery code; forms to choose an own password and for a forgotten one.

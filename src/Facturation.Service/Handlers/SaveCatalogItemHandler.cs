@@ -4,6 +4,7 @@ using Facturation.Core.Domain.Catalog;
 using Facturation.Data.Repositories;
 using Facturation.Data.Unit;
 using Facturation.Platform.Time;
+using Facturation.Service.Shop;
 
 namespace Facturation.Service.Handlers;
 
@@ -103,7 +104,10 @@ public sealed class SaveCatalogItemHandler : ICommandHandler
         product.Active = active.Value;
         if (hasId)
         {
+            var shop = new ShopWriter(unit, request, _clock);
+            shop.Prices.Note(shop, product.Id.ToString());
             _catalog.Update(unit, product, _clock.UtcNow);
+            shop.Prices.Write(shop);
         }
         else
         {

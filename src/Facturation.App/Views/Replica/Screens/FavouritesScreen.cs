@@ -5,6 +5,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Facturation.App.Resources;
+using Facturation.App.Services;
 using Facturation.App.Views.Replica.Forms;
 
 namespace Facturation.App.Views.Replica.Screens;
@@ -25,11 +26,11 @@ internal sealed class FavouritesScreen : UserControl
         AutomationProperties.SetAutomationId(_ticket, "Favourites.Ticket");
         AutomationProperties.SetAutomationId(_total, "Favourites.Total");
         var families = new StackPanel { Width = 170, Margin = new Thickness(8) };
-        families.Children.Add(Large(Texts.Get("Label.Favoris"), "Favourites.Starred", () => Show(ShopArticle.All.Where(a => a.IsFavourite))));
-        families.Children.Add(Large(Texts.Get("Label.Tous"), "Favourites.All", () => Show(ShopArticle.All)));
-        foreach (var family in ShopBook.Families.ToList())
+        families.Children.Add(Large(Texts.Get("Label.Favoris"), "Favourites.Starred", () => Show(Sellable.Where(a => a.IsFavourite))));
+        families.Children.Add(Large(Texts.Get("Label.Tous"), "Favourites.All", () => Show(Sellable)));
+        foreach (var family in ShopBook.Families.Where(Access.MaySell).ToList())
         {
-            families.Children.Add(Large(family, "Favourites." + family, () => Show(ShopArticle.All.Where(a => a.Family == family))));
+            families.Children.Add(Large(family, "Favourites." + family, () => Show(Sellable.Where(a => a.Family == family))));
         }
 
         var right = BuildTicket();
@@ -37,12 +38,14 @@ internal sealed class FavouritesScreen : UserControl
         DockPanel.SetDock(left, Dock.Left);
         DockPanel.SetDock(right, Dock.Right);
         Content = new DockPanel { Background = Lists.RecordCell.Brush("#CDCDD9"), Children = { left, right, new ScrollViewer { Content = _tiles, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } } };
-        Show(ShopArticle.All.Any(a => a.IsFavourite) ? ShopArticle.All.Where(a => a.IsFavourite) : ShopArticle.All);
+        Show(Sellable.Any(a => a.IsFavourite) ? Sellable.Where(a => a.IsFavourite) : Sellable);
         ShowTicket(-1);
     }
 
     /// <summary>The articles and quantities chosen, or null when the window was closed without OK.</summary>
     public IReadOnlyList<KeyValuePair<ShopArticle, decimal>> Result { get; private set; }
+
+    private static IEnumerable<ShopArticle> Sellable => ShopArticle.All.Where(a => Access.MaySell(a.Family));
 
     private static Button Large(string caption, string automationId, System.Action click)
     {

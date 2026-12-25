@@ -15,6 +15,13 @@ public class FirstRunSetupTests
     private readonly SecurityHarness _h = new(setUp: false);
 
     [Fact]
+    public void A_small_shop_starts_with_its_own_settings()
+    {
+        Assert.True(_h.FirstRun.Create("Epicerie Test", "boss", "owner-password-1", isSmallShop: true).Succeeded);
+        Assert.Equal("NoteAfterSale=0,NotePrice=2,PrintTicket=0,SmallShop=1,TicketPreview=0", _h.Scalar("SELECT group_concat(name||'='||value) FROM (SELECT name, value FROM shop_setting ORDER BY name)"));
+    }
+
+    [Fact]
     public void E111_setup_creates_one_shop_and_one_owner_who_can_sign_in()
     {
         Assert.True(_h.FirstRun.IsNeeded());
@@ -34,6 +41,7 @@ public class FirstRunSetupTests
     {
         _h.FirstRun.Create("Epicerie Test", "boss", "owner-password-1");
 
+        Assert.Equal(0L, _h.Scalar("SELECT count(*) FROM shop_setting")); // the usual values need no row
         var again = _h.FirstRun.Create("Other Shop", "intruder", "intruder-password-1");
 
         Assert.Equal(FirstRunSetup.AlreadySetUp, again.ErrorCode);

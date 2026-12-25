@@ -24,7 +24,7 @@ services:
   api:
     build: ./cloud/api
     restart: unless-stopped
-    env_file: ./cloud/api/.env
+    env_file: ${API_ENV_FILE:-./cloud/api/.env}
     environment: &apienv
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-facturation}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-facturation}
       REDIS_URL: redis://redis:6379/0
@@ -45,7 +45,7 @@ services:
   worker:
     build: ./cloud/api
     restart: unless-stopped
-    env_file: ./cloud/api/.env
+    env_file: ${API_ENV_FILE:-./cloud/api/.env}
     environment: *apienv
     command: ["celery", "-A", "app.core.celery_app.celery_app", "worker", "--loglevel=INFO", "--concurrency=2"]
     volumes: [cloud_backups:/backups]
@@ -55,7 +55,7 @@ services:
   beat:
     build: ./cloud/api
     restart: unless-stopped
-    env_file: ./cloud/api/.env
+    env_file: ${API_ENV_FILE:-./cloud/api/.env}
     environment: *apienv
     command: ["celery", "-A", "app.core.celery_app.celery_app", "beat", "--loglevel=INFO"]
     depends_on:

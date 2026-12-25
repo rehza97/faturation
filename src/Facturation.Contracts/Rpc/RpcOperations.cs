@@ -9,6 +9,9 @@ public static class RpcOperations
     /// <summary>Creates the shop and its owner on a brand-new installation. Needs no sign-in, works once.</summary>
     public const string FirstRun = "FirstRun";
 
+    /// <summary>The names the sign-in screen offers. Needs no sign-in: names are not secrets in a shop (ADR 0012). Answer: <see cref="SignInNamesInfo"/>.</summary>
+    public const string ListSignInNames = "ListSignInNames";
+
     /// <summary>Checks a name and a password or PIN and starts a session.</summary>
     public const string SignIn = "SignIn";
 
@@ -26,6 +29,12 @@ public static class RpcOperations
 
     /// <summary>The owner confirms the recovery code was written down; the service forgets its stored copy. Owner only.</summary>
     public const string ConfirmRecoverySaved = "ConfirmRecoverySaved";
+
+    /// <summary>Makes a new recovery code; the old one stays valid until the new one is confirmed as saved. Owner only. Body: <see cref="RenewRecoveryBody"/>. Answer: <see cref="RecoveryCodeInfo"/>.</summary>
+    public const string RenewRecoveryCode = "RenewRecoveryCode";
+
+    /// <summary>An owner who forgot the password chooses another one with the recovery code. Needs no sign-in. Body: <see cref="ResetOwnerSecretBody"/>. Answer: <see cref="OwnerResetInfo"/>.</summary>
+    public const string ResetOwnerSecret = "ResetOwnerSecret";
 
     /// <summary>Lists the products with their stock on hand. Any signed-in role.</summary>
     public const string ListProducts = "ListProducts";
@@ -71,4 +80,25 @@ public static class RpcOperations
 
     /// <summary>How far a backup or restore is. Needs no sign-in, because a restore ends every session; it tells nothing without the identifier. Body: <see cref="BackupTask"/>. Answer: <see cref="BackupProgress"/>.</summary>
     public const string GetBackupProgress = "GetBackupProgress";
+
+    /// <summary>The licence of this PC. Any signed-in role. Answer: <see cref="LicenceInfo"/>.</summary>
+    public const string GetLicence = "GetLicence";
+
+    /// <summary>Activates this PC with a key. Owner only. Body: <see cref="ActivateLicenceBody"/>. Answer: <see cref="LicenceInfo"/>.</summary>
+    public const string ActivateLicence = "ActivateLicence";
+
+    /// <summary>Asks the server about the licence now. Owner only. Answer: <see cref="LicenceInfo"/>.</summary>
+    public const string CheckLicence = "CheckLicence";
+
+    /// <summary>Gives the place of this PC back, to activate another one. Owner only. Answer: <see cref="LicenceInfo"/>.</summary>
+    public const string ReleaseLicence = "ReleaseLicence";
+
+    /// <summary>What is known about updates. Owner only. Answer: <see cref="UpdateInfo"/>.</summary>
+    public const string GetUpdate = "GetUpdate";
+
+    /// <summary>Asks the server for an update now. Owner only. Answer: <see cref="UpdateInfo"/>.</summary>
+    public const string CheckUpdate = "CheckUpdate";
+
+    /// <summary>Installs the update that was found. Owner only. Answer: <see cref="UpdateInfo"/>.</summary>
+    public const string InstallUpdate = "InstallUpdate";
 }

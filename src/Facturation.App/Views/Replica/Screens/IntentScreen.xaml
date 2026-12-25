@@ -68,7 +68,7 @@
                         <GridViewColumn Header="{res:Text Label.Designation}" Width="420" DisplayMemberBinding="{Binding Name}" />
                         <GridViewColumn Header="{res:Text Label.Ref}" Width="150" DisplayMemberBinding="{Binding Reference}" />
                         <GridViewColumn Header="{res:Text Label.Qte}" Width="100" DisplayMemberBinding="{Binding QuantityText}" />
-                        <GridViewColumn Header="{res:Text Label.PrixUHT}" Width="140" DisplayMemberBinding="{Binding PriceText}" />
+                        <GridViewColumn x:Name="LinePriceColumn" Header="{res:Text Label.PrixUHT}" Width="140" DisplayMemberBinding="{Binding PriceText}" />
                         <GridViewColumn Header="{res:Text Label.Total}" Width="150" DisplayMemberBinding="{Binding TotalText}" />
                     </GridView>
                 </ListView.View>

@@ -97,7 +97,10 @@ public sealed class ShopArticle
     public decimal NetPrice => decimal.Round(Price * (1m - SaleDiscount / 100m), 2);
 
     /// <summary>The sale price with VAT.</summary>
-    public decimal PriceWithVat => decimal.Round(NetPrice * (1m + VatRate / 100m), 2);
+    public decimal PriceWithVat => ShopTaxes.WithVat(NetPrice, VatRate);
+
+    /// <summary>The sale price before tax, to compare with a purchase price.</summary>
+    public decimal PriceWithoutVat => ShopTaxes.WithoutVat(NetPrice, VatRate);
 
     /// <summary>The price in the sale list with the currency symbol; with VAT when the settings ask for it.</summary>
     public string SalePriceText => ScreenAmounts.WithSymbol(ShopSettings.IsOn("ShowTtc") ? PriceWithVat : NetPrice);

@@ -15,7 +15,7 @@ public partial class SignInView : UserControl
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
-        Loaded += (_, _) => UsernameBox.Focus();
+        Loaded += (_, _) => FocusFirstEmptyBox();
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
         timer.Tick += (_, _) => ShowClock();
         Loaded += (_, _) =>
@@ -24,6 +24,19 @@ public partial class SignInView : UserControl
             timer.Start();
         };
         Unloaded += (_, _) => timer.Stop();
+    }
+
+    /// <summary>The name is often there already; then only the password is missing.</summary>
+    private void FocusFirstEmptyBox()
+    {
+        if (DataContext is SignInViewModel { Username.Length: > 0 })
+        {
+            SecretBox.Focus();
+        }
+        else
+        {
+            UsernameBox.Focus();
+        }
     }
 
     /// <summary>The date and time at the bottom right, in French ("Jeudi  24/12/2026  01:20").</summary>
@@ -41,6 +54,15 @@ public partial class SignInView : UserControl
         if (e.NewValue is SignInViewModel model)
         {
             model.ClearSecretRequested += () => SecretBox.Clear();
+        }
+    }
+
+    /// <summary>After a name is chosen in the list, only the password is missing.</summary>
+    private void OnNameChosen(object sender, EventArgs e)
+    {
+        if (UsernameBox.SelectedItem != null)
+        {
+            SecretBox.Focus();
         }
     }
 

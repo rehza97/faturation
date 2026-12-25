@@ -82,6 +82,12 @@ public static class ShopErrors
 
     /// <summary>The clock shows an earlier year than the last invoice.</summary>
     public const string ClockRollback = "clock_rollback";
+
+    /// <summary>This person may not sell under the list price or give a discount.</summary>
+    public const string DiscountRefused = "discount_refused";
+
+    /// <summary>This person may not sell the articles of this family.</summary>
+    public const string FamilyRefused = "family_refused";
 }
 
 /// <summary>Stops a shop command. Nothing it wrote is kept.</summary>

@@ -3,6 +3,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Facturation.App.Resources;
+using Facturation.App.Services;
+using Facturation.Contracts.Security;
 
 namespace Facturation.App.Views.Replica;
 
@@ -24,6 +26,8 @@ public partial class LineEditorDialog : UserControl
         ArticleName.Text = line.Article.Name;
         ListPrice.Text = Texts.Format("Line2.PerUnit", ScreenAmounts.WithSymbol(line.Article.Price));
         Costs.Text = Texts.Format("Line2.Costs", ScreenAmounts.WithSymbol(line.Article.Cost));
+        Costs.Visibility = Access.May(RightsCatalog.SeeCosts) ? Visibility.Visible : Visibility.Hidden;
+        SoldBox.IsEnabled = PercentBox.IsEnabled = line.IsReturn || Access.May(RightsCatalog.Discount);
         SoldBox.Text = line.PriceText;
         QuantityBox.Text = line.Quantity.ToString("0.###", CultureInfo.InvariantCulture);
         IsDelivered.IsChecked = line.Delivered;
@@ -63,6 +67,11 @@ public partial class LineEditorDialog : UserControl
 
     private void StepPercent(decimal step)
     {
+        if (!PercentBox.IsEnabled)
+        {
+            return;
+        }
+
         TryReadPercent(PercentBox.Text, out var percent);
         PercentBox.Text = (percent + step).ToString("0.00", CultureInfo.InvariantCulture);
     }

@@ -15,8 +15,9 @@ public sealed class SessionLookup
     /// <summary>The user was deactivated since signing in (test E09).</summary>
     public const string UserDisabled = "user_disabled";
 
-    private SessionLookup(ActorContext actor, Guid shopId, string errorCode)
+    private SessionLookup(ActorContext actor, Guid shopId, bool mustChange, string errorCode)
     {
+        MustChange = mustChange;
         Actor = actor;
         ShopId = shopId;
         ErrorCode = errorCode;
@@ -31,12 +32,15 @@ public sealed class SessionLookup
     /// <summary>The shop the person belongs to.</summary>
     public Guid ShopId { get; }
 
+    /// <summary>True while the person must choose an own secret: nothing else is allowed.</summary>
+    public bool MustChange { get; }
+
     /// <summary>Why the session is not valid. Null when it is.</summary>
     public string ErrorCode { get; }
 
     /// <summary>A valid session.</summary>
-    public static SessionLookup Success(ActorContext actor, Guid shopId) => new(actor, shopId, null);
+    public static SessionLookup Success(ActorContext actor, Guid shopId, bool mustChange) => new(actor, shopId, mustChange, null);
 
     /// <summary>A refused session.</summary>
-    public static SessionLookup Failure(string errorCode) => new(null, Guid.Empty, errorCode);
+    public static SessionLookup Failure(string errorCode) => new(null, Guid.Empty, false, errorCode);
 }

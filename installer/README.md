@@ -4,9 +4,14 @@ One `FacturationSetup.exe`, three modes chosen in the wizard (blueprint 3B): **C
 
 ## Build
 ```
-dotnet build -c Release
-"%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" installer\facturation.iss      -> dist\FacturationSetup.exe
+installer\build.ps1 -ServerAddress https://shop.example.com -ServerPublicKey <key>      -> dist\FacturationSetup-<version>.exe
 ```
+
+The key is what `https://<server>/api/v1/updates/public-key` answers. A release for shops needs both values. The version is in `Directory.Build.props`.
+
+## Installing over an earlier version
+The service and the program are stopped first, and the service is started again at the end, also when the installation was broken off.
+The updater of the program (ADR 0026) runs it with `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART`.
 
 ## What it does
 | Step | Server / Combined | Client only |
@@ -32,4 +37,4 @@ Removes the program and the service. **Shop data is never deleted** (`ProgramDat
 ## Status
 - Compiles. The `icacls` lock-down command was tested on a throwaway folder. **The installer itself has not been run end to end** (it registers a service and changes permissions; test it on a clean Windows 10/11 VM, E64-E66, E111-E112).
 - The service runs as LocalSystem for now. P1 may switch it to a dedicated service account.
-- Not built yet: silent-install options, the pairing step for client PCs, code signing, .NET prerequisite download for Windows 7/8 (ADR 0004).
+- Not built yet: the pairing step for client PCs, code signing, .NET prerequisite download for Windows 7/8 (ADR 0004).

@@ -15,6 +15,7 @@
 - `ViewModels/CashSessionViewModel` + `Views/Cash/CashSessionView` - open the drawer with a float (manager or owner).
 - `ViewModels/PageState` - page and "newest answer wins" bookkeeping shared by the products and customers screens (ADR 0016).
 - `Services/Phone` - the small Wi-Fi of this PC, the page a phone opens and the photos it sends (ADR 0023). The page is `Resources/Phone/photos.html`; `Views/Replica/Photos` holds its windows.
+- `Services/Access` - what the person signed in may do; screens use it only to leave things out (`RecordListDefinition.Needs`, `FormField.Needs`), the service decides (ADR 0024). `Services/RightsDesk` reads and saves the rights of others.
 - `Services/Printing`, `Services/Camera` - hardware.
 - `Resources/` - `Strings/Strings.resx` holds ALL user-visible French text; read it with `Texts.Get("Key")`. Never write a literal string in XAML or code.
 - `App.xaml.cs` starts the diagnostics (log, error reporter, background uploader) and catches screen-thread errors. Screens add steps with `App.Breadcrumbs.Add("screen", "Invoices")`.
@@ -23,3 +24,6 @@
 - A view (`.xaml`) contains layout only. A code-behind file may only wire up the view.
 - A view-model never calls the database or Core; it calls `Services/Client`.
 - If the service is unreachable show a clear "disconnected" state; never pretend a sale succeeded (blueprint 3, "Lost RPC response").
+
+## Licence and updates (ADR 0026)
+*Aide, Licence* and *Aide, Mises à jour* (owner). The bottom bar says when something must be done. `Access.SaleRefusal` keeps a new sale closed before a basket is filled; the service refuses it in any case.

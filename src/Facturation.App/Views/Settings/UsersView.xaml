@@ -15,20 +15,24 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Border BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="0,8">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="130" />
-                                    <ColumnDefinition Width="110" />
-                                    <ColumnDefinition Width="130" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding Username}" />
-                                <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding RoleText}" />
-                                <TextBlock Grid.Column="2" VerticalAlignment="Center" Text="{Binding StatusText}" />
-                                <Button Grid.Column="3" Margin="0" MinHeight="36" Content="{res:Text Users.Deactivate}"
-                                        auto:AutomationProperties.AutomationId="Users.Deactivate"
-                                        Command="{Binding DeactivateCommand}" />
-                            </Grid>
+                            <StackPanel>
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Text="{Binding StatusText}" auto:AutomationProperties.AutomationId="Users.Status" />
+                                    <TextBlock VerticalAlignment="Center"><Run FontWeight="SemiBold" Text="{Binding Username, Mode=OneWay}" /><Run Text="  -  " /><Run Text="{Binding RoleText, Mode=OneWay}" /></TextBlock>
+                                </DockPanel>
+                                <StackPanel Orientation="Horizontal" Margin="-6,6,0,0">
+                                    <Button Style="{StaticResource QuietButton}" MinHeight="34" FontSize="13" Content="{res:Text Users.Rights}"
+                                            auto:AutomationProperties.AutomationId="Users.Rights" Click="OnRights" Visibility="{Binding HasRights, Converter={StaticResource BoolToVisibility}}" />
+                                    <Button Style="{StaticResource QuietButton}" MinHeight="34" FontSize="13" Content="{res:Text Users.Unlock}"
+                                            auto:AutomationProperties.AutomationId="Users.Unlock" Command="{Binding UnlockCommand}" Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisibility}}" />
+                                    <Button Style="{StaticResource QuietButton}" MinHeight="34" FontSize="13" Content="{res:Text Users.Reset}"
+                                            auto:AutomationProperties.AutomationId="Users.Reset" Command="{Binding ResetCommand}" Visibility="{Binding CanBeManaged, Converter={StaticResource BoolToVisibility}}" />
+                                    <Button Style="{StaticResource QuietButton}" MinHeight="34" FontSize="13" Content="{res:Text Users.Deactivate}"
+                                            auto:AutomationProperties.AutomationId="Users.Deactivate" Command="{Binding DeactivateCommand}" Visibility="{Binding CanBeManaged, Converter={StaticResource BoolToVisibility}}" />
+                                    <Button Style="{StaticResource QuietButton}" MinHeight="34" FontSize="13" Content="{res:Text Users.Reactivate}"
+                                            auto:AutomationProperties.AutomationId="Users.Reactivate" Command="{Binding ReactivateCommand}" Visibility="{Binding IsInactive, Converter={StaticResource BoolToVisibility}}" />
+                                </StackPanel>
+                            </StackPanel>
                         </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
@@ -37,20 +41,25 @@
 
         <Border Grid.Column="1" Style="{StaticResource FormCard}" Width="Auto" VerticalAlignment="Top" IsEnabled="{Binding IsFormEnabled}">
             <StackPanel>
-                <TextBlock FontSize="20" FontWeight="SemiBold" Text="{res:Text Users.Add.Title}" />
+                <TextBlock FontSize="20" FontWeight="SemiBold" auto:AutomationProperties.AutomationId="Users.FormTitle" Text="{Binding FormTitle}" />
+                <StackPanel Visibility="{Binding IsAdding, Converter={StaticResource BoolToVisibility}}">
                 <TextBlock Style="{StaticResource Label}" Text="{res:Text Users.NewUsername}" />
                 <TextBox auto:AutomationProperties.AutomationId="Users.NewUsername" Text="{Binding NewUsername, UpdateSourceTrigger=PropertyChanged}" />
                 <TextBlock Style="{StaticResource Label}" Text="{res:Text Users.NewRole}" />
                 <ComboBox auto:AutomationProperties.AutomationId="Users.NewRole" MinHeight="44" FontSize="18" VerticalContentAlignment="Center"
                           ItemsSource="{Binding RoleChoices}" DisplayMemberPath="Label" SelectedItem="{Binding NewRole}" />
+                </StackPanel>
                 <TextBlock Style="{StaticResource Label}" Text="{Binding SecretLabel}" />
                 <PasswordBox x:Name="NewSecretBox" auto:AutomationProperties.AutomationId="Users.NewSecret" PasswordChanged="OnSecretChanged" />
+                <TextBlock Margin="0,8,0,0" FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource TextMuted}" Text="{res:Text Users.FirstSecret}" />
             </StackPanel>
         </Border>
 
         <StackPanel Grid.Column="1" VerticalAlignment="Bottom">
             <TextBlock Style="{StaticResource StatusMessage}" auto:AutomationProperties.AutomationId="Users.Message" Text="{Binding Message}" />
             <Button IsDefault="True" auto:AutomationProperties.AutomationId="Users.Add" Content="{Binding AddButtonText}" Command="{Binding AddCommand}" />
+            <Button auto:AutomationProperties.AutomationId="Users.CancelReset" Style="{StaticResource QuietButton}" Margin="0,8,0,0" Content="{res:Text Label.Annuler}" Command="{Binding CancelResetCommand}" Visibility="{Binding IsResetting, Converter={StaticResource BoolToVisibility}}" />
+            <Button auto:AutomationProperties.AutomationId="Users.NewRecovery" Style="{StaticResource QuietButton}" Margin="0,24,0,0" Content="{res:Text Users.NewRecovery}" Click="OnNewRecovery" />
         </StackPanel>
     </Grid>
 </UserControl>

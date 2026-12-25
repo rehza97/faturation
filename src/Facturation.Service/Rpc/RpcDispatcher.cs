@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using Facturation.Contracts.Rpc;
+using Facturation.Contracts.Security;
 using Facturation.Contracts.Shop;
 using Facturation.Core;
 using Facturation.Core.Commands;
@@ -16,8 +17,10 @@ using Facturation.Platform.Reporting;
 using Facturation.Platform.Time;
 using Facturation.Service.Backup;
 using Facturation.Service.Handlers;
+using Facturation.Service.Licensing;
 using Facturation.Service.Security;
 using Facturation.Service.Shop;
+using Facturation.Service.Updating;
 
 namespace Facturation.Service.Rpc;
 
@@ -51,10 +54,13 @@ public sealed class RpcDispatcher
     private readonly SettingsRepository _settings = new();
     private readonly ShopRepository _shops = new();
     private readonly BackupService _backups;
+    private readonly LicenceKeeper _licence;
+    private readonly UpdateService _updates;
 
     /// <summary>Creates the dispatcher from the service's parts.</summary>
     public RpcDispatcher(CommandPipeline pipeline, SignInService signIn, SessionStore sessions, FirstRunSetup firstRun, DatabaseKeyStore keys,
-        ShopDatabase database, IClock clock, ErrorReporter reporter, Guid deviceId, BackupService backups)
+        ShopDatabase database, IClock clock, ErrorReporter reporter, Guid deviceId, BackupService backups,
+        LicenceKeeper licence, UpdateService updates)
     {
         _pipeline = pipeline;
         _signIn = signIn;
@@ -66,6 +72,8 @@ public sealed class RpcDispatcher
         _reporter = reporter;
         _deviceId = deviceId;
         _backups = backups;
+        _licence = licence;
+        _updates = updates;
     }
 
     /// <summary>Handles one request text and returns the answer text. Never throws.</summary>
@@ -108,28 +116,39 @@ public sealed class RpcDispatcher
         {
             case RpcOperations.Hello: return Succeeded(Hello());
             case RpcOperations.FirstRun: return FirstRun(request);
+            case RpcOperations.ListSignInNames: return ListSignInNames();
             case RpcOperations.SignIn: return SignIn(request);
             case RpcOperations.SignOut:
                 _sessions.SignOut(request.SessionToken);
                 return Succeeded(null);
             case RpcOperations.Command: return Command(request);
+            case RpcOperations.ResetOwnerSecret: return ResetOwnerSecret(request);
             case RpcOperations.ListProducts: return SignedIn(request, _ => ListProducts(request));
-            case RpcOperations.ListCustomers: return SignedIn(request, role => ListCustomers(request, role));
-            case RpcOperations.ListInvoices: return SignedInShop(request, shop => ListInvoices(request, shop));
+            case RpcOperations.ListCustomers: return SignedIn(request, actor => ListCustomers(request, actor));
+            case RpcOperations.ListInvoices: return WithRight(request, RightsCatalog.SalesHistory, session => ListInvoices(request, session.ShopId));
             case RpcOperations.PreviewInvoice: return SignedIn(request, _ => PreviewInvoice(request));
-            case RpcOperations.GetInvoice: return SignedIn(request, _ => GetInvoice(request));
-            case RpcOperations.GetCashSession: return SignedInShop(request, shop => GetCashSession(shop));
+            case RpcOperations.GetInvoice: return WithRight(request, RightsCatalog.SalesHistory, _ => GetInvoice(request));
+            case RpcOperations.GetCashSession: return SignedInShop(request, session => GetCashSession(session.ShopId));
             case RpcOperations.GetCustomerBalance: return SignedIn(request, _ => GetCustomerBalance(request));
-            case RpcOperations.GetSettings: return SignedInShop(request, shop => GetSettings(shop));
-            case RpcOperations.GetShopChanges: return SignedInShop(request, shop => GetShopChanges(request, shop));
-            case RpcOperations.GetPhoto: return SignedInShop(request, shop => GetPhoto(request, shop));
+            case RpcOperations.GetSettings: return SignedInShop(request, session => GetSettings(session.ShopId));
+            case RpcOperations.GetShopChanges: return SignedInShop(request, session => GetShopChanges(request, session));
+            case RpcOperations.GetPhoto: return SignedInShop(request, session => GetPhoto(request, session.ShopId));
             case RpcOperations.ListUsers: return OwnerOnly(request, RpcOperations.ListUsers, _ => ListUsers());
             case RpcOperations.GetRecoveryCode: return OwnerOnly(request, RpcOperations.GetRecoveryCode, _ => GetRecoveryCode());
             case RpcOperations.ConfirmRecoverySaved: return OwnerOnly(request, RpcOperations.ConfirmRecoverySaved, _ => ConfirmRecoverySaved());
-            case RpcOperations.GetBackups: return OwnerOrNewShop(request, RpcOperations.GetBackups, () => Succeeded(_backups.Describe()));
-            case RpcOperations.StartBackup: return OwnerOnly(request, RpcOperations.StartBackup, _ => Started(_backups.StartBackup()));
-            case RpcOperations.BackupCopied: return OwnerOnly(request, RpcOperations.BackupCopied, _ => BackupCopied());
+            case RpcOperations.RenewRecoveryCode: return OwnerOnly(request, RpcOperations.RenewRecoveryCode, session => RenewRecoveryCode(request, session));
+            case RpcOperations.GetBackups when _firstRun.IsNeeded(): return Succeeded(_backups.Describe());
+            case RpcOperations.GetBackups: return WithRight(request, RightsCatalog.Backup, _ => Succeeded(_backups.Describe()));
+            case RpcOperations.StartBackup: return WithRight(request, RightsCatalog.Backup, _ => Started(_backups.StartBackup()), isWritten: true);
+            case RpcOperations.BackupCopied: return WithRight(request, RightsCatalog.Backup, _ => BackupCopied(), isWritten: true);
             case RpcOperations.StartRestore: return OwnerOrNewShop(request, RpcOperations.StartRestore, () => StartRestore(request));
+            case RpcOperations.GetLicence: return SignedIn(request, _ => Succeeded(_licence.Describe()));
+            case RpcOperations.ActivateLicence: return OwnerOnly(request, RpcOperations.ActivateLicence, _ => ActivateLicence(request));
+            case RpcOperations.CheckLicence: return OwnerOnly(request, RpcOperations.CheckLicence, _ => LicenceAfter(_licence.Confirm()));
+            case RpcOperations.ReleaseLicence: return OwnerOnly(request, RpcOperations.ReleaseLicence, _ => LicenceAfter(_licence.Release()));
+            case RpcOperations.GetUpdate: return OwnerOnly(request, RpcOperations.GetUpdate, _ => Succeeded(_updates.Describe()));
+            case RpcOperations.CheckUpdate: return OwnerOnly(request, RpcOperations.CheckUpdate, _ => UpdateAfter(_updates.Check()));
+            case RpcOperations.InstallUpdate: return OwnerOnly(request, RpcOperations.InstallUpdate, _ => UpdateAfter(_updates.Install()));
             default: return Refused(RpcErrors.UnknownOperation);
         }
     }
@@ -150,7 +169,7 @@ public sealed class RpcDispatcher
             return Refused(RpcErrors.BadRequest);
         }
 
-        var result = _firstRun.Create(body.ShopName, body.OwnerUsername, body.OwnerPassword);
+        var result = _firstRun.Create(body.ShopName, body.OwnerUsername, body.OwnerPassword, body.IsSmallShop);
         return result.Succeeded ? Succeeded(null) : Refused(result.ErrorCode);
     }
 
@@ -165,7 +184,7 @@ public sealed class RpcDispatcher
         var result = _signIn.SignIn(body.Username, body.Secret);
         if (!result.Succeeded)
         {
-            return new RpcResponse { Ok = false, ErrorCode = result.ErrorCode, RetryAfterMinutes = result.RetryAfterMinutes };
+            return Refused(result);
         }
 
         return Succeeded(new SignInInfo
@@ -175,7 +194,21 @@ public sealed class RpcDispatcher
             Username = result.Username,
             Role = result.Role.ToString(),
             RecoveryCodePending = result.Role == Role.Owner && _keys.HasPendingRecoveryCode,
+            Rights = result.Rights.ToList(),
+            MustChangeSecret = result.MustChange,
         });
+    }
+
+    private RpcResponse ResetOwnerSecret(RpcRequest request)
+    {
+        var body = ParseBody<ResetOwnerSecretBody>(request.Body);
+        if (body == null)
+        {
+            return Refused(RpcErrors.BadRequest);
+        }
+
+        var refusal = _signIn.ResetOwner(() => _keys.IsRecoveryCode(body.RecoveryCode), body.Username, body.NewSecret, out var owner);
+        return refusal == null ? Succeeded(new OwnerResetInfo { Username = owner }) : Refused(refusal);
     }
 
     private RpcResponse Command(RpcRequest request)
@@ -187,6 +220,11 @@ public sealed class RpcDispatcher
         }
 
         var body = ParseBody<CommandBody>(request.Body);
+        if (session.MustChange && body?.Name != ChangePasswordHandler.CommandName)
+        {
+            return Refused(RpcErrors.SecretChangeNeeded);
+        }
+
         if (body == null || !Guid.TryParse(body.CommandId, out var commandId) || string.IsNullOrEmpty(body.Name))
         {
             return Refused(RpcErrors.BadRequest);
@@ -194,24 +232,58 @@ public sealed class RpcDispatcher
 
         // The actor and the shop come from the session, never from the message: a screen cannot claim a role it does not have.
         var outcome = _pipeline.Execute(new CommandRequest(commandId, session.ShopId, _deviceId, session.Actor, body.Name, body.Payload, body.Secret));
+        if (outcome.ErrorCode == SignInResult.InvalidCredentials && body.Name == ChangePasswordHandler.CommandName)
+        {
+            return RefusedSecret(request, _signIn.NoteWrongSecret(session.Actor.Id));
+        }
+
         return outcome.Succeeded
             ? Succeeded(new CommandInfo { ResultRef = outcome.ResultRef, IsReplay = outcome.IsReplay })
             : Refused(outcome.ErrorCode);
     }
 
-    /// <summary>Runs a read that any signed-in person may do. The session is checked first; the action learns the role so it can leave private data out.</summary>
-    private RpcResponse SignedIn(RpcRequest request, Func<Role, RpcResponse> action)
+    /// <summary>A wrong secret inside a session. When it was one too many the account is locked, and the session ends with it.</summary>
+    private RpcResponse RefusedSecret(RpcRequest request, SignInResult refusal)
     {
-        var session = _sessions.ActorFor(request.SessionToken);
-        return session.Ok ? action(session.Actor.Role) : Refused(session.ErrorCode);
+        if (refusal.ErrorCode == SignInResult.AccountLocked)
+        {
+            _sessions.SignOut(request.SessionToken);
+        }
+
+        return Refused(refusal);
     }
 
-    /// <summary>Like <see cref="SignedIn"/> for reads that need to know which shop the signed-in person belongs to.</summary>
-    private RpcResponse SignedInShop(RpcRequest request, Func<Guid, RpcResponse> action)
+    /// <summary>Runs a read that any signed-in person may do. The session is checked first; the action learns who asks so it can leave private data out.</summary>
+    private RpcResponse SignedIn(RpcRequest request, Func<ActorContext, RpcResponse> action) => SignedInShop(request, session => action(session.Actor));
+
+    /// <summary>Like <see cref="SignedIn"/> for reads that need the whole session, for example which shop it belongs to.</summary>
+    private RpcResponse SignedInShop(RpcRequest request, Func<SessionLookup, RpcResponse> action)
     {
         var session = _sessions.ActorFor(request.SessionToken);
-        return session.Ok ? action(session.ShopId) : Refused(session.ErrorCode);
+        return !session.Ok ? Refused(session.ErrorCode) : session.MustChange ? Refused(RpcErrors.SecretChangeNeeded) : action(session);
     }
+
+    /// <summary>Runs something that needs a right. A refused attempt is written to the audit trail.</summary>
+    /// <param name="request">The request.</param>
+    /// <param name="right">The right.</param>
+    /// <param name="action">What to run.</param>
+    /// <param name="isWritten">True to write a success to the audit trail too.</param>
+    private RpcResponse WithRight(RpcRequest request, string right, Func<SessionLookup, RpcResponse> action, bool isWritten = false) => SignedInShop(request, session =>
+    {
+        if (!session.Actor.May(right))
+        {
+            WriteAudit(session, request.Operation, "rejected", RpcErrors.PermissionDenied);
+            return Refused(RpcErrors.PermissionDenied);
+        }
+
+        var response = action(session);
+        if (isWritten && response.Ok)
+        {
+            WriteAudit(session, request.Operation, "succeeded", null);
+        }
+
+        return response;
+    });
 
     /// <summary>Reads the page request. No body means the first page of everything; a body that is not valid, too long or negative is a bad request (null).</summary>
     private static ListQuery ReadQuery(RpcRequest request)
@@ -345,7 +417,7 @@ public sealed class RpcDispatcher
     }
 
     /// <summary>What changed in the shop since the screen last asked, a part at a time.</summary>
-    private RpcResponse GetShopChanges(RpcRequest request, Guid shopId)
+    private RpcResponse GetShopChanges(RpcRequest request, SessionLookup session)
     {
         var query = ParseBody<ShopChangesQuery>(request.Body);
         if (query == null)
@@ -354,7 +426,7 @@ public sealed class RpcDispatcher
         }
 
         using var unit = new UnitOfWork(_database, forReadingOnly: true);
-        return Succeeded(ShopReader.Read(unit, shopId, query));
+        return Succeeded(ShopReader.Read(unit, session.ShopId, query, session.Actor));
     }
 
     /// <summary>One picture. The lists know the photos from the changes; the picture is only sent when someone looks at it.</summary>
@@ -376,8 +448,8 @@ public sealed class RpcDispatcher
         PaidMinor = d.PaidMinor,
     };
 
-    /// <summary>Lists customers one page at a time. The private notes are filled only for a manager or the owner: a cashier's answer never contains them.</summary>
-    private RpcResponse ListCustomers(RpcRequest request, Role role)
+    /// <summary>Lists customers one page at a time. The private notes are filled only for somebody who may set the terms of a client.</summary>
+    private RpcResponse ListCustomers(RpcRequest request, ActorContext actor)
     {
         var query = ReadQuery(request);
         if (query == null)
@@ -385,7 +457,7 @@ public sealed class RpcDispatcher
             return Refused(RpcErrors.BadRequest);
         }
 
-        var mayReadNotes = role == Role.Manager || role == Role.Owner;
+        var mayReadNotes = actor.May(RightsCatalog.ClientTerms);
         using var unit = new UnitOfWork(_database, forReadingOnly: true);
         int total;
         List<CustomerRecord> rows;
@@ -475,13 +547,20 @@ public sealed class RpcDispatcher
         return progress == null ? Refused(RpcErrors.NotFound) : Succeeded(progress);
     }
 
+    private RpcResponse ActivateLicence(RpcRequest request) =>
+        ParseBody<ActivateLicenceBody>(request.Body) is { } body ? LicenceAfter(_licence.Activate(body)) : Refused(RpcErrors.BadRequest);
+
+    private RpcResponse LicenceAfter(string error) => error == null ? Succeeded(_licence.Describe()) : Refused(error);
+
+    private RpcResponse UpdateAfter(string error) => error == null ? Succeeded(_updates.Describe()) : Refused(error);
+
     /// <summary>Runs an owner-only read or action. A refused attempt is written to the audit trail (test E03).</summary>
     private RpcResponse OwnerOnly(RpcRequest request, string operation, Func<SessionLookup, RpcResponse> action)
     {
         var session = _sessions.ActorFor(request.SessionToken);
-        if (!session.Ok)
+        if (!session.Ok || session.MustChange)
         {
-            return Refused(session.ErrorCode);
+            return Refused(session.ErrorCode ?? RpcErrors.SecretChangeNeeded);
         }
 
         if (session.Actor.Role != Role.Owner)
@@ -491,7 +570,7 @@ public sealed class RpcDispatcher
         }
 
         var response = action(session);
-        if (response.Ok && operation != RpcOperations.ListUsers && operation != RpcOperations.GetBackups)
+        if (response.Ok && operation is not (RpcOperations.ListUsers or RpcOperations.GetUpdate or RpcOperations.CheckUpdate or RpcOperations.CheckLicence))
         {
             WriteAudit(session, operation, "succeeded", null); // sensitive actions are recorded; plain reads are not
         }
@@ -499,17 +578,40 @@ public sealed class RpcDispatcher
         return response;
     }
 
+    private RpcResponse ListSignInNames()
+    {
+        using var unit = new UnitOfWork(_database, forReadingOnly: true);
+        return Succeeded(new SignInNamesInfo { Names = _users.ListAll(unit).Where(u => u.Active).Select(u => u.Username).ToList() });
+    }
+
     private RpcResponse ListUsers()
     {
         using var unit = new UnitOfWork(_database, forReadingOnly: true);
-        var list = _users.ListAll(unit).Select(u => new UserSummary { Id = u.Id.ToString(), Username = u.Username, Role = u.Role.ToString(), Active = u.Active }).ToList();
+        var now = _clock.UtcNow;
+        var list = _users.ListAll(unit).Select(u => new UserSummary
+        {
+            Id = u.Id.ToString(),
+            Username = u.Username,
+            Role = u.Role.ToString(),
+            Active = u.Active,
+            LockedMinutes = u.LockedUntil > now ? (int)Math.Ceiling((u.LockedUntil.Value - now).TotalMinutes) : 0,
+            MustChangeSecret = u.MustChange,
+            Rights = RightsCatalog.Of(u.Role.ToString(), _users.RightsChanged(unit, u.Id)).ToList(),
+        }).ToList();
         return Succeeded(new UsersInfo { Users = list });
     }
 
     private RpcResponse GetRecoveryCode()
     {
         var code = _keys.ReadPendingRecoveryCode();
-        return code == null ? Refused(RpcErrors.NoRecoveryCodePending) : Succeeded(new RecoveryCodeInfo { Code = code });
+        return code == null ? Refused(RpcErrors.NoRecoveryCodePending) : Succeeded(new RecoveryCodeInfo { Code = code, IsRenewal = _keys.IsRenewingRecoveryCode });
+    }
+
+    /// <summary>The owner types the own password again: whoever finds an open screen must not be able to take the shop's last key.</summary>
+    private RpcResponse RenewRecoveryCode(RpcRequest request, SessionLookup session)
+    {
+        var refusal = _signIn.CheckAgain(session.Actor.Id, ParseBody<RenewRecoveryBody>(request.Body)?.Secret);
+        return refusal != null ? RefusedSecret(request, refusal) : Succeeded(new RecoveryCodeInfo { Code = _keys.RenewRecoveryCode(), IsRenewal = _keys.IsRenewingRecoveryCode });
     }
 
     private RpcResponse ConfirmRecoverySaved()
@@ -552,6 +654,9 @@ public sealed class RpcDispatcher
 
     private static RpcResponse Succeeded(object body) =>
         new() { Ok = true, Body = body == null ? null : WireJson.Write(body) };
+
+    private static RpcResponse Refused(SignInResult refusal) =>
+        new() { Ok = false, ErrorCode = refusal.ErrorCode, RetryAfterMinutes = refusal.RetryAfterMinutes };
 
     private static RpcResponse Refused(string errorCode, object body = null) =>
         new() { Ok = false, ErrorCode = errorCode, Body = body == null ? null : WireJson.Write(body) };

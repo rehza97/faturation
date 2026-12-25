@@ -10,7 +10,7 @@
         <TextBlock Canvas.Left="524" Canvas.Top="18" FontSize="12" FontWeight="Normal" Foreground="White" Text="{res:Text Line2.Vat}" />
         <TextBlock Canvas.Left="562" Canvas.Top="16" FontSize="15" FontWeight="Bold" Foreground="White" Text="{res:Text Line2.VatRate}" />
         <Border Canvas.Left="508" Canvas.Top="48" Padding="8,1" Background="White"><TextBlock FontSize="11" Text="{res:Text Line2.Sheet}" /></Border>
-        <TextBlock Canvas.Left="22" Canvas.Top="76" FontSize="11" FontWeight="Normal" Foreground="#101419" Text="{res:Text Line2.Price}" />
+        <TextBlock Canvas.Left="22" Canvas.Top="76" FontSize="11" FontWeight="Normal" Foreground="#101419" Text="{res:PriceText Line2.Price}" />
         <TextBlock x:Name="ListPrice" Canvas.Left="22" Canvas.Top="90" FontSize="25" FontWeight="Bold" Foreground="#0000F0" />
         <TextBlock Canvas.Left="26" Canvas.Top="146" FontSize="17" FontWeight="SemiBold" Foreground="#101419" Text="{res:Text Line2.Sold}" />
         <TextBox x:Name="SoldBox" Canvas.Left="26" Canvas.Top="174" Width="134" Height="32" MinHeight="0" Padding="2,0" FontSize="20" FontWeight="Bold" Foreground="#1F9D3A" TextChanged="OnSoldChanged" auto:AutomationProperties.AutomationId="Line.Sold" />

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Facturation.Core;
 
 namespace Facturation.Service.Security;
@@ -14,6 +15,15 @@ public sealed class SignInResult
 
     /// <summary>The user was deactivated.</summary>
     public const string AccountDisabled = "account_disabled";
+
+    /// <summary>Too many wrong answers on this PC over all names; try again after <see cref="RetryAfterMinutes"/>.</summary>
+    public const string TooManyAttempts = "too_many_attempts";
+
+    /// <summary>The recovery code or the owner's name is not right. The same answer for both.</summary>
+    public const string RecoveryRefused = "recovery_refused";
+
+    /// <summary>The recovery code is right, but the shop has several owners and no name was typed.</summary>
+    public const string OwnerNameNeeded = "owner_name_needed";
 
     private SignInResult()
     {
@@ -40,12 +50,18 @@ public sealed class SignInResult
     /// <summary>The user's shop.</summary>
     public Guid ShopId { get; private set; }
 
-    /// <summary>What the user may do.</summary>
+    /// <summary>The user's role.</summary>
     public Role Role { get; private set; }
 
+    /// <summary>What the user may do: names from the rights catalogue.</summary>
+    public IReadOnlyCollection<string> Rights { get; private set; }
+
+    /// <summary>True when the person must choose an own secret before anything else.</summary>
+    public bool MustChange { get; private set; }
+
     /// <summary>A successful sign-in.</summary>
-    public static SignInResult Success(string token, Guid userId, string username, Guid shopId, Role role) =>
-        new() { Token = token, UserId = userId, Username = username, ShopId = shopId, Role = role };
+    public static SignInResult Success(string token, Guid userId, string username, Guid shopId, Role role, IReadOnlyCollection<string> rights, bool mustChange) =>
+        new() { Token = token, UserId = userId, Username = username, ShopId = shopId, Role = role, Rights = rights, MustChange = mustChange };
 
     /// <summary>A refusal with a code.</summary>
     public static SignInResult Refused(string errorCode, int retryAfterMinutes = 0) =>

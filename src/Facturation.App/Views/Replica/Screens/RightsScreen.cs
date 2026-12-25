@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -5,28 +6,40 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Facturation.App.Resources;
+using Facturation.App.Services;
+using Facturation.App.ViewModels;
 using Facturation.App.Views.Replica.Forms;
+using Facturation.Contracts.Rpc;
+using Facturation.Contracts.Security;
 
 namespace Facturation.App.Views.Replica.Screens;
 
 /// <summary>
-/// What each person may open: a tree of tick boxes by menu, one set per person. The ticks are kept in memory only and block nothing yet:
-/// the real rights are the roles checked by the service.
+/// What each person may do: a tree of tick boxes by menu, and the article families the person may sell. Nothing changes until "Enregistrer".
+/// The owner is not listed, because the owner always has every right.
 /// </summary>
 internal sealed class RightsScreen : UserControl
 {
-    private static readonly Dictionary<string, HashSet<string>> Refused = new();
-    private readonly ComboBox _user = new() { Width = 260, Height = 28, MinHeight = 0, Padding = new Thickness(5, 0, 5, 0), VerticalContentAlignment = VerticalAlignment.Center, FontSize = 14 };
+    private readonly ComboBox _user = new() { Width = 300, Height = 28, MinHeight = 0, Padding = new Thickness(5, 0, 5, 0), VerticalContentAlignment = VerticalAlignment.Center, FontSize = 14, DisplayMemberPath = "Value" };
     private readonly TreeView _tree = new() { BorderThickness = new Thickness(1), Margin = new Thickness(18, 8, 18, 8) };
+    private readonly TextBlock _message = new() { FontSize = 13, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
+    private readonly Button _save;
+    private readonly Dictionary<string, CheckBox> _rights = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, CheckBox> _families = new(StringComparer.Ordinal);
+    private readonly Dictionary<TreeViewItem, CheckBox> _groups = new();
+    private IReadOnlyList<UserSummary> _people = Array.Empty<UserSummary>();
+    private readonly string _wantedId;
+    private bool _isShowingGroups;
 
     /// <summary>Creates the screen.</summary>
-    public RightsScreen()
+    /// <param name="userId">The person to show first, or null for the first one.</param>
+    public RightsScreen(string userId = null)
     {
-        _user.ItemsSource = Texts.Get("Label.GerantCaissierMagasinier").Split('|');
-        _user.SelectedIndex = 0;
+        _wantedId = userId;
         _user.SelectionChanged += (_, _) => ShowTree();
         AutomationProperties.SetAutomationId(_user, "Rights.User");
         AutomationProperties.SetAutomationId(_tree, "Rights.Tree");
+        AutomationProperties.SetAutomationId(_message, "Rights.Message");
         var top = new StackPanel
         {
             Margin = new Thickness(18, 6, 18, 0),
@@ -36,69 +49,145 @@ internal sealed class RightsScreen : UserControl
                 new StackPanel { Orientation = Orientation.Horizontal, Children = { new TextBlock { Text = Texts.Get("Label.Utilisateur2"), FontSize = 14, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) }, _user } },
             },
         };
-        var bottom = new DockPanel { Margin = new Thickness(18, 0, 8, 12) };
-        var close = FormButtons.Create(Texts.Get("Label.Fermer"), "Rights.Close", (_, _) => Window.GetWindow(this)?.Close());
-        DockPanel.SetDock(close, Dock.Right);
-        bottom.Children.Add(close);
-        bottom.Children.Add(new TextBlock { Text = Texts.Get("Label.CesCasesNeBloquentEncoreRienLesVraisDroitsSontLe"), FontSize = 12, Foreground = Brushes.Firebrick, VerticalAlignment = VerticalAlignment.Center });
+        _save = FormButtons.Create(Texts.Get("Rights.Save"), "Rights.Save", (_, _) => Save());
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Children = { _save, FormButtons.Create(Texts.Get("Label.Fermer"), "Rights.Close", (_, _) => Window.GetWindow(this)?.Close()) } };
+        DockPanel.SetDock(buttons, Dock.Right);
+        var bottom = new DockPanel { Margin = new Thickness(18, 0, 8, 12), Children = { buttons, _message } };
         DockPanel.SetDock(top, Dock.Top);
         DockPanel.SetDock(bottom, Dock.Bottom);
         Content = new DockPanel { Background = Brushes.White, Children = { top, bottom, _tree } };
-        ShowTree();
+        Loaded += (_, _) => Load();
     }
 
-    private static (string Menu, string Items)[] Menus => new[]
-    {
-        (Texts.Get("Label.Ventes"), Texts.Get("Label.NouvelleVenteHistoriqueDesVentesRetoursClientsAn")),
-        (Texts.Get("Label.Achats"), Texts.Get("Label.NouvelAchatHistoriqueDesAchatsRetoursFournisseur")),
-        (Texts.Get("Label.Stocks"), Texts.Get("Label.StocksMouvementsInventaireModifierUneQuantiteMis")),
-        (Texts.Get("Label.Fichiers"), Texts.Get("Label.ArticlesListeDesPrixFournisseursClientsVersement")),
-        (Texts.Get("Label.Outils"), Texts.Get("Label.ParametresMouchardImporterExcelExporterExcelSauv")),
-        (Texts.Get("Label.InformationsVisibles"), Texts.Get("Label.PrixDAchatQuantiteDisponibleBeneficeSoldeInitial")),
-    };
+    private UserSummary Person => _people.FirstOrDefault(p => p.Id == (_user.SelectedItem as KeyValuePair<string, string>?)?.Key);
 
-    private HashSet<string> RefusedNow
+    private async void Load()
     {
-        get
+        var problem = Texts.Get("Shop.NotLoaded");
+        if (RightsDesk.Current != null)
         {
-            var user = (string)_user.SelectedItem;
-            if (!Refused.TryGetValue(user, out var refused))
-            {
-                refused = new HashSet<string>();
-                Refused[user] = refused;
-            }
-
-            return refused;
+            (_people, problem) = await RightsDesk.Current.ReadAsync();
         }
+
+        _user.ItemsSource = _people.Select(p => new KeyValuePair<string, string>(p.Id, p.Username + " (" + RoleNames.For(p.Role) + ")")).ToList();
+        _user.SelectedIndex = Math.Max(0, _people.ToList().FindIndex(p => p.Id == _wantedId));
+        _save.IsEnabled = _people.Count > 0;
+        Say(problem ?? (_people.Count == 0 ? Texts.Get("Rights.Nobody") : string.Empty), true);
+    }
+
+    private void Say(string text, bool isProblem)
+    {
+        _message.Text = text;
+        _message.Foreground = isProblem ? Brushes.Firebrick : Brushes.DarkGreen;
     }
 
     private void ShowTree()
     {
-        var refused = RefusedNow;
         _tree.Items.Clear();
-        foreach (var (menu, items) in Menus)
+        _rights.Clear();
+        _families.Clear();
+        _groups.Clear();
+        if (Person is not { } person)
         {
-            var boxes = items.Split('|').Select(item => Box(item, !refused.Contains(menu + "/" + item))).ToList();
-            var all = Box(menu, boxes.Any(b => b.IsChecked == true));
-            var node = new TreeViewItem { Header = all, IsExpanded = true };
-            foreach (var box in boxes)
-            {
-                var name = menu + "/" + ((TextBlock)box.Content).Text;
-                box.Checked += (_, _) => refused.Remove(name);
-                box.Unchecked += (_, _) => refused.Add(name);
-                box.Click += (_, _) => all.IsChecked = boxes.Any(b => b.IsChecked == true);
-                node.Items.Add(new TreeViewItem { Header = box });
-            }
+            return;
+        }
 
-            all.Click += (_, _) => boxes.ForEach(b => b.IsChecked = all.IsChecked);
-            _tree.Items.Add(node);
+        Say(string.Empty, false);
+        foreach (var group in RightsCatalog.All.GroupBy(r => r.Group))
+        {
+            AddGroup("Right.Group." + group.Key, group.Select(r => (r.Key, Texts.Get("Right." + r.Key), person.Rights.Contains(r.Key))), _rights);
+        }
+
+        if (ShopBook.Families.Count > 0)
+        {
+            AddGroup("Right.Group.Families", ShopBook.Families.Select(f => (f, f, !person.Rights.Contains(RightsCatalog.RefusedFamily + f))), _families);
         }
     }
 
-    private static CheckBox Box(string text, bool isTicked)
+    private void AddGroup(string titleKey, IEnumerable<(string Key, string Text, bool IsTicked)> items, Dictionary<string, CheckBox> into)
+    {
+        var all = Box(Texts.Get(titleKey), titleKey, false);
+        var node = new TreeViewItem { Header = all, IsExpanded = true };
+        var boxes = new List<CheckBox>();
+        foreach (var (key, text, isTicked) in items)
+        {
+            var box = Box(text, "Right." + key, isTicked);
+            box.Checked += (_, _) => FollowNeeds(key, true);
+            box.Unchecked += (_, _) => FollowNeeds(key, false);
+            into[key] = box;
+            boxes.Add(box);
+            node.Items.Add(new TreeViewItem { Header = box });
+        }
+
+        all.Checked += (_, _) => TickAll(boxes, true);
+        all.Unchecked += (_, _) => TickAll(boxes, false);
+        _groups[node] = all;
+        _tree.Items.Add(node);
+        ShowGroups();
+    }
+
+    private void TickAll(List<CheckBox> boxes, bool isTicked)
+    {
+        if (!_isShowingGroups)
+        {
+            boxes.ForEach(b => b.IsChecked = isTicked);
+        }
+    }
+
+    /// <summary>A right that needs another one brings it along; taking a right away takes away those that need it.</summary>
+    private void FollowNeeds(string key, bool isGiven)
+    {
+        if (isGiven && RightsCatalog.All.FirstOrDefault(r => r.Key == key)?.Needs is { } needed)
+        {
+            _rights[needed].IsChecked = true; // its own event brings along what it needs in turn
+        }
+
+        foreach (var follower in RightsCatalog.All.Where(r => !isGiven && r.Needs == key))
+        {
+            _rights[follower.Key].IsChecked = false;
+        }
+
+        ShowGroups();
+    }
+
+    /// <summary>A group is ticked when everything in it is, and empty when nothing is.</summary>
+    private void ShowGroups()
+    {
+        _isShowingGroups = true;
+        foreach (var group in _groups)
+        {
+            var ticked = group.Key.Items.Cast<TreeViewItem>().Select(i => ((CheckBox)i.Header).IsChecked == true).ToList();
+            group.Value.IsChecked = ticked.TrueForAll(t => t) ? true : ticked.Contains(true) ? null : false;
+        }
+
+        _isShowingGroups = false;
+    }
+
+    private async void Save()
+    {
+        if (Person is not { } person)
+        {
+            return;
+        }
+
+        _save.IsEnabled = _user.IsEnabled = _tree.IsEnabled = false;
+        var rights = _rights.Where(r => r.Value.IsChecked == true).Select(r => r.Key).ToList();
+        var refused = _families.Where(f => f.Value.IsChecked != true).Select(f => f.Key).ToList();
+        var problem = await RightsDesk.Current.SaveAsync(person.Id, rights, refused);
+        _save.IsEnabled = _user.IsEnabled = _tree.IsEnabled = true;
+        if (problem == null)
+        {
+            person.Rights = rights.Concat(refused.Select(f => RightsCatalog.RefusedFamily + f)).ToList();
+        }
+
+        Say(problem ?? Texts.Format("Rights.Saved", person.Username), problem != null);
+    }
+
+    private static CheckBox Box(string text, string automationId, bool isTicked)
     {
         var box = new CheckBox { Content = new TextBlock { Text = text, FontSize = 14 }, IsChecked = isTicked, Margin = new Thickness(0, 1, 0, 1) };
         AutomationProperties.SetName(box, text);
+        AutomationProperties.SetAutomationId(box, automationId);
         return box;
     }
 }

@@ -26,6 +26,12 @@ public sealed class SecuritySettings
     /// <summary>The longest a lockout can become.</summary>
     public TimeSpan MaxLockout { get; set; } = TimeSpan.FromMinutes(60);
 
+    /// <summary>Wrong answers over all names together before this PC has to wait.</summary>
+    public int MostWrongOnThisPc { get; set; } = 30;
+
+    /// <summary>The time in which those wrong answers are counted.</summary>
+    public TimeSpan WrongOnThisPcWindow { get; set; } = TimeSpan.FromMinutes(10);
+
     /// <summary>Shortest password for an owner or a manager.</summary>
     public int PasswordMinLength { get; set; } = 8;
 

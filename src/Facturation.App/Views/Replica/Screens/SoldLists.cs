@@ -4,6 +4,7 @@ using System.Windows;
 using Facturation.App.Resources;
 using Facturation.App.Views.Replica.Documents;
 using Facturation.App.Views.Replica.Lists;
+using Facturation.Contracts.Security;
 
 namespace Facturation.App.Views.Replica.Screens;
 
@@ -27,7 +28,7 @@ internal static class SoldLists
     private static IEnumerable<TradeLine> ReturnedLines() => ShopBook.Of(TradeKind.CustomerReturn).Where(d => !d.Cancelled).SelectMany(d => d.Lines);
 
     private static RecordListDefinition<TradeLine> ByDate() => Lines("SoldItems", "Sold2.ByDate", () => ShopBook.SoldLines)
-        .RowButton("Deliver", Texts.Get("Label.Livrer"), "\uE7BF", ListTools.Green, SalesLists.Deliver)
+        .RowButton("Deliver", Texts.Get("Label.Livrer"), "\uE7BF", ListTools.Green, SalesLists.Deliver).Needs(RightsCatalog.Sell)
         .Filter(Texts.Get("Label.Livre2"), Texts.Get("Label.OuiNonTous"), 2, (o, l) => o == 2 || l.Delivered == (o == 0))
         .Filter(Texts.Get("Label.Facture2"), Texts.Get("Label.OuiNonTous"), 2, (o, l) => o == 2 || (l.Document.InvoiceNumber != null) == (o == 0))
         .Sort(Texts.Get("Label.TrierPar"), Texts.Get("Label.DateOrdreAlphabetiqueQuantite"), 0, (o, all) => o == 0 ? all.OrderByDescending(l => l.Document.Date) : o == 1 ? all.OrderBy(l => l.Article.Name) : all.OrderByDescending(l => l.Quantity));
@@ -52,13 +53,13 @@ internal static class SoldLists
             .Column(Texts.Get("Label.Client"), 140, l => l.Document.Party.Name)
             .Quantity(Texts.Get("Label.Qte"), 50, l => l.Quantity)
             .Amount(Texts.Get("Label.PrixU"), 84, l => l.Price, PriceInk)
-            .Amount(Texts.Get("Label.PrixDAchat"), 84, l => l.Cost)
+            .Amount(Texts.Get("Label.PrixDAchat"), 84, l => l.Cost).Needs(RightsCatalog.SeeCosts)
             .Amount(Texts.Get("Label.MontantHT"), 90, SoldTotal.NetOf)
-            .Amount(Texts.Get("Label.Marge"), 84, SoldTotal.ProfitOf, l => ListTools.SignInk(SoldTotal.ProfitOf(l)) ?? ListTools.Green)
+            .Amount(Texts.Get("Label.Marge"), 84, SoldTotal.ProfitOf, l => ListTools.SignInk(SoldTotal.ProfitOf(l)) ?? ListTools.Green).Needs(RightsCatalog.SeeCosts)
             .Explain(Cheaper, Texts.Get("Sold2.Cheaper")).Explain(ListTools.Red, Texts.Get("Sold2.NoProfit")).Explain(Violet, Texts.Get("Sold2.BroughtBack"))
             .Total(Texts.Get("Label.Quantites"), all => ScreenAmounts.Quantity(all.Sum(l => l.Quantity)))
-            .Sum(Texts.Get("Label.Cout"), SoldTotal.CostOf)
-            .Sum(Texts.Get("Label.Benefice"), SoldTotal.ProfitOf, ListTools.Green)
+            .Sum(Texts.Get("Label.Cout"), SoldTotal.CostOf).Needs(RightsCatalog.SeeCosts)
+            .Sum(Texts.Get("Label.Benefice"), SoldTotal.ProfitOf, ListTools.Green).Needs(RightsCatalog.SeeCosts)
             .Sum(Texts.Get("Label.ChiffreDAffaires"), SoldTotal.NetOf, ListTools.Navy, true);
 
     /// <summary>Red when the price earns nothing, light brown when it was below the usual price.</summary>
@@ -84,11 +85,11 @@ internal static class SoldLists
         .Quantity(Texts.Get("Sold2.QtyReturned"), 80, t => t.Returned, t => t.Returned > 0 ? Violet : null)
         .Quantity(Texts.Get("Sold2.QtyKept"), 80, t => t.Kept)
         .Amount(Texts.Get("Label.ChiffreDAffaires"), 120, t => t.Turnover)
-        .Amount(Texts.Get("Label.CoutDAchat"), 120, t => t.Cost)
-        .Amount(Texts.Get("Label.Benefice"), 120, t => t.Profit, t => ListTools.SignInk(t.Profit) ?? ListTools.Green)
+        .Amount(Texts.Get("Label.CoutDAchat"), 120, t => t.Cost).Needs(RightsCatalog.SeeCosts)
+        .Amount(Texts.Get("Label.Benefice"), 120, t => t.Profit, t => ListTools.SignInk(t.Profit) ?? ListTools.Green).Needs(RightsCatalog.SeeCosts)
         .Column(Texts.Get("Label.PctDuCA"), 80, t => ScreenAmounts.Quantity(t.Share) + " %", HorizontalAlignment.Right)
         .Total(Texts.Get("Label.Quantites"), all => ScreenAmounts.Quantity(all.Sum(t => t.Kept)))
-        .Sum(Texts.Get("Label.Benefice"), t => t.Profit, ListTools.Green)
+        .Sum(Texts.Get("Label.Benefice"), t => t.Profit, ListTools.Green).Needs(RightsCatalog.SeeCosts)
         .Sum(Texts.Get("Label.ChiffreDAffaires"), t => t.Turnover, ListTools.Navy, true);
 
     private static RecordListDefinition Corrections() => new RecordListDefinition<StockAdjustment>("SoldCorrections", Texts.Get("Sold2.Corrections"), () => ShopBook.Adjustments)
@@ -107,7 +108,7 @@ internal static class SoldLists
         .Quantity(Texts.Get("Sold2.Before"), 70, a => a.Before)
         .Quantity(Texts.Get("Sold2.After"), 70, a => a.After)
         .Quantity(Texts.Get("Label.Difference"), 80, a => a.Difference, a => ListTools.SignInk(a.Difference))
-        .Amount(Texts.Get("Sold2.Value"), 110, a => a.Difference * a.Cost, a => ListTools.SignInk(a.Difference))
+        .Amount(Texts.Get("Sold2.Value"), 110, a => a.Difference * a.Cost, a => ListTools.SignInk(a.Difference)).Needs(RightsCatalog.SeeCosts)
         .Total(Texts.Get("Label.Quantites"), all => ScreenAmounts.Quantity(all.Sum(a => a.Difference)))
-        .Sum(Texts.Get("Sold2.Value"), a => a.Difference * a.Cost, ListTools.Navy, true);
+        .Sum(Texts.Get("Sold2.Value"), a => a.Difference * a.Cost, ListTools.Navy, true).Needs(RightsCatalog.SeeCosts);
 }

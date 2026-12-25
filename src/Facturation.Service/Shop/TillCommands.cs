@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Facturation.Contracts.Security;
 using Facturation.Contracts.Shop;
-using Facturation.Core;
 using Facturation.Data.Repositories;
 
 namespace Facturation.Service.Shop;
@@ -61,7 +61,7 @@ internal static class TillCommands
         closing.UserName = PersonOf(shop, closing.UserName);
         if (closing.UserName != shop.UserName)
         {
-            shop.Need(Role.Manager);
+            shop.Need(RightsCatalog.ManageTill);
         }
 
         CheckOpen(shop, closing.Date, closing.UserName);

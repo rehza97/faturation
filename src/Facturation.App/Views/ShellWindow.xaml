@@ -23,8 +23,12 @@
         <DataTemplate DataType="{x:Type vm:FirstRunViewModel}"><setup:FirstRunView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:RecoveryCodeViewModel}"><setup:RecoveryCodeView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:SignInViewModel}"><shared:SignInView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ChangeSecretViewModel}"><shared:SecretFormView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ForgottenSecretViewModel}"><shared:SecretFormView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:HomeViewModel}"><shared:HomeView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:UsersViewModel}"><settings:UsersView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:LicenceViewModel}"><settings:LicenceView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:UpdateViewModel}"><settings:UpdateView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:ProductsViewModel}"><stock:ProductsView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:CustomersViewModel}"><customers:CustomersView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:SaleViewModel}"><pos:SaleView /></DataTemplate>
@@ -43,28 +47,31 @@
                         Visibility="{Binding IsScreenOpen, Converter={StaticResource BoolToVisibility}}" />
                 <Menu Background="Transparent" FontSize="12">
                     <MenuItem Header="{res:Text Menu.File}">
+                        <MenuItem Header="{res:Text Menu.ChangeSecret}" Command="{Binding ChangeSecretCommand}" auto:AutomationProperties.AutomationId="Menu.ChangeSecret" />
                         <MenuItem Header="{res:Text Menu.ChangeUser}" Command="{Binding SignOutCommand}" auto:AutomationProperties.AutomationId="Menu.ChangeUser" />
                         <Separator />
                         <MenuItem Header="{res:Text Menu.Quit}" Click="OnQuit" auto:AutomationProperties.AutomationId="Menu.Quit" />
                     </MenuItem>
                     <MenuItem Header="{res:Text Menu.Tools}">
                         <MenuItem Header="{res:Text Menu.Calculator}" Click="OnCalculator" auto:AutomationProperties.AutomationId="Menu.Calculator" />
-                        <MenuItem Header="{res:Text Menu.AccessRights}">
+                        <MenuItem Header="{res:Text Menu.AccessRights}" Visibility="{Binding CanManageUsers, Converter={StaticResource BoolToVisibility}}">
                             <MenuItem Header="{res:Text Menu.Passwords}" Command="{Binding ShowUsersCommand}" auto:AutomationProperties.AutomationId="Menu.Users" />
                             <MenuItem Header="{res:Text Menu.Rights}" Tag="Rights" Click="OnScreen" auto:AutomationProperties.AutomationId="Menu.Rights" />
                         </MenuItem>
-                        <MenuItem Header="{res:Text Menu.ActivityLog}" Tag="ActivityLog" Click="OnScreen" auto:AutomationProperties.AutomationId="Menu.ActivityLog" />
+                        <MenuItem Header="{res:Text Menu.ActivityLog}" Tag="ActivityLog" Visibility="{Binding CanSeeActivity, Converter={StaticResource BoolToVisibility}}" Click="OnScreen" auto:AutomationProperties.AutomationId="Menu.ActivityLog" />
                         <MenuItem Header="{res:Text Menu.Data}">
-                            <MenuItem Header="{res:Text Menu.Backup}" IsEnabled="{Binding CanManageUsers}" ToolTip="{res:Text Menu.OwnerOnly}" ToolTipService.ShowOnDisabled="True" Click="OnBackup" auto:AutomationProperties.AutomationId="Menu.Backup" />
+                            <MenuItem Header="{res:Text Menu.Backup}" IsEnabled="{Binding CanBackUp}" ToolTip="{res:Text Menu.OwnerOnly}" ToolTipService.ShowOnDisabled="True" Click="OnBackup" auto:AutomationProperties.AutomationId="Menu.Backup" />
                             <MenuItem Header="{res:Text Menu.Restore}" IsEnabled="{Binding CanManageUsers}" ToolTip="{res:Text Menu.OwnerOnly}" ToolTipService.ShowOnDisabled="True" Click="OnRestore" auto:AutomationProperties.AutomationId="Menu.Restore" />
-                            <MenuItem Header="{res:Text Menu.ExcelImport}" Tag="ExcelImport" Click="OnScreen" auto:AutomationProperties.AutomationId="Menu.ExcelImport" />
-                            <MenuItem Header="{res:Text Menu.ExcelExport}" Tag="ExcelExport" Click="OnScreen" auto:AutomationProperties.AutomationId="Menu.ExcelExport" />
+                            <MenuItem Header="{res:Text Menu.ExcelImport}" Tag="ExcelImport" Visibility="{Binding CanUseExcel, Converter={StaticResource BoolToVisibility}}" Click="OnScreen" auto:AutomationProperties.AutomationId="Menu.ExcelImport" />
+                            <MenuItem Header="{res:Text Menu.ExcelExport}" Tag="ExcelExport" Visibility="{Binding CanUseExcel, Converter={StaticResource BoolToVisibility}}" Click="OnScreen" auto:AutomationProperties.AutomationId="Menu.ExcelExport" />
                         </MenuItem>
                         <MenuItem Header="{res:Text Menu.Settings}" Tag="Settings" Click="OnScreen" auto:AutomationProperties.AutomationId="Menu.Settings" />
                     </MenuItem>
                     <MenuItem Header="{res:Text Menu.Help}">
                         <MenuItem Header="{res:Text Menu.Documentation}" Tag="Documentation" Click="OnScreen" auto:AutomationProperties.AutomationId="Menu.Documentation" />
                         <MenuItem Header="{res:Text Menu.RemoteHelp}" IsEnabled="False" ToolTip="{res:Text Menu.NotYet}" ToolTipService.ShowOnDisabled="True" />
+                        <MenuItem Header="{res:Text Licence.Title}" Command="{Binding ShowLicenceCommand}" ToolTip="{res:Text Menu.OwnerOnly}" ToolTipService.ShowOnDisabled="True" auto:AutomationProperties.AutomationId="Menu.Licence" />
+                        <MenuItem Header="{res:Text Update.Title}" Command="{Binding ShowUpdateCommand}" ToolTip="{res:Text Menu.OwnerOnly}" ToolTipService.ShowOnDisabled="True" auto:AutomationProperties.AutomationId="Menu.Update" />
                         <MenuItem Header="{res:Text Menu.About}" Tag="About" Click="OnScreen" auto:AutomationProperties.AutomationId="Menu.About" />
                     </MenuItem>
                 </Menu>
@@ -78,6 +85,10 @@
                            auto:AutomationProperties.AutomationId="Shell.User" Text="{Binding UserText}" />
                 <TextBlock DockPanel.Dock="Left" Margin="24,0,0,0" FontSize="12" FontWeight="Bold" Foreground="#C62828" TextWrapping="NoWrap"
                            auto:AutomationProperties.AutomationId="Shell.Backup" Text="{Binding BackupText}" />
+                <TextBlock DockPanel.Dock="Left" Margin="24,0,0,0" FontSize="12" FontWeight="Bold" Foreground="#C62828" TextWrapping="NoWrap"
+                           auto:AutomationProperties.AutomationId="Shell.Licence" Text="{Binding LicenceText}" />
+                <TextBlock DockPanel.Dock="Left" Margin="24,0,0,0" FontSize="12" FontWeight="Bold" Foreground="{StaticResource Brand}" TextWrapping="NoWrap"
+                           auto:AutomationProperties.AutomationId="Shell.Update" Text="{Binding UpdateText}" />
                 <TextBlock DockPanel.Dock="Right" FontSize="12" Foreground="{StaticResource TextMuted}" auto:AutomationProperties.AutomationId="Shell.Status"
                            Text="{Binding StatusText}" />
             </DockPanel>

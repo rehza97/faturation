@@ -24,7 +24,7 @@ internal sealed class SettingsScreen : UserControl
     /// <summary>The tabs: the key of the title, then the names in order.</summary>
     internal static readonly IReadOnlyList<KeyValuePair<string, string[]>> Tabs = new[]
     {
-        Tab("Label.MonEtablissement", "ShopName", "ShopCity", "ShopAddress", "ShopActivity", "ShopAccount", "ShopRegister", "ShopTaxNumber", "ShopTaxArticle", "ShopStatistics", "ShopLogo",
+        Tab("Label.MonEtablissement", SmallShop.Setting, "ShopName", "ShopCity", "ShopAddress", "ShopActivity", "ShopAccount", "ShopRegister", "ShopTaxNumber", "ShopTaxArticle", "ShopStatistics", "ShopLogo",
             NotApplied, "Language"),
         Tab("Label.Classements", "ClassCount", "ClassName1", "ClassName2", "ClassName3"),
         Tab("Label.Accessoires", "#Scale", "ScaleKey", "ScaleArticleDigits", "ScaleWeightDigits", "#Ticket", "TicketPrinter", "PrintTicket", "TicketPreview", "TicketTaxNumbers", "TicketBarcode", "TicketMessage", "#Backup", "BackupDrive",
@@ -33,7 +33,7 @@ internal sealed class SettingsScreen : UserControl
             NotApplied, "EuroPurchase", "EuroRate"),
         Tab("Label.Facturation", "#Taxes", "Vat", "CashInvoiceMax", "StampRate1", "StampLimit1", "StampRate2", "StampLimit2", "StampRate3", "StampMin", "StampMax",
             "#Numbers", "Numbering", "LockInvoiced", "LastInvoice", "LastNote", "LastQuote", "LastSupplierOrder", "LastReturn", "LastCredit",
-            "#Documents", "NoteTitle", "NotePrice", "PaperSize", "PreviewAfter", "NoteQuantities", "NoteTechnical", "RemovalNote", "PrintDebts", "NoteTaxDetails", "WithHeader", "WithNoteNumber",
+            "#Documents", "NoteTitle", "NotePrice", "NoteAfterSale", "PaperSize", "PreviewAfter", "NoteQuantities", "NoteTechnical", "RemovalNote", "PrintDebts", "NoteTaxDetails", "WithHeader", "WithNoteNumber",
             NotApplied, "Tap", "TapBase", "ResetNotes", "LastClientOrder", "NoteBulletin", "Cartons", "ExtraTax", "InvoiceControl", "NoteDiscounted", "Regime",
             "ModelNote", "ModelKit", "ModelInvoice", "ModelQuote", "ModelRemoval", "ModelPayment", "Articles2D"),
         Tab("Label.Stocks", "BlockStock", "GlobalAlert", "DefaultAlert", "ProofPhotos", NotApplied, "Pictures", "Expiry"),
@@ -152,6 +152,7 @@ internal sealed class SettingsScreen : UserControl
             }
         }
 
+        FollowKindOfShop(values);
         _save.IsEnabled = false;
         var problem = await SaveAsync(values);
         _save.IsEnabled = true;
@@ -167,6 +168,20 @@ internal sealed class SettingsScreen : UserControl
         }
 
         Window.GetWindow(this)?.Close();
+    }
+
+    /// <summary>When the kind of shop was changed, the settings that go with it change too.</summary>
+    internal static void FollowKindOfShop(IDictionary<string, string> values)
+    {
+        if (!values.TryGetValue(SmallShop.Setting, out var chosen) || chosen == ShopSettings.Text(SmallShop.Setting))
+        {
+            return;
+        }
+
+        foreach (var value in chosen == "1" ? SmallShop.Values : SmallShop.UsualValues)
+        {
+            values[value.Key] = value.Value;
+        }
     }
 
     private static async System.Threading.Tasks.Task<string> SaveAsync(IReadOnlyDictionary<string, string> values)

@@ -97,7 +97,7 @@
                     <Button Style="{StaticResource FrameButton}" Canvas.Left="602" Canvas.Top="76" Width="110" Height="26" FontSize="12" Content="{res:Text Purchase2.Earlier}" Click="OnEarlierPurchases" auto:AutomationProperties.AutomationId="Purchase.EntryEarlier" />
                     <TextBox x:Name="EntryCost" Canvas.Left="334" Canvas.Top="18" Width="112" Height="28" MinHeight="0" Padding="2,0" FontSize="19" FontWeight="Bold" Foreground="#0000C8" TextChanged="OnCostTyped" auto:AutomationProperties.AutomationId="Purchase.EntryCost" />
                     <TextBlock Canvas.Left="456" Canvas.Top="24" FontSize="12" FontWeight="Normal" Foreground="#101419" Text="{res:Text Purchase2.EntryUnit}" />
-                    <TextBlock Canvas.Left="334" Canvas.Top="54" FontSize="13" FontWeight="Bold" Foreground="#101419" Text="{res:Text Purchase2.EntryPrice}" />
+                    <TextBlock Canvas.Left="334" Canvas.Top="54" FontSize="13" FontWeight="Bold" Foreground="#101419" Text="{res:PriceText Purchase2.EntryPrice}" />
                     <TextBlock Canvas.Left="400" Canvas.Top="54" FontSize="13" FontWeight="Bold" Foreground="#0000F0" Text="{res:Text Sale2.PublicPrice}" />
                     <TextBox x:Name="EntryPrice" Canvas.Left="334" Canvas.Top="74" Width="112" Height="28" MinHeight="0" Padding="2,0" FontSize="19" FontWeight="Bold" Foreground="#0000C8" auto:AutomationProperties.AutomationId="Purchase.EntryPrice" />
                     <TextBlock Canvas.Left="456" Canvas.Top="80" FontSize="12" FontWeight="Normal" Foreground="#101419" Text="{res:Text Purchase2.EntryUnit}" />
@@ -187,7 +187,7 @@
                 </StackPanel>
                 <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
                     <StackPanel Margin="0,0,80,0">
-                        <TextBlock FontSize="13" HorizontalAlignment="Right" Text="{res:Text Purchase2.TotalPrice}" />
+                        <TextBlock FontSize="13" HorizontalAlignment="Right" Text="{res:PriceText Purchase2.TotalPrice}" />
                         <TextBlock x:Name="TotalPrice" FontSize="14" FontWeight="Bold" HorizontalAlignment="Right" Text="0.00" auto:AutomationProperties.AutomationId="Purchase.TotalPrice" />
                     </StackPanel>
                     <StackPanel>

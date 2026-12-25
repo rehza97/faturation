@@ -1,0 +1,23 @@
+# The only door to the server: HTTPS for the desktop program and the admin panel.
+# With a real domain, Caddy gets and renews the certificate by itself. For "localhost" it makes a private one (tests).
+{$SITE_ADDRESS} {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		-Server
+	}
+	request_body {
+		max_size 700MB
+	}
+
+	# The API directly, so it sees the address of the visitor. An X-Forwarded-For sent by the visitor is thrown away by Caddy.
+	@api path /api/* /health
+	handle @api {
+		reverse_proxy api:8000
+	}
+	handle {
+		reverse_proxy admin:80
+	}
+}

@@ -1,9 +1,11 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Facturation.App.Resources;
 using Facturation.App.Services.Client;
+using Facturation.Contracts.Rpc;
 using Facturation.Platform.Ipc;
 
 namespace Facturation.App.ViewModels;
@@ -12,16 +14,21 @@ namespace Facturation.App.ViewModels;
 public sealed class UserRow
 {
     /// <summary>Creates a row.</summary>
-    public UserRow(string id, string username, string role, bool active, bool isCurrentUser, AsyncRelayCommand deactivateCommand = null)
+    /// <param name="user">The person.</param>
+    /// <param name="isCurrentUser">True for the person signed in, who cannot be switched off or given another secret here.</param>
+    public UserRow(UserSummary user, bool isCurrentUser)
     {
-        DeactivateCommand = deactivateCommand;
-        Id = id;
-        Username = isCurrentUser ? username + " " + Texts.Get("Users.You") : username;
-        PlainUsername = username;
-        RoleText = RoleNames.For(role);
-        IsActive = active;
-        StatusText = Texts.Get(active ? "Users.Active" : "Users.Inactive");
-        CanDeactivate = active && !isCurrentUser;
+        Id = user.Id;
+        Role = user.Role;
+        Username = isCurrentUser ? user.Username + " " + Texts.Get("Users.You") : user.Username;
+        PlainUsername = user.Username;
+        RoleText = RoleNames.For(user.Role);
+        IsActive = user.Active;
+        IsLocked = user.LockedMinutes > 0;
+        IsOther = !isCurrentUser;
+        StatusText = !user.Active ? Texts.Get("Users.Inactive")
+            : IsLocked ? Texts.Format("Users.Locked", user.LockedMinutes)
+            : Texts.Get(user.MustChangeSecret ? "Users.MustChange" : "Users.Active");
     }
 
     /// <summary>The user's identifier.</summary>
@@ -42,11 +49,37 @@ public sealed class UserRow
     /// <summary>True while the user can sign in.</summary>
     public bool IsActive { get; }
 
-    /// <summary>This row's "Désactiver" button. One command per row, so each button knows its own user without a command parameter.</summary>
-    public AsyncRelayCommand DeactivateCommand { get; }
+    /// <summary>The role as the service names it.</summary>
+    public string Role { get; }
 
-    /// <summary>True when the "Désactiver" button should work (not for yourself, not for someone already inactive).</summary>
-    public bool CanDeactivate { get; }
+    /// <summary>True once the person was switched off.</summary>
+    public bool IsInactive => !IsActive;
+
+    /// <summary>True while too many wrong answers keep the person out.</summary>
+    public bool IsLocked { get; }
+
+    /// <summary>False for the person signed in.</summary>
+    public bool IsOther { get; }
+
+    /// <summary>True when the person can be switched off and given another secret here.</summary>
+    public bool CanBeManaged => IsActive && IsOther;
+
+    /// <summary>True when what the person may do can be chosen: an owner always has every right.</summary>
+    public bool HasRights => IsActive && Role != "Owner";
+
+    /// <summary>"Désactiver". One command per row, so each button knows its own user without a command parameter.</summary>
+    public AsyncRelayCommand DeactivateCommand { get; internal set; }
+
+    /// <summary>"Réactiver".</summary>
+    public AsyncRelayCommand ReactivateCommand { get; internal set; }
+
+    /// <summary>"Débloquer".</summary>
+    public AsyncRelayCommand UnlockCommand { get; internal set; }
+
+    /// <summary>"Mot de passe": opens the form for a new password or PIN.</summary>
+    public AsyncRelayCommand ResetCommand { get; internal set; }
+
+    internal IEnumerable<AsyncRelayCommand> Commands => new[] { DeactivateCommand, ReactivateCommand, UnlockCommand, ResetCommand };
 }
 
 /// <summary>A role the owner can pick for a new user.</summary>
@@ -67,7 +100,7 @@ public sealed class RoleChoice
 }
 
 /// <summary>
-/// The owner's screen for adding cashiers and managers and switching users off. Every change goes through <see cref="SafeCommandSender"/>:
+/// The owner's screen for the people of the shop: add, switch off and on, unlock, give a new password, and make a new recovery code. Every change goes through <see cref="SafeCommandSender"/>:
 /// if an answer is lost the form locks and its button becomes "Vérifier", which re-sends the very same change so nothing is done twice.
 /// </summary>
 public sealed class UsersViewModel : ViewModelBase
@@ -80,17 +113,24 @@ public sealed class UsersViewModel : ViewModelBase
     private RoleChoice _newRole;
     private string _message;
     private Func<Task> _resend;
+    private readonly Func<Task> _showRecoveryCode;
+    private UserRow _resetOf;
     private bool _busy;
 
-    /// <summary>Creates the screen. <paramref name="currentUserId"/> is the signed-in owner, who cannot deactivate themself.</summary>
-    public UsersViewModel(IServiceClient client, string currentUserId)
+    /// <summary>Creates the screen.</summary>
+    /// <param name="client">The link to the service.</param>
+    /// <param name="currentUserId">The signed-in owner, who cannot deactivate themself.</param>
+    /// <param name="showRecoveryCode">Shows a new recovery code to write down.</param>
+    public UsersViewModel(IServiceClient client, string currentUserId, Func<Task> showRecoveryCode = null)
     {
+        _showRecoveryCode = showRecoveryCode;
         _client = client;
         _sender = new SafeCommandSender(client);
         _currentUserId = currentUserId;
         RoleChoices = new[] { new RoleChoice("Cashier"), new RoleChoice("Manager") };
         _newRole = RoleChoices[0];
-        AddCommand = new AsyncRelayCommand(_ => AddAsync(), _ => !_busy && (IsUnresolved || (NewUsername.Trim().Length > 0 && NewSecret.Length > 0)));
+        AddCommand = new AsyncRelayCommand(_ => AddAsync(), _ => !_busy && (IsUnresolved || ((IsResetting || NewUsername.Trim().Length > 0) && NewSecret.Length > 0)));
+        CancelResetCommand = new AsyncRelayCommand(_ => ChooseResetAsync(null), _ => !_busy && !IsUnresolved);
     }
 
     /// <summary>Raised when the secret box must be emptied.</summary>
@@ -142,7 +182,19 @@ public sealed class UsersViewModel : ViewModelBase
     }
 
     /// <summary>"Code PIN…" for a cashier, "Mot de passe…" for a manager.</summary>
-    public string SecretLabel => Texts.Get(NewRole.Value == "Cashier" ? "Users.NewSecret.Pin" : "Users.NewSecret.Password");
+    public string SecretLabel => Texts.Get((_resetOf?.Role ?? NewRole.Value) == "Cashier" ? "Users.NewSecret.Pin" : "Users.NewSecret.Password");
+
+    /// <summary>True while the form gives somebody a new password or PIN instead of adding a person.</summary>
+    public bool IsResetting => _resetOf != null;
+
+    /// <summary>True while the form adds a person.</summary>
+    public bool IsAdding => !IsResetting;
+
+    /// <summary>The title of the form.</summary>
+    public string FormTitle => IsResetting ? Texts.Format("Users.ResetTitle", _resetOf.PlainUsername) : Texts.Get("Users.Add.Title");
+
+    /// <summary>Goes back to adding a person.</summary>
+    public AsyncRelayCommand CancelResetCommand { get; }
 
     /// <summary>True while a change is waiting for its outcome; the form is then locked.</summary>
     public bool IsUnresolved => _sender.HasUnresolved;
@@ -151,7 +203,7 @@ public sealed class UsersViewModel : ViewModelBase
     public bool IsFormEnabled => !IsUnresolved;
 
     /// <summary>"Ajouter", or "Vérifier" while a change is unresolved.</summary>
-    public string AddButtonText => Texts.Get(IsUnresolved ? "Users.VerifyButton" : "Users.AddButton");
+    public string AddButtonText => Texts.Get(IsUnresolved ? "Users.VerifyButton" : IsResetting ? "Users.ResetButton" : "Users.AddButton");
 
     /// <summary>The message under the form, or null.</summary>
     public string Message
@@ -186,10 +238,11 @@ public sealed class UsersViewModel : ViewModelBase
         Users.Clear();
         foreach (var user in result.Value.Users)
         {
-            var isMe = user.Id == _currentUserId;
-            UserRow row = null;
-            var deactivate = new AsyncRelayCommand(_ => DeactivateAsync(row), _ => !_busy && !IsUnresolved && row.CanDeactivate);
-            row = new UserRow(user.Id, user.Username, user.Role, user.Active, isMe, deactivate);
+            var row = new UserRow(user, user.Id == _currentUserId);
+            row.DeactivateCommand = Button(() => ActAsync("DeactivateUser", "Users.Deactivated", row), row.CanBeManaged);
+            row.ReactivateCommand = Button(() => ActAsync("ReactivateUser", "Users.Reactivated", row), !row.IsActive);
+            row.UnlockCommand = Button(() => ActAsync("UnlockUser", "Users.Unlocked", row), row.IsLocked);
+            row.ResetCommand = Button(() => ChooseResetAsync(row), row.CanBeManaged);
             Users.Add(row);
         }
     }
@@ -201,6 +254,13 @@ public sealed class UsersViewModel : ViewModelBase
             return _resend();
         }
 
+        if (_resetOf is { } person)
+        {
+            var (body, newSecret) = (WireJson.Write(new { userId = person.Id }), NewSecret);
+            _resend = () => RunAsync("ResetUserSecret", body, newSecret, Texts.Format("Users.ResetDone", person.PlainUsername), clearForm: true);
+            return _resend();
+        }
+
         var username = NewUsername.Trim();
         var role = NewRole.Value;
         var secret = NewSecret;
@@ -209,19 +269,58 @@ public sealed class UsersViewModel : ViewModelBase
         return _resend();
     }
 
-    private Task DeactivateAsync(UserRow row)
+    private AsyncRelayCommand Button(Func<Task> run, bool isAllowed) => new(_ => run(), _ => !_busy && !IsUnresolved && isAllowed);
+
+    /// <summary>Sends a change about one person that needs nothing more than who it is.</summary>
+    private Task ActAsync(string command, string doneKey, UserRow row)
     {
-        var payload = WireJson.Write(new { userId = row.Id });
-        _resend = () => RunAsync("DeactivateUser", payload, null, Texts.Format("Users.Deactivated", row.PlainUsername), clearForm: false);
+        _resend = () => RunAsync(command, WireJson.Write(new { userId = row.Id }), null, Texts.Format(doneKey, row.PlainUsername), clearForm: false);
         return _resend();
+    }
+
+    private Task ChooseResetAsync(UserRow row)
+    {
+        _resetOf = row;
+        Message = null;
+        ClearForm();
+        foreach (var name in new[] { nameof(IsResetting), nameof(IsAdding), nameof(FormTitle), nameof(SecretLabel), nameof(AddButtonText) })
+        {
+            Raise(name);
+        }
+
+        AddCommand.Refresh();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Makes a new recovery code and shows it. The old one stays valid until the owner confirms the new one is written down.</summary>
+    /// <param name="ownSecret">The owner's password, typed again.</param>
+    public async Task RenewRecoveryAsync(string ownSecret)
+    {
+        var result = await _client.RenewRecoveryCodeAsync(ownSecret);
+        if (result.Ok)
+        {
+            await _showRecoveryCode();
+        }
+        else
+        {
+            Say(result.ErrorCode == RpcErrors.InvalidCredentials ? Texts.Get("Secret.WrongCurrent") : ErrorTexts.For(result), true);
+        }
+    }
+
+    private void ClearForm()
+    {
+        NewUsername = string.Empty;
+        NewSecret = string.Empty;
+        ClearSecretRequested?.Invoke();
     }
 
     private void RefreshCommands()
     {
         AddCommand.Refresh();
-        foreach (var row in Users)
+        CancelResetCommand.Refresh();
+        foreach (var command in Users.SelectMany(u => u.Commands))
         {
-            row.DeactivateCommand?.Refresh();
+            command.Refresh();
         }
     }
 
@@ -229,7 +328,7 @@ public sealed class UsersViewModel : ViewModelBase
     {
         _busy = true;
         RefreshCommands(); // one change at a time: no other button works until this one has an answer
-        ClientResult<Facturation.Contracts.Rpc.CommandInfo> result;
+        ClientResult<CommandInfo> result;
         try
         {
             result = await _sender.SendAsync(name, payload, secret);
@@ -251,13 +350,12 @@ public sealed class UsersViewModel : ViewModelBase
         }
 
         _resend = null;
-        Say(successMessage, false);
         if (clearForm)
         {
-            NewUsername = string.Empty;
-            NewSecret = string.Empty;
-            ClearSecretRequested?.Invoke();
+            await ChooseResetAsync(null);
         }
+
+        Say(successMessage, false);
 
         await LoadAsync();
     }

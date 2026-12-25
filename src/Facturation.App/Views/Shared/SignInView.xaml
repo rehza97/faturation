@@ -31,7 +31,7 @@
                 <StackPanel Width="225">
                     <TextBlock Style="{StaticResource BoardLabel}" Text="{res:Text SignIn.Username}" />
                     <ComboBox x:Name="UsernameBox" IsEditable="True" Height="22" MinHeight="0" FontSize="13" FontWeight="Bold" Background="#E4E0FF"
-                              auto:AutomationProperties.AutomationId="SignIn.Username" Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" />
+                              auto:AutomationProperties.AutomationId="SignIn.Username" ItemsSource="{Binding Names}" DropDownClosed="OnNameChosen" Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
                 <StackPanel Width="90" Margin="5,0,0,0">
                     <TextBlock Style="{StaticResource BoardLabel}" Text="{res:Text SignIn.Secret}" />
@@ -41,6 +41,9 @@
                 <Button IsDefault="True" Width="71" Height="22" MinHeight="0" Margin="8,18,0,0" Padding="0" FontSize="14"
                         auto:AutomationProperties.AutomationId="SignIn.Button" Content="{res:Text SignIn.Button}" Command="{Binding SignInCommand}" />
             </StackPanel>
+            <TextBlock Margin="0,8,0,0" HorizontalAlignment="Right" FontSize="13">
+                <Hyperlink Foreground="#AFC4FF" Command="{Binding ForgottenCommand}" auto:AutomationProperties.AutomationId="SignIn.Forgotten"><Run Text="{res:Text SignIn.Forgotten}" /></Hyperlink>
+            </TextBlock>
             <TextBlock Margin="0,12,0,0" HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap" Foreground="#FF8A80" FontSize="14"
                        auto:AutomationProperties.AutomationId="SignIn.Message" Text="{Binding Message}" />
         </StackPanel>

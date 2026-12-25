@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using Facturation.App.Resources;
 using Facturation.App.Services.Client;
 
 namespace Facturation.App.ViewModels;
@@ -13,6 +14,7 @@ public sealed class RecoveryCodeViewModel : ViewModelBase
     private readonly IServiceClient _client;
     private readonly Func<Task> _done;
     private string _code = string.Empty;
+    private string _note = string.Empty;
     private bool _confirmed;
     private string _message;
 
@@ -35,6 +37,13 @@ public sealed class RecoveryCodeViewModel : ViewModelBase
                 ContinueCommand.Refresh();
             }
         }
+    }
+
+    /// <summary>For a code that replaces another one: older backups still need the old one. Empty for the first code.</summary>
+    public string Note
+    {
+        get => _note;
+        private set => Set(ref _note, value);
     }
 
     /// <summary>The "I wrote it down" tick box.</summary>
@@ -67,6 +76,7 @@ public sealed class RecoveryCodeViewModel : ViewModelBase
         if (result.Ok)
         {
             Code = result.Value.Code;
+            Note = result.Value.IsRenewal ? Texts.Get("Recovery.OldBackups") : string.Empty;
         }
         else if (result.ErrorCode == "no_recovery_code_pending")
         {

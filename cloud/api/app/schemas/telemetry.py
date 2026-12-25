@@ -5,7 +5,8 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.core.scrub import redact_context, redact_secrets
 
-KINDS = {"ui", "service", "rpc", "http", "crash", "server", "user_report"}
+# Any short word. A fixed list made the server throw away the reports of every part the program gained later.
+_KIND = re.compile(r"^[a-z][a-z_-]{1,29}$")
 _FINGERPRINT = re.compile(r"^[0-9a-f]{16,64}$")
 
 
@@ -52,8 +53,8 @@ class ErrorEventIn(BaseModel):
     @field_validator("kind")
     @classmethod
     def _kind(cls, v: str) -> str:
-        if v not in KINDS:
-            raise ValueError("unknown kind")
+        if not _KIND.match(v):
+            raise ValueError("invalid kind")
         return v
 
     @field_validator("message", "stack", "user_note")

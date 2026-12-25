@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Security.Cryptography;
+using Facturation.Contracts.Security;
 using Facturation.Core.Commands;
 using Facturation.Core.Security;
 using Facturation.Data;
@@ -12,8 +13,8 @@ namespace Facturation.Service.Security;
 
 /// <summary>
 /// The signed-in people. A session is a random token held ONLY in this program's memory (never in the database), so a service restart
-/// signs everybody out. On every request <see cref="ActorFor"/> reads the user again from the database: a user deactivated or demoted
-/// after signing in is refused or limited from their very next request (test E09).
+/// signs everybody out. On every request <see cref="ActorFor"/> reads the user again from the database: a user deactivated, demoted or given
+/// other rights after signing in is refused or limited from their very next request (test E09).
 /// </summary>
 public sealed class SessionStore
 {
@@ -73,7 +74,7 @@ public sealed class SessionStore
             }
         }
 
-        var user = ReadUser(session.UserId);
+        var (user, rights) = ReadUser(session.UserId);
         if (user == null || !user.Active)
         {
             SignOut(token);
@@ -85,7 +86,7 @@ public sealed class SessionStore
             session.LastSeen = now;
         }
 
-        return SessionLookup.Success(new ActorContext(user.Id, user.Role), user.ShopId);
+        return SessionLookup.Success(new ActorContext(user.Id, user.Role, rights), user.ShopId, user.MustChange);
     }
 
     /// <summary>Ends a session. Unknown tokens are ignored.</summary>
@@ -111,10 +112,11 @@ public sealed class SessionStore
         }
     }
 
-    private UserRecord ReadUser(Guid userId)
+    private (UserRecord User, HashSet<string> Rights) ReadUser(Guid userId)
     {
         using var unit = new UnitOfWork(_database, forReadingOnly: true);
-        return _users.FindById(unit, userId);
+        var user = _users.FindById(unit, userId);
+        return (user, user == null ? null : RightsCatalog.Of(user.Role.ToString(), _users.RightsChanged(unit, userId)));
     }
 
     private sealed class Session

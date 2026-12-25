@@ -63,9 +63,10 @@ public sealed class FakeServiceClient : IServiceClient
         return Task.FromResult(Hellos.Count > 0 ? Hellos.Dequeue() : DefaultHello);
     }
 
-    public Task<ClientResult> FirstRunAsync(string shopName, string ownerUsername, string ownerPassword)
+    public Task<ClientResult> FirstRunAsync(FirstRunBody body)
     {
-        FirstRunArgs = (ownerUsername, ownerPassword, shopName);
+        FirstRunArgs = (body.OwnerUsername, body.OwnerPassword, body.ShopName);
+        FirstRunIsSmallShop = body.IsSmallShop;
         return Task.FromResult(FirstRunResult);
     }
 
@@ -180,6 +181,10 @@ public sealed class FakeServiceClient : IServiceClient
 
     public Task<ClientResult<PhotoContent>> GetPhotoAsync(string id) => Task.FromResult(ClientResult<PhotoContent>.Success(new PhotoContent { Jpeg = string.Empty }));
 
+    public ClientResult<SignInNamesInfo> SignInNamesResult { get; set; } = ClientResult<SignInNamesInfo>.Success(new SignInNamesInfo());
+
+    public Task<ClientResult<SignInNamesInfo>> ListSignInNamesAsync() => Task.FromResult(SignInNamesResult);
+
     public Task<ClientResult<UsersInfo>> ListUsersAsync() => Task.FromResult(UsersResult);
 
     public Task<ClientResult<RecoveryCodeInfo>> GetRecoveryCodeAsync() => Task.FromResult(RecoveryResult);
@@ -188,6 +193,26 @@ public sealed class FakeServiceClient : IServiceClient
     {
         ConfirmCalls++;
         return Task.FromResult(ConfirmResult);
+    }
+
+    public List<string> Renewals { get; } = new();
+
+    public Task<ClientResult<RecoveryCodeInfo>> RenewRecoveryCodeAsync(string secret)
+    {
+        Renewals.Add(secret);
+        return Task.FromResult(RecoveryResult);
+    }
+
+    public ClientResult<OwnerResetInfo> ResetOwnerResult { get; set; } = ClientResult<OwnerResetInfo>.Success(new OwnerResetInfo { Username = "boss" });
+
+    public bool FirstRunIsSmallShop { get; private set; }
+
+    public List<ResetOwnerSecretBody> OwnerResets { get; } = new();
+
+    public Task<ClientResult<OwnerResetInfo>> ResetOwnerSecretAsync(ResetOwnerSecretBody body)
+    {
+        OwnerResets.Add(body);
+        return Task.FromResult(ResetOwnerResult);
     }
 
     public ClientResult<BackupsInfo> BackupsResult { get; set; } = ClientResult<BackupsInfo>.Success(new BackupsInfo());
@@ -201,4 +226,44 @@ public sealed class FakeServiceClient : IServiceClient
     public Task<ClientResult<BackupProgress>> GetBackupProgressAsync(BackupTask task) => Task.FromResult(ClientResult<BackupProgress>.Failure("not_found"));
 
     public Task<ClientResult> BackupCopiedAsync() => Task.FromResult(ClientResult.Success());
+
+    public ClientResult<LicenceInfo> LicenceResult { get; set; } = ClientResult<LicenceInfo>.Success(new LicenceInfo { Phase = "Active", Block = "None", IsActivated = true, ServerAddress = "https://cloud.test" });
+
+    /// <summary>Answers an activation, a check or a release; without it they answer <see cref="LicenceResult"/>.</summary>
+    public ClientResult<LicenceInfo> LicenceActionResult { get; set; }
+
+    public List<ActivateLicenceBody> Activations { get; } = new();
+
+    public int Releases { get; private set; }
+
+    public Task<ClientResult<LicenceInfo>> GetLicenceAsync() => Task.FromResult(LicenceResult);
+
+    public Task<ClientResult<LicenceInfo>> ActivateLicenceAsync(ActivateLicenceBody body)
+    {
+        Activations.Add(body);
+        return CheckLicenceAsync();
+    }
+
+    public Task<ClientResult<LicenceInfo>> CheckLicenceAsync() => Task.FromResult(LicenceActionResult ?? LicenceResult);
+
+    public Task<ClientResult<LicenceInfo>> ReleaseLicenceAsync()
+    {
+        Releases++;
+        return CheckLicenceAsync();
+    }
+
+    /// <summary>The answers about updates, one after the other; the last one stays.</summary>
+    public Queue<UpdateInfo> Updates { get; } = new(new[] { new UpdateInfo { CurrentVersion = "0.1.0", Step = UpdateSteps.None } });
+
+    public int Installations { get; private set; }
+
+    public Task<ClientResult<UpdateInfo>> GetUpdateAsync() => Task.FromResult(ClientResult<UpdateInfo>.Success(Updates.Count > 1 ? Updates.Dequeue() : Updates.Peek()));
+
+    public Task<ClientResult<UpdateInfo>> CheckUpdateAsync() => GetUpdateAsync();
+
+    public Task<ClientResult<UpdateInfo>> InstallUpdateAsync()
+    {
+        Installations++;
+        return GetUpdateAsync();
+    }
 }

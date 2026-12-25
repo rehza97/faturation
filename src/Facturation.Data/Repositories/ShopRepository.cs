@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using Facturation.Data.Unit;
 
 namespace Facturation.Data.Repositories;
@@ -12,6 +13,13 @@ public sealed class ShopRepository
         using var command = unit.CreateCommand("SELECT id FROM shop LIMIT 1");
         var value = command.ExecuteScalar();
         return value == null ? null : Guid.Parse((string)value);
+    }
+
+    /// <summary>When the shop was created (its owner is created with it), or null when there is none.</summary>
+    public DateTimeOffset? CreatedAt(UnitOfWork unit)
+    {
+        using var command = unit.CreateCommand("SELECT min(created_at) FROM app_user");
+        return command.ExecuteScalar() is string text ? DateTimeOffset.Parse(text, CultureInfo.InvariantCulture) : null;
     }
 
     /// <summary>The shop's legal name, as printed on invoices.</summary>

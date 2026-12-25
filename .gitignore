@@ -19,7 +19,7 @@ docs/report/*.out
 docs/report/*.fls
 docs/report/*.fdb_latexmk
 docs/report/*.synctex.gz
-docs/report/
+docs/
 
 # Test cache
 .pytest_cache/
@@ -32,3 +32,6 @@ docs/report/*.pdf
 *.pem
 *.pfx
 docs/report/shots/05-credit-sale.png
+
+# Secrets of the server
+deploy/*.env

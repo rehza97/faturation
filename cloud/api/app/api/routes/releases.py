@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Header, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from sqlmodel import select
 
 from app.api.deps import SessionDep, require_roles
@@ -18,6 +19,7 @@ from app.core.updates import Policy, ReleaseInfo, choose_release
 from app.models.licensing import Activation, License
 from app.models.release import AppRelease, UpdateEvent
 from app.schemas.release import ReleaseCreate, ReleaseUpdate, UpdateEventIn
+from app.services.licensing import LicenseError, authenticate_device
 
 admin_router = APIRouter(prefix="/admin/releases", tags=["admin"], dependencies=[Depends(require_roles())])
 router = APIRouter(prefix="/updates", tags=["updates"], dependencies=[Depends(update_limiter)])
@@ -29,8 +31,13 @@ def _manifest(rel: AppRelease) -> dict:
             "is_mandatory": rel.is_mandatory, "notes": rel.notes}
 
 
+def _signed_text(rel: AppRelease) -> str:
+    """The exact text that is signed. The PC receives it as it is, so both sides check the same bytes."""
+    return json.dumps(_manifest(rel), sort_keys=True, separators=(",", ":"))
+
+
 def _sign(rel: AppRelease) -> None:
-    rel.signature = sign_message(json.dumps(_manifest(rel), sort_keys=True, separators=(",", ":")).encode())
+    rel.signature = sign_message(_signed_text(rel).encode())
 
 
 async def _get(session, version: str) -> AppRelease:
@@ -142,7 +149,8 @@ async def check(session: SessionDep, version: str, x_installation_id: str = Head
     if act is None:
         raise HTTPException(403, "installation is not activated")
     lic = await session.get(License, act.license_id)
-    policy = Policy(entitled_until=lic.expires_at if lic else None, host_rpc_version=host_rpc_version)
+    # The licence says whether updates end with it (ADR 0006); security fixes are never held back.
+    policy = Policy(entitled_until=lic.expires_at if lic and lic.updates_until_term_end else None, host_rpc_version=host_rpc_version)
     rels = (await session.execute(select(AppRelease).where(AppRelease.status == "published"))).scalars().all()
     by_version = {r.version: r for r in rels}
     best = choose_release([ReleaseInfo(r.version, r.status, r.is_security, r.rollout_percent, r.released_at, r.is_mandatory, r.rpc_version) for r in rels],
@@ -150,7 +158,22 @@ async def check(session: SessionDep, version: str, x_installation_id: str = Head
     if best is None:
         return {"update": None}
     rel = by_version[best.version]
-    return {"update": _manifest(rel), "signature": rel.signature}
+    return {"update": _manifest(rel), "manifest": _signed_text(rel), "signature": rel.signature}
+
+
+@router.get("/download/{version}/{name}")
+async def download(version: str, name: str, session: SessionDep, x_installation_id: str = Header(...), x_device_credential: str = Header(...)):
+    """The installer of a published release, for activated PCs only. The PC compares it with the signed manifest before it runs it."""
+    try:
+        await authenticate_device(session, x_installation_id, x_device_credential)
+    except LicenseError as error:
+        raise HTTPException(error.status, {"code": error.code}) from error
+    rel = await _get(session, version)
+    file = Path(settings.RELEASES_DIR) / rel.version / name
+    # Only a name of the release's own list is opened, so the address can never lead to another file.
+    if rel.status != "published" or name not in {f["name"] for f in rel.files} or not file.is_file():
+        raise HTTPException(404, "file not found")
+    return FileResponse(file, media_type="application/octet-stream", filename=name)
 
 
 @router.post("/events", status_code=202)

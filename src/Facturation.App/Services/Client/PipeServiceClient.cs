@@ -53,8 +53,10 @@ public sealed class PipeServiceClient : IServiceClient, IDisposable
     public Task<ClientResult<HelloInfo>> HelloAsync() => CallAsync<HelloInfo>(RpcOperations.Hello, null, useSession: false);
 
     /// <inheritdoc />
-    public async Task<ClientResult> FirstRunAsync(string shopName, string ownerUsername, string ownerPassword) =>
-        await CallAsync(RpcOperations.FirstRun, new FirstRunBody { ShopName = shopName, OwnerUsername = ownerUsername, OwnerPassword = ownerPassword }, useSession: false);
+    public async Task<ClientResult> FirstRunAsync(FirstRunBody body) => await CallAsync(RpcOperations.FirstRun, body, useSession: false).ConfigureAwait(false);
+
+    /// <inheritdoc />
+    public Task<ClientResult<SignInNamesInfo>> ListSignInNamesAsync() => CallAsync<SignInNamesInfo>(RpcOperations.ListSignInNames, null, useSession: false);
 
     /// <inheritdoc />
     public async Task<ClientResult<SignInInfo>> SignInAsync(string username, string secret)
@@ -126,6 +128,13 @@ public sealed class PipeServiceClient : IServiceClient, IDisposable
     public Task<ClientResult> ConfirmRecoverySavedAsync() => CallAsync(RpcOperations.ConfirmRecoverySaved, null, useSession: true);
 
     /// <inheritdoc />
+    public Task<ClientResult<RecoveryCodeInfo>> RenewRecoveryCodeAsync(string secret) =>
+        CallAsync<RecoveryCodeInfo>(RpcOperations.RenewRecoveryCode, new RenewRecoveryBody { Secret = secret }, useSession: true);
+
+    /// <inheritdoc />
+    public Task<ClientResult<OwnerResetInfo>> ResetOwnerSecretAsync(ResetOwnerSecretBody body) => CallAsync<OwnerResetInfo>(RpcOperations.ResetOwnerSecret, body, useSession: false);
+
+    /// <inheritdoc />
     public Task<ClientResult<BackupsInfo>> GetBackupsAsync() => CallAsync<BackupsInfo>(RpcOperations.GetBackups, null, useSession: true);
 
     /// <inheritdoc />
@@ -139,6 +148,27 @@ public sealed class PipeServiceClient : IServiceClient, IDisposable
 
     /// <inheritdoc />
     public Task<ClientResult> BackupCopiedAsync() => CallAsync(RpcOperations.BackupCopied, null, useSession: true);
+
+    /// <inheritdoc />
+    public Task<ClientResult<LicenceInfo>> GetLicenceAsync() => CallAsync<LicenceInfo>(RpcOperations.GetLicence, null, useSession: true);
+
+    /// <inheritdoc />
+    public Task<ClientResult<LicenceInfo>> ActivateLicenceAsync(ActivateLicenceBody body) => CallAsync<LicenceInfo>(RpcOperations.ActivateLicence, body, useSession: true);
+
+    /// <inheritdoc />
+    public Task<ClientResult<LicenceInfo>> CheckLicenceAsync() => CallAsync<LicenceInfo>(RpcOperations.CheckLicence, null, useSession: true);
+
+    /// <inheritdoc />
+    public Task<ClientResult<LicenceInfo>> ReleaseLicenceAsync() => CallAsync<LicenceInfo>(RpcOperations.ReleaseLicence, null, useSession: true);
+
+    /// <inheritdoc />
+    public Task<ClientResult<UpdateInfo>> GetUpdateAsync() => CallAsync<UpdateInfo>(RpcOperations.GetUpdate, null, useSession: true);
+
+    /// <inheritdoc />
+    public Task<ClientResult<UpdateInfo>> CheckUpdateAsync() => CallAsync<UpdateInfo>(RpcOperations.CheckUpdate, null, useSession: true);
+
+    /// <inheritdoc />
+    public Task<ClientResult<UpdateInfo>> InstallUpdateAsync() => CallAsync<UpdateInfo>(RpcOperations.InstallUpdate, null, useSession: true);
 
     /// <inheritdoc />
     public void Dispose()

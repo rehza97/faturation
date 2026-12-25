@@ -18,6 +18,7 @@ public static class SettingsCatalog
     {
         // The shop.
         SettingDefinition.Choice("Language"),
+        SettingDefinition.Choice(SmallShop.Setting),
         SettingDefinition.Text("ShopName", "MON MAGASIN", required: true),
         SettingDefinition.Text("ShopCity"),
         SettingDefinition.Text("ShopAddress", longest: 1000),
@@ -90,6 +91,7 @@ public static class SettingsCatalog
         SettingDefinition.Text("NoteTitle", "Bon de livraison", 60, required: true),
         SettingDefinition.Choice("LockInvoiced", 1),
         SettingDefinition.Choice("NotePrice", options: 3),
+        SettingDefinition.Choice("NoteAfterSale", 1),
         SettingDefinition.Choice("PaperSize"),
         SettingDefinition.Choice("NoteQuantities"),
         SettingDefinition.Choice("NoteTechnical"),

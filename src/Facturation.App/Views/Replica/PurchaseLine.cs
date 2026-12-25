@@ -50,7 +50,7 @@ public sealed class PurchaseLine
     public string TotalText => ScreenAmounts.Format(Total);
 
     /// <summary>The margin over the purchase price in percent, or nothing when the article cost nothing.</summary>
-    public string MarginText => Cost == 0m ? string.Empty : Math.Round((Price - Cost) * 100m / Cost, 2).ToString("0.##", CultureInfo.InvariantCulture);
+    public string MarginText => Cost == 0m ? string.Empty : Math.Round((ShopTaxes.WithoutVat(Price, VatRate) - Cost) * 100m / Cost, 2).ToString("0.##", CultureInfo.InvariantCulture);
 
     /// <summary>The purchase price before tax, to the centime, out of what was typed.</summary>
     /// <param name="typed">The price typed.</param>

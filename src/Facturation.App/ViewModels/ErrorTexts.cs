@@ -12,8 +12,8 @@ public static class ErrorTexts
     /// <summary>The message for a failed request.</summary>
     public static string For(ClientResult result)
     {
-        return result.ErrorCode == "account_locked"
-            ? Texts.Format("Err.account_locked", result.RetryAfterMinutes)
+        return result.ErrorCode is "account_locked" or "too_many_attempts"
+            ? Texts.Format("Err." + result.ErrorCode, System.Math.Max(1, result.RetryAfterMinutes))
             : For(result.ErrorCode);
     }
 

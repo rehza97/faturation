@@ -1,0 +1,31 @@
+<UserControl x:Class="Facturation.App.Views.Settings.LicenceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Facturation.App.Resources"
+             xmlns:auto="clr-namespace:System.Windows.Automation;assembly=PresentationCore">
+    <Border Style="{StaticResource FormCard}" Width="620">
+        <StackPanel>
+            <TextBlock Style="{StaticResource Title}" Text="{res:Text Licence.Title}" />
+            <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" auto:AutomationProperties.AutomationId="Licence.State" Text="{Binding StateText}" />
+            <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" auto:AutomationProperties.AutomationId="Licence.Detail" Text="{Binding DetailText}"
+                       Visibility="{Binding IsActivated, Converter={StaticResource BoolToVisibility}}" />
+            <StackPanel Visibility="{Binding NeedsAddress, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Style="{StaticResource Label}" Text="{res:Text Licence.Address}" />
+                <TextBox auto:AutomationProperties.AutomationId="Licence.Address" Text="{Binding ServerAddress, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+            <TextBlock Style="{StaticResource Label}" Text="{res:Text Licence.Key}" />
+            <TextBox auto:AutomationProperties.AutomationId="Licence.Key" FontFamily="Consolas" TextWrapping="Wrap" Text="{Binding Key, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" auto:AutomationProperties.AutomationId="Licence.Done" Text="{Binding DoneText}" />
+            <TextBlock Style="{StaticResource Error}" auto:AutomationProperties.AutomationId="Licence.Message" Text="{Binding Message}" />
+            <Button IsDefault="True" auto:AutomationProperties.AutomationId="Licence.Activate" Content="{res:Text Licence.Activate}" Command="{Binding ActivateCommand}" />
+            <StackPanel Visibility="{Binding IsActivated, Converter={StaticResource BoolToVisibility}}">
+                <Button auto:AutomationProperties.AutomationId="Licence.Check" Style="{StaticResource QuietButton}" Margin="0,8,0,0" Content="{res:Text Licence.Check}" Command="{Binding CheckCommand}" />
+                <Separator Margin="0,20,0,12" />
+                <CheckBox auto:AutomationProperties.AutomationId="Licence.ReleaseConfirm" IsChecked="{Binding IsReleaseConfirmed}">
+                    <TextBlock TextWrapping="Wrap" Text="{res:Text Licence.ReleaseConfirm}" />
+                </CheckBox>
+                <Button auto:AutomationProperties.AutomationId="Licence.Release" Style="{StaticResource QuietButton}" Margin="0,8,0,0" Content="{res:Text Licence.Release}" Command="{Binding ReleaseCommand}" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

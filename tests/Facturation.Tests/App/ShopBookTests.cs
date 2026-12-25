@@ -57,7 +57,8 @@ public sealed class ShopBookTests
         Assert.Empty(ShopArticle.All);
         Assert.Equal(new[] { ShopParty.Anonymous }, ShopParty.Clients);
         Assert.Equal(new[] { ShopParty.OpeningStock }, ShopParty.Suppliers);
-        Assert.Equal(4, ShopBook.ExpenseTypes.Count);
+        Assert.Equal(5, ShopBook.ExpenseTypes.Count);
+        Assert.Equal("Divers", ShopBook.ExpenseTypes[0]);
         Assert.StartsWith("001/", ShopBook.NextNumber(TradeKind.Sale));
     }
 

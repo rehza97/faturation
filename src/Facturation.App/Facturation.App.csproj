@@ -17,6 +17,8 @@
     <InternalsVisibleTo Include="Facturation.Tests" />
     <EmbeddedResource Include="Resources\Phone\photos.html" LogicalName="phone-photos.html" />
     <EmbeddedResource Update="Resources\Strings\Strings.resx" />
+    <!-- The user guide, opened by Aide > Documentation. Made by docs/guide/build.py. -->
+    <None Include="..\..\docs\guide\Guide-utilisateur.pdf" Link="Guide-utilisateur.pdf" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\docs\guide\Guide-utilisateur.pdf')" />
   </ItemGroup>
 </Project>
 

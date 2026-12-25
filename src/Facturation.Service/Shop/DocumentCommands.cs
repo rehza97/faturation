@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Facturation.Contracts.Security;
 using Facturation.Contracts.Shop;
-using Facturation.Core;
 using Facturation.Core.Domain.Stock;
 using Facturation.Data.Repositories;
 using Facturation.Service.Security;
@@ -20,9 +20,10 @@ internal static class DocumentCommands
     {
         var document = payload.Document;
         ShopRefusal.Unless(document?.Kind is "Sale" or "Quote" || ForManagers.Contains(document?.Kind), ShopErrors.InvalidField);
-        if (document.Kind is not ("Sale" or "Quote"))
+        shop.Need(RightToRecord(document.Kind));
+        if (payload.WantsInvoice && document.Kind == "Sale")
         {
-            shop.Need(Role.Manager);
+            shop.Need(RightsCatalog.MakeInvoice);
         }
 
         var canChange = document.Kind is "Order" or "Quote" or "Purchase";
@@ -33,6 +34,7 @@ internal static class DocumentCommands
         var old = document.Kind == "Purchase" && document.Id != null ? shop.Document(document.Id) : null;
         ShopRefusal.Unless(old == null || old.Kind == document.Kind, ShopErrors.InvalidField);
         PrepareLines(shop, document, old);
+        CheckSeller(shop, document);
         CheckAmounts(shop, document, payload.WantsInvoice);
         document.Cancelled = false;
         document.UserName = shop.UserName;
@@ -70,6 +72,7 @@ internal static class DocumentCommands
     {
         var document = shop.Document(payload.Id);
         ShopRefusal.Unless(document.Kind is "Sale" or "Purchase", ShopErrors.InvalidField);
+        shop.Need(document.Kind == "Sale" ? RightsCatalog.EditSales : RightsCatalog.Buy);
         ShopRefusal.Unless(!document.Cancelled, ShopErrors.AlreadyDone);
         var isInvoiced = document.Kind == "Sale" && document.InvoiceNumber != null;
 
@@ -99,6 +102,7 @@ internal static class DocumentCommands
     {
         var document = shop.Document(payload.Id);
         ShopRefusal.Unless(document.Kind is "Sale" or "Purchase" or "CustomerReturn" or "SupplierReturn" or "Order" or "Quote", ShopErrors.InvalidField);
+        shop.Need(RightToCancel(document.Kind));
         if (document.Kind == "Sale" && document.InvoiceNumber != null)
         {
             ShopRefusal.Unless(!shop.IsOn("LockInvoiced") && NotesOf(shop, document.InvoiceNumber).Count == 1, ShopErrors.Invoiced);
@@ -254,6 +258,42 @@ internal static class DocumentCommands
 
     // ---- Checks ----
 
+    private static string RightToRecord(string kind) => kind switch
+    {
+        "Sale" => RightsCatalog.Sell,
+        "Quote" => RightsCatalog.Quotes,
+        "CustomerReturn" => RightsCatalog.CustomerReturns,
+        "Purchase" => RightsCatalog.Buy,
+        "SupplierReturn" => RightsCatalog.SupplierReturns,
+        _ => RightsCatalog.Orders,
+    };
+
+    private static string RightToCancel(string kind) => kind switch
+    {
+        "Sale" or "Quote" => RightsCatalog.EditSales,
+        "Purchase" => RightsCatalog.CancelPurchases,
+        _ => RightToRecord(kind),
+    };
+
+    /// <summary>Somebody may be kept from selling under the list price, or from selling some families.</summary>
+    private static void CheckSeller(ShopWriter shop, DocumentRow document)
+    {
+        if (document.Kind is not ("Sale" or "Quote"))
+        {
+            return;
+        }
+
+        var mayDiscount = shop.May(RightsCatalog.Discount);
+        ShopRefusal.Unless(mayDiscount || document.DiscountMinor == 0, ShopErrors.DiscountRefused);
+        foreach (var line in document.Lines)
+        {
+            var article = shop.Get(ShopTables.Articles, line.ArticleId);
+            var listed = Math.Round(article.PriceMinor * (1m - article.DiscountScaled / 10_000m), MidpointRounding.ToEven);
+            ShopRefusal.Unless(mayDiscount || line.PriceMinor >= listed, ShopErrors.DiscountRefused);
+            ShopRefusal.Unless(!shop.May(RightsCatalog.RefusedFamily + article.Family), ShopErrors.FamilyRefused);
+        }
+    }
+
     private static void CheckFields(DocumentRow document)
     {
         document.Number = document.Kind == "Purchase" ? ShopWriter.Clean(document.Number, 64) : null;
@@ -339,7 +379,10 @@ internal static class DocumentCommands
 
         var source = back.Kind == "CustomerReturn" && back.SourceNumber != null ? SourceOf(shop, back, "Sale") : null;
         var discount = source == null ? 0 : (long)TradeMath.Share(source.DiscountMinor, LinesTotal(back), LinesTotal(source));
-        ShopRefusal.Unless(back.PaidMinor == 0 && back.DiscountMinor == discount && back.IsTaxIncluded == (source?.IsTaxIncluded ?? false), ShopErrors.AmountsDiffer);
+
+        // Without an old note the shop says itself whether its sale prices hold the VAT; a purchase price never does.
+        var isRightKind = source != null ? back.IsTaxIncluded == source.IsTaxIncluded : !back.IsTaxIncluded || back.Kind == "CustomerReturn";
+        ShopRefusal.Unless(back.PaidMinor == 0 && back.DiscountMinor == discount && isRightKind, ShopErrors.AmountsDiffer);
         ShopRefusal.Unless(back.VatMinor == 0 || (back.Kind == "CustomerReturn" && (source == null || source.VatMinor > 0)), ShopErrors.AmountsDiffer);
     }
 
@@ -550,7 +593,7 @@ internal static class DocumentCommands
     {
         if (document.Kind == "Purchase")
         {
-            PurchaseCosts.Replace(shop, new DocumentRow { Id = document.Id });
+            PurchaseCosts.Replace(shop, new DocumentRow { Id = document.Id, Number = document.Number });
         }
 
         var hadComeIn = document.Kind is "Purchase" or "CustomerReturn";

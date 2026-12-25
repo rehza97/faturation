@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using Facturation.Core;
 using Facturation.Data.Unit;
@@ -9,7 +10,7 @@ namespace Facturation.Data.Repositories;
 /// <summary>Reads and writes users. Users are never deleted: deactivating keeps the row so the history still points at a person.</summary>
 public sealed class UserRepository
 {
-    private const string Columns = "id, shop_id, username, password_hash, role, active, failed_count, lockout_level, locked_until";
+    private const string Columns = "id, shop_id, username, password_hash, role, active, failed_count, lockout_level, locked_until, must_change";
 
     /// <summary>Finds a user by the typed name, ignoring letter case. Returns null when there is none.</summary>
     public UserRecord FindByUsername(UnitOfWork unit, string username)
@@ -53,13 +54,14 @@ public sealed class UserRepository
     public void Insert(UnitOfWork unit, UserRecord user, DateTimeOffset createdAt)
     {
         using var command = unit.CreateCommand(
-            "INSERT INTO app_user(id, shop_id, username, password_hash, role, active, created_at) VALUES(@id, @shop, @name, @hash, @role, 1, @at)");
+            "INSERT INTO app_user(id, shop_id, username, password_hash, role, active, created_at, must_change) VALUES(@id, @shop, @name, @hash, @role, 1, @at, @must)");
         command.Parameters.AddWithValue("@id", user.Id.ToString());
         command.Parameters.AddWithValue("@shop", user.ShopId.ToString());
         command.Parameters.AddWithValue("@name", user.Username);
         command.Parameters.AddWithValue("@hash", user.PasswordHash);
         command.Parameters.AddWithValue("@role", user.Role.ToString());
         command.Parameters.AddWithValue("@at", createdAt.ToString("o"));
+        command.Parameters.AddWithValue("@must", user.MustChange ? 1 : 0);
         command.ExecuteNonQuery();
     }
 
@@ -85,11 +87,16 @@ public sealed class UserRepository
     }
 
     /// <summary>Stores a new password hash and clears the lockout.</summary>
-    public void SetPasswordHash(UnitOfWork unit, Guid id, string passwordHash)
+    /// <param name="unit">The transaction.</param>
+    /// <param name="id">The user.</param>
+    /// <param name="passwordHash">The hash.</param>
+    /// <param name="mustChange">True when somebody else chose the secret, so the person must choose another one at the next sign-in.</param>
+    public void SetPasswordHash(UnitOfWork unit, Guid id, string passwordHash, bool mustChange)
     {
-        using var command = unit.CreateCommand("UPDATE app_user SET password_hash=@hash, failed_count=0, lockout_level=0, locked_until=NULL WHERE id=@id");
+        using var command = unit.CreateCommand("UPDATE app_user SET password_hash=@hash, must_change=@must, failed_count=0, lockout_level=0, locked_until=NULL WHERE id=@id");
         command.Parameters.AddWithValue("@id", id.ToString());
         command.Parameters.AddWithValue("@hash", passwordHash);
+        command.Parameters.AddWithValue("@must", mustChange ? 1 : 0);
         command.ExecuteNonQuery();
     }
 
@@ -100,6 +107,40 @@ public sealed class UserRepository
         command.Parameters.AddWithValue("@id", id.ToString());
         command.Parameters.AddWithValue("@role", role.ToString());
         command.ExecuteNonQuery();
+    }
+
+    /// <summary>What the owner changed for this person compared with the role: the right, and whether it was given or taken away.</summary>
+    public Dictionary<string, bool> RightsChanged(UnitOfWork unit, Guid id)
+    {
+        using var command = unit.CreateCommand("SELECT right_key, allowed FROM user_right WHERE user_id=@id");
+        command.Parameters.AddWithValue("@id", id.ToString());
+        using var reader = command.ExecuteReader();
+        var changes = new Dictionary<string, bool>(StringComparer.Ordinal);
+        while (reader.Read())
+        {
+            changes[reader.GetString(0)] = reader.GetInt32(1) == 1;
+        }
+
+        return changes;
+    }
+
+    /// <summary>Replaces what was changed for this person.</summary>
+    public void ReplaceRights(UnitOfWork unit, Guid id, IReadOnlyDictionary<string, bool> changes)
+    {
+        using (var clear = unit.CreateCommand("DELETE FROM user_right WHERE user_id=@id"))
+        {
+            clear.Parameters.AddWithValue("@id", id.ToString());
+            clear.ExecuteNonQuery();
+        }
+
+        foreach (var change in changes)
+        {
+            using var insert = unit.CreateCommand("INSERT INTO user_right(user_id, right_key, allowed) VALUES(@id, @key, @allowed)");
+            insert.Parameters.AddWithValue("@id", id.ToString());
+            insert.Parameters.AddWithValue("@key", change.Key);
+            insert.Parameters.AddWithValue("@allowed", change.Value ? 1 : 0);
+            insert.ExecuteNonQuery();
+        }
     }
 
     private static UserRecord ReadOne(SqliteCommand command)
@@ -121,6 +162,7 @@ public sealed class UserRepository
             FailedCount = reader.GetInt32(6),
             LockoutLevel = reader.GetInt32(7),
             LockedUntil = reader.IsDBNull(8) ? null : DateTimeOffset.Parse(reader.GetString(8), CultureInfo.InvariantCulture),
+            MustChange = reader.GetInt32(9) == 1,
         };
     }
 }

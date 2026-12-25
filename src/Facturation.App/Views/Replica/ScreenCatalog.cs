@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
+using Facturation.App.Services;
 using Facturation.App.Views.Replica.Lists;
 using Facturation.App.Views.Replica.Screens;
 
@@ -28,6 +29,12 @@ public static class ScreenCatalog
         if (Actions.TryGetValue(key, out var run))
         {
             run(owner);
+            return;
+        }
+
+        if (key == "NewSale" && Access.SaleRefusal != null)
+        {
+            Notify(owner, Access.SaleRefusal); // better before the basket is filled than after
             return;
         }
 

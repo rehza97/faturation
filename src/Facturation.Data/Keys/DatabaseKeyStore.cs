@@ -11,6 +11,7 @@ namespace Facturation.Data.Keys;
 /// <item><c>db.key</c> - the key locked for this PC (DPAPI). Its presence means "this shop was set up".</item>
 /// <item><c>recovery.wrap</c> - the same key locked with the recovery code, so another PC can take over.</item>
 /// <item><c>recovery-pending.dat</c> - the recovery code, locked for this PC, until the owner confirms it was written down.</item>
+/// <item><c>recovery-new.wrap</c> - the key locked with a new recovery code, until that code is confirmed; then it replaces <c>recovery.wrap</c>.</item>
 /// </list>
 /// Rule (test E02): if the database exists but its key cannot be read, we stop. We never create a new key or a new database over it.
 /// </summary>
@@ -18,10 +19,12 @@ public sealed class DatabaseKeyStore
 {
     private const string KeyFileName = "db.key";
     private const string WrapFileName = "recovery.wrap";
+    private const string NewWrapFileName = "recovery-new.wrap";
     private const string PendingFileName = "recovery-pending.dat";
 
     private readonly string _keyFile;
     private readonly string _wrapFile;
+    private readonly string _newWrapFile;
     private readonly string _pendingFile;
     private readonly string _databaseFile;
     private readonly IKeyProtector _protector;
@@ -37,6 +40,7 @@ public sealed class DatabaseKeyStore
     {
         _keyFile = Path.Combine(dataFolder, KeyFileName);
         _wrapFile = Path.Combine(dataFolder, WrapFileName);
+        _newWrapFile = Path.Combine(dataFolder, NewWrapFileName);
         _pendingFile = Path.Combine(dataFolder, PendingFileName);
         _databaseFile = databaseFile;
         _protector = protector;
@@ -45,6 +49,9 @@ public sealed class DatabaseKeyStore
 
     /// <summary>True while the owner has not yet confirmed that the recovery code was written down.</summary>
     public bool HasPendingRecoveryCode => File.Exists(_pendingFile);
+
+    /// <summary>True while the waiting code is to take the place of an earlier one.</summary>
+    public bool IsRenewingRecoveryCode => HasPendingRecoveryCode && File.Exists(_newWrapFile);
 
     /// <summary>
     /// Returns the key. On the very first start of a new shop it creates the key and the recovery code
@@ -95,9 +102,49 @@ public sealed class DatabaseKeyStore
         ? Convert.ToBase64String(Unlock(lockedKey, secret))
         : throw new KeyUnavailableException("The recovery code is not valid. Check it for typing mistakes.");
 
-    /// <summary>The first-run screen shows the code, then calls this once the owner confirms it is written down. The stored copy is deleted.</summary>
+    /// <summary>True when a typed recovery code opens this shop.</summary>
+    public bool IsRecoveryCode(string typedCode)
+    {
+        try
+        {
+            return File.Exists(_wrapFile) && UnlockKey(ReadLockedKey(), typedCode) == ReadKey();
+        }
+        catch (KeyUnavailableException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Makes a new recovery code for the same key. The old code stays the valid one until <see cref="ConfirmRecoveryCodeSaved"/>, so a crash
+    /// or a closed window never leaves the shop with a code nobody wrote down. A code already waiting is given again.
+    /// </summary>
+    /// <returns>The code to write down.</returns>
+    public string RenewRecoveryCode()
+    {
+        if (HasPendingRecoveryCode)
+        {
+            return ReadPendingRecoveryCode();
+        }
+
+        var secret = RecoveryCode.NewSecret();
+        var code = RecoveryCode.Format(secret);
+        WriteAtomically(_newWrapFile, RecoveryWrap.Wrap(Convert.FromBase64String(ReadKey()), secret));
+        WriteAtomically(_pendingFile, _protector.Protect(Encoding.UTF8.GetBytes(code)));
+        return code;
+    }
+
+    /// <summary>
+    /// The owner has seen the code and confirms it is written down: a new code takes the place of the old one, and the stored copy is deleted.
+    /// </summary>
     public void ConfirmRecoveryCodeSaved()
     {
+        if (IsRenewingRecoveryCode)
+        {
+            WriteAtomically(_wrapFile, File.ReadAllBytes(_newWrapFile));
+            File.Delete(_newWrapFile);
+        }
+
         File.Delete(_pendingFile);
     }
 

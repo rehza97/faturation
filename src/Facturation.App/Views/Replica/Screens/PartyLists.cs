@@ -6,6 +6,7 @@ using System.Windows;
 using Facturation.App.Resources;
 using Facturation.App.Views.Replica.Forms;
 using Facturation.App.Views.Replica.Lists;
+using Facturation.Contracts.Security;
 
 namespace Facturation.App.Views.Replica.Screens;
 
@@ -25,7 +26,7 @@ internal static class PartyLists
     internal static RecordListDefinition Clients() => new RecordListDefinition<ShopParty>("Clients", Texts.Get("Label.Clients"), () => ShopParty.Clients.Where(c => c != ShopParty.Anonymous))
         .WithBand(ListTools.GreyBand)
         .Button("Add", Texts.Get("Label.Ajouter"), ListTools.AddGlyph, "#12A4E0", w => EditClient(w, null))
-        .RowButton("Delete", Texts.Get("Label.Supprimer"), ListTools.RemoveGlyph, "#12A4E0", Remove)
+        .RowButton("Delete", Texts.Get("Label.Supprimer"), ListTools.RemoveGlyph, "#12A4E0", Remove).Needs(RightsCatalog.ClientTerms)
         .RowButton("Edit", Texts.Get("Label.Modifier"), ListTools.EditGlyph, "#2C7BB6", EditClient, true)
         .RowButton("Account", Texts.Get("Label.Situation"), ListTools.MoneyGlyph, ListTools.Green, (w, c) => ListTools.Open(w, AccountLists.Statement(c, true)))
         .Sort(Texts.Get("Label.ClasserPar"), Texts.Get("Label.OrdreAlphabetiqueCodeVilleMeilleurCA"), 0, (o, all) => o switch
@@ -129,11 +130,11 @@ internal static class PartyLists
             FormField.Text("Tax", "NIF", c.TaxNumber).ShownWith("Type", Company),
             FormField.Text("TaxArticle", "AI", c.TaxArticle).ShownWith("Type", Company),
             FormField.Text("Statistics", "NIS", c.StatisticsNumber).ShownWith("Type", Company),
-            FormField.Heading(Texts.Get("Label.Compte")),
-            FormField.Number("Limit", Texts.Get("Label.PlafondDeCredit0SansLimite"), c.CreditLimit),
-            FormField.Radio("Side", Texts.Get("Label.SoldeInitial"), Texts.Get("Label.AvoirDuClientDetteDuClient"), c.OpeningBalance < 0 ? 1 : 0),
-            FormField.Number("Opening", Texts.Get("Label.MontantDuSoldeInitial"), Math.Abs(c.OpeningBalance)),
-            ForCompany(FormField.Secret("CreditCode", Texts.Get(c.HasCreditCode ? "Client.CreditCodeChange" : "Client.CreditCode")), c.HasCreditCode || ShopSettings.Is("Credit", 2)),
+            FormField.Heading(Texts.Get("Label.Compte")).Needs(RightsCatalog.ClientTerms),
+            FormField.Number("Limit", Texts.Get("Label.PlafondDeCredit0SansLimite"), c.CreditLimit).Needs(RightsCatalog.ClientTerms),
+            FormField.Radio("Side", Texts.Get("Label.SoldeInitial"), Texts.Get("Label.AvoirDuClientDetteDuClient"), c.OpeningBalance < 0 ? 1 : 0).Needs(RightsCatalog.ClientTerms),
+            FormField.Number("Opening", Texts.Get("Label.MontantDuSoldeInitial"), Math.Abs(c.OpeningBalance)).Needs(RightsCatalog.ClientTerms),
+            ForCompany(FormField.Secret("CreditCode", Texts.Get(c.HasCreditCode ? "Client.CreditCodeChange" : "Client.CreditCode")), c.HasCreditCode || ShopSettings.Is("Credit", 2)).Needs(RightsCatalog.ClientTerms),
             FormField.Choice("Partner", Texts.Get("Label.EstAussiLeFournisseurTROC"), suppliers, c.TradePartner?.Name ?? suppliers[0]).ShownWith("Type", Company),
         };
     }
@@ -151,8 +152,8 @@ internal static class PartyLists
             {
                 FormField.Text("Name", Texts.Get("Label.Fournisseur"), s.Name).Required().Wide(),
                 FormField.Text("Code", Texts.Get("Label.Code"), s.Code).Required(),
-                FormField.Text("Address", Texts.Get("Label.Adresse"), s.Address).Required(),
-                FormField.Text("City", Texts.Get("Label.Ville"), s.City).Required(),
+                FormField.Text("Address", Texts.Get("Label.Adresse"), s.Address),
+                FormField.Text("City", Texts.Get("Label.Ville"), s.City),
                 FormField.Text("Phone", Texts.Get("Label.Tel"), s.Phone),
                 FormField.Text("Mobile", Texts.Get("Label.Mobile"), s.Mobile),
                 FormField.Text("Email", Texts.Get("Label.EMail"), s.Email),

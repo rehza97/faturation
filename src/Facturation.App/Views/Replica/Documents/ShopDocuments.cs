@@ -368,7 +368,7 @@ internal static partial class ShopDocuments
             Date = document.Date,
             ShowsShopTaxNumbers = !isOrder,
             Party = PartyOf(document.Party, isOrder ? Texts.Get("Label.Fournisseur") : Texts.Get("Label.Client"), withTaxNumbers: !isOrder),
-            Columns = LineColumns(Texts.Get("Label.PrixUHT"), false),
+            Columns = LineColumns(isOrder || document.Vat > 0 ? Texts.Get("Label.PrixUHT") : PriceTextExtension.For("Label.PrixUHT"), false),
             Rows = LineRows(document.Lines, false, isOrder),
             Figures = Totals(document),
             Notes = new[] { isOrder ? string.Empty : Texts.Format("Label.ArreteeLaPresenteProformaALaSommeDeP0", AmountInWords.Write(document.Gross)), document.Remark },

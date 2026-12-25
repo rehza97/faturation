@@ -3,6 +3,7 @@ using System.Windows;
 using Facturation.App.Resources;
 using Facturation.App.Views.Replica.Documents;
 using Facturation.App.Views.Replica.Lists;
+using Facturation.Contracts.Security;
 
 namespace Facturation.App.Views.Replica.Screens;
 
@@ -17,13 +18,13 @@ internal static class IntentLists
             .WithBand(ListTools.GreyBand)
             .Dated(d => d.Date, PeriodKind.Month)
             .Button("Add", Texts.Get("Label.Ajouter"), ListTools.AddGlyph, "#12A4E0", w => Edit(w, kind, null))
-            .RowButton("Cancel", Texts.Get("Label.Annuler"), ListTools.RemoveGlyph, "#12A4E0", Cancel)
+            .RowButton("Cancel", Texts.Get("Label.Annuler"), ListTools.RemoveGlyph, "#12A4E0", Cancel).Needs(isOrder ? RightsCatalog.Orders : RightsCatalog.EditSales)
             .RowButton("Edit", Texts.Get("Label.Modifier"), ListTools.EditGlyph, "#2C7BB6", (w, d) => Edit(w, kind, d))
             .RowButton("Items", Texts.Get("Label.VoirArticles"), ListTools.DetailsGlyph, "#333B47", (w, d) => ListTools.Open(w, SalesLists.LinesOf(d)), true)
             .RowButton("Document", Texts.Get("Label.VoirLeBon"), "\uE7C3", "#44546A", (w, d) => DocumentPreview.Show(w, ShopDocuments.For(d)));
         if (!isOrder)
         {
-            list.RowButton("Sell", Texts.Get("Label.DevisToVente"), "\uE7BF", ListTools.Green, Sell);
+            list.RowButton("Sell", Texts.Get("Label.DevisToVente"), "\uE7BF", ListTools.Green, Sell).Needs(RightsCatalog.Sell);
         }
 
         return list
@@ -73,6 +74,13 @@ internal static class IntentLists
             return;
         }
 
-        ScreenCatalog.Show(NewSaleScreen.FromQuote(quote), owner, 1280, 800, maximized: true);
+        var screen = NewSaleScreen.FromQuote(quote);
+        if (screen == null)
+        {
+            ScreenCatalog.Notify(owner, Texts.Get("Basket.AllBusy"));
+            return;
+        }
+
+        ScreenCatalog.Show(screen, owner, 1280, 800, maximized: true);
     }
 }

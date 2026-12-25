@@ -98,7 +98,7 @@
                 <MenuItem Header="{res:Text Sale2.ImportXml}" IsEnabled="False" ToolTip="{res:Text Menu.NotYet}" ToolTipService.ShowOnDisabled="True" />
                 <MenuItem Header="{res:Text Sale2.ImportScanner}" Click="OnImportScanner" />
             </MenuItem>
-            <MenuItem Header="{res:Text Sale2.MenuArrival}" Click="OnArrival" auto:AutomationProperties.AutomationId="NewSale.Arrival" />
+            <MenuItem x:Name="Arrival" Header="{res:Text Sale2.MenuArrival}" Click="OnArrival" auto:AutomationProperties.AutomationId="NewSale.Arrival" />
             <MenuItem Header="{res:Text Sale2.MenuTwins}" Click="OnTwins" auto:AutomationProperties.AutomationId="NewSale.Twins" />
             <MenuItem Header="{res:Text Sale2.MenuPriceDisplay}" Click="OnPriceDisplay" auto:AutomationProperties.AutomationId="NewSale.PriceDisplay" />
             <MenuItem Header="عربي" IsEnabled="False" ToolTip="{res:Text Menu.NotYet}" ToolTipService.ShowOnDisabled="True" />
@@ -141,6 +141,7 @@
                         <TextBlock Canvas.Left="291" Canvas.Top="58" FontSize="15" FontWeight="Bold" Foreground="#0000F0" Text="{res:Text Sale2.PublicPrice}" />
                         <Ellipse Canvas.Left="409" Canvas.Top="60" Width="16" Height="16" Fill="#0E8A3A" />
                         <TextBlock Canvas.Left="434" Canvas.Top="58" FontSize="15" Foreground="#101419" Text="{res:Text Sale2.CreditOk}" />
+                        <TextBlock x:Name="CodeNote" Canvas.Left="770" Canvas.Top="8" MaxWidth="360" TextWrapping="Wrap" FontSize="17" FontWeight="Bold" Foreground="#C00000" auto:AutomationProperties.AutomationId="NewSale.CodeNote" />
                         <TextBlock x:Name="BalanceText" Canvas.Left="575" Canvas.Top="61" FontSize="12" FontWeight="Bold" Foreground="#0000C0" />
                     </Canvas>
                     <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,18,10,0">
@@ -161,7 +162,7 @@
                             <GridViewColumn Header="{res:Text Sale2.ColQty}">
                                 <GridViewColumn.CellTemplate><DataTemplate><TextBlock HorizontalAlignment="Center" Text="{Binding Stock}" /></DataTemplate></GridViewColumn.CellTemplate>
                             </GridViewColumn>
-                            <GridViewColumn Header="{res:Text Sale2.ColPrice}">
+                            <GridViewColumn Header="{res:PriceText Sale2.ColPrice}">
                                 <GridViewColumn.CellTemplate><DataTemplate><TextBlock HorizontalAlignment="Right" Text="{Binding SalePriceText}" /></DataTemplate></GridViewColumn.CellTemplate>
                             </GridViewColumn>
                         </GridView>
@@ -179,7 +180,8 @@
                         </StackPanel>
                         <Button Style="{StaticResource BigButton}" Width="118" Tag="&#xE749;" Foreground="#44546A" Content="{res:Text Sale2.Till}" Click="OnTill" auto:AutomationProperties.AutomationId="NewSale.Till" />
                         <Button Style="{StaticResource BigButton}" Width="121" Tag="&#xE72C;" Foreground="#1F9D3A" x:Name="CancelSale" Click="OnCancelSale" Content="{res:Text Sale2.CancelSale}" auto:AutomationProperties.AutomationId="NewSale.Cancel" />
-                        <Border Margin="129,0,0,0" Width="113" Height="85" Background="#DCDCE6" BorderBrush="#AEB3BC" BorderThickness="1" VerticalAlignment="Top">
+                        <Button x:Name="LastTicket" Style="{StaticResource BigButton}" Width="121" Tag="&#xE8A1;" Foreground="#7A4FA0" IsEnabled="False" Click="OnLastTicket" Content="{res:Text Sale2.LastTicket}" ToolTip="{res:Text Sale2.LastTicketTip}" ToolTipService.ShowOnDisabled="True" auto:AutomationProperties.AutomationId="NewSale.LastTicket" />
+                        <Border Margin="8,0,0,0" Width="113" Height="85" Background="#DCDCE6" BorderBrush="#AEB3BC" BorderThickness="1" VerticalAlignment="Top">
                             <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" Foreground="#57606A" Text="{res:Text Sale2.Picture}" />
                         </Border>
                     </StackPanel>
@@ -216,9 +218,9 @@
                 <TextBlock Grid.Column="3" Margin="8,0,4,0" VerticalAlignment="Center" HorizontalAlignment="Left" FontSize="12" FontWeight="SemiBold" TextWrapping="NoWrap" Text="{res:Text Sale2.BasketLabelDesignation}" />
                 <TextBlock Grid.Column="4" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Left" FontSize="12" FontWeight="SemiBold" TextWrapping="NoWrap" Text="{res:Text Articles.ColFamily}" />
                 <TextBlock Grid.Column="5" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="12" FontWeight="SemiBold" TextWrapping="NoWrap" Text="{res:Text Sale2.Delivered}" />
-                <TextBlock Grid.Column="6" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" TextWrapping="NoWrap" Text="{res:Text Sale2.ColPrice}" />
+                <TextBlock Grid.Column="6" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" TextWrapping="NoWrap" Text="{res:PriceText Sale2.ColPrice}" />
                 <TextBlock Grid.Column="7" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="12" FontWeight="SemiBold" TextWrapping="NoWrap" Text="{res:Text Sale2.ColQty}" />
-                <TextBlock Grid.Column="8" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" TextWrapping="NoWrap" Text="{res:Text Sale2.ColTotal}" />
+                <TextBlock Grid.Column="8" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" TextWrapping="NoWrap" Text="{res:PriceText Sale2.ColTotal}" />
             </Grid>
             <ListBox x:Name="Basket" BorderThickness="0" Background="White" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" MouseDoubleClick="OnLineDoubleClick" auto:AutomationProperties.AutomationId="NewSale.Basket">
                 <ListBox.ItemContainerStyle>
@@ -278,14 +280,14 @@
                     <TextBlock FontSize="20" VerticalAlignment="Bottom" Text="{res:Text Sale2.ArticleCount}" />
                     <TextBlock x:Name="ArticleCount" auto:AutomationProperties.AutomationId="NewSale.Count" FontSize="30" FontWeight="Bold" Margin="6,0,0,0" Text="0" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal">
+                <StackPanel x:Name="ProfitArea" Orientation="Horizontal">
                     <TextBlock FontSize="13" Foreground="#8A909A" Text="{res:Text Sale2.Profit}" />
                     <TextBlock x:Name="ProfitDetail" Margin="14,0,0,0" FontSize="12" Foreground="#B0B4BC" />
                 </StackPanel>
             </StackPanel>
             <StackPanel x:Name="DiscountArea" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,14,0">
                 <Button Style="{StaticResource FrameButton}" Width="30" Height="20" x:Name="DiscountUnit" Content="DA" FontSize="11" Click="OnDiscountUnit" auto:AutomationProperties.AutomationId="NewSale.DiscountUnit" />
-                <TextBlock Margin="10,0,6,0" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" Text="{res:Text Sale2.DocDiscount}" />
+                <TextBlock Margin="10,0,6,0" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" Text="{res:PriceText Sale2.DocDiscount}" />
                 <TextBox x:Name="DiscountBox" Width="60" Style="{StaticResource Field}" Height="20" Text="0" auto:AutomationProperties.AutomationId="NewSale.Discount" />
                 <Button Style="{StaticResource FrameButton}" Width="24" Height="20" Margin="2,0,0,0" Content="OK" FontSize="10" Click="OnDiscountOk" auto:AutomationProperties.AutomationId="NewSale.DiscountOk" />
             </StackPanel>

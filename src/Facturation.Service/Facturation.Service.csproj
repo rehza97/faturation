@@ -8,6 +8,12 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Facturation.Tests" />
+    <!-- Checks the server's Ed25519 signatures, which .NET Framework cannot (MIT licence): ADR 0026. -->
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.5.1" />
+    <!-- The server's public key, built into a release: only that server can then give licences and updates (installer/build.ps1). -->
+    <AssemblyMetadata Include="ServerPublicKey" Value="$(ServerPublicKey)" Condition="'$(ServerPublicKey)' != ''" />
+    <!-- The last day of a build for testers, which needs no activation (installer/build.ps1 -TesterDays). Absent in a build for shops. -->
+    <AssemblyMetadata Include="TestersUntil" Value="$(TestersUntil)" Condition="'$(TestersUntil)' != ''" />
     <Reference Include="System.ServiceProcess" />
     <Reference Include="System.Net.Http" />
     <ProjectReference Include="..\Facturation.Core\Facturation.Core.csproj" />

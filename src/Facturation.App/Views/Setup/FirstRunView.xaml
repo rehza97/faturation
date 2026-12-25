@@ -10,6 +10,9 @@
             <TextBlock Style="{StaticResource Label}" Text="{res:Text FirstRun.ShopName}" />
             <TextBox x:Name="ShopBox" auto:AutomationProperties.AutomationId="FirstRun.ShopName"
                      Text="{Binding ShopName, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Style="{StaticResource Label}" Text="{res:Text FirstRun.Kind}" />
+            <RadioButton GroupName="Kind" Margin="0,2,0,2" IsChecked="{Binding IsSmallShop}" auto:AutomationProperties.AutomationId="FirstRun.Small"><TextBlock Text="{res:Text FirstRun.Small}" /></RadioButton>
+            <RadioButton GroupName="Kind" Margin="0,2,0,2" auto:AutomationProperties.AutomationId="FirstRun.WithInvoices"><TextBlock Text="{res:Text FirstRun.WithInvoices}" /></RadioButton>
             <TextBlock Style="{StaticResource Label}" Text="{res:Text FirstRun.OwnerUsername}" />
             <TextBox auto:AutomationProperties.AutomationId="FirstRun.OwnerUsername"
                      Text="{Binding OwnerUsername, UpdateSourceTrigger=PropertyChanged}" />

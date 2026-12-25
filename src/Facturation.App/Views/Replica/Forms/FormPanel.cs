@@ -83,7 +83,7 @@ internal sealed class FormPanel : Grid
     }
 
     private bool IsShown(FormField field) =>
-        field.DecidedBy == null || _readers[field.DecidedBy]() == field.ShownWithOption.ToString(CultureInfo.InvariantCulture);
+        !field.IsRefused && (field.DecidedBy == null || _readers[field.DecidedBy]() == field.ShownWithOption.ToString(CultureInfo.InvariantCulture));
 
     /// <summary>Places the shown fields one after the other, so that a hidden one leaves no gap.</summary>
     private void Arrange()

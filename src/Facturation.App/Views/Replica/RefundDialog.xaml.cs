@@ -27,7 +27,7 @@ public partial class RefundDialog : UserControl
 
         // What was charged is what goes back: no VAT when the note had none, always VAT when its prices held it.
         WithVat.IsEnabled = source == null || source.Vat > 0;
-        WithVat.IsChecked = source?.Vat > 0;
+        WithVat.IsChecked = source?.Vat > 0 || back.IsTaxIncluded;
         WithoutVat.IsEnabled = !back.IsTaxIncluded;
         CreditNote.IsEnabled = source?.InvoiceNumber != null;
         CreditNote.IsChecked = CreditNote.IsEnabled;

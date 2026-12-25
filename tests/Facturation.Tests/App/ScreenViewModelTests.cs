@@ -80,6 +80,19 @@ public class SignInViewModelTests
     }
 
     [Fact]
+    public async Task The_names_of_the_users_are_offered_and_the_one_filled_in_stays()
+    {
+        _client.SignInNamesResult = ClientResult<SignInNamesInfo>.Success(new SignInNamesInfo { Names = { "amel", "boss" } });
+        var vm = new SignInViewModel(_client, _ => Task.CompletedTask, username: "boss");
+
+        await vm.LoadNamesAsync();
+        await vm.LoadNamesAsync();
+
+        Assert.Equal(new[] { "amel", "boss" }, vm.Names);
+        Assert.Equal("boss", vm.Username);
+    }
+
+    [Fact]
     public void A_first_message_such_as_session_expired_is_shown()
     {
         var vm = new SignInViewModel(_client, _ => Task.CompletedTask, "hello");
@@ -139,6 +152,7 @@ public class FirstRunViewModelTests
         await vm.CreateCommand.ExecuteAsync();
 
         Assert.Equal("boss/a-good-password", _client.SignInAttempts.Single());
+        Assert.True(_client.FirstRunIsSmallShop); // the first choice on the screen
         Assert.NotNull(_signedIn);
         Assert.Equal(string.Empty, vm.Password);
         Assert.Equal(string.Empty, vm.PasswordConfirm);

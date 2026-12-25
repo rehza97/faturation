@@ -21,6 +21,7 @@ public sealed class FirstRunViewModel : ViewModelBase
     private string _password = string.Empty;
     private string _passwordConfirm = string.Empty;
     private string _message;
+    private bool _isSmallShop = true;
 
     /// <summary>Creates the screen.</summary>
     /// <param name="client">The link to the service.</param>
@@ -65,6 +66,13 @@ public sealed class FirstRunViewModel : ViewModelBase
         set => Change(ref _passwordConfirm, value);
     }
 
+    /// <summary>True for a small shop with people passing by, false for one that works with delivery notes and invoices.</summary>
+    public bool IsSmallShop
+    {
+        get => _isSmallShop;
+        set => Set(ref _isSmallShop, value);
+    }
+
     /// <summary>The message under the form, or null.</summary>
     public string Message
     {
@@ -93,7 +101,7 @@ public sealed class FirstRunViewModel : ViewModelBase
 
         Message = Texts.Get("Working");
         var username = OwnerUsername.Trim();
-        var created = await _client.FirstRunAsync(ShopName.Trim(), username, Password);
+        var created = await _client.FirstRunAsync(new FirstRunBody { ShopName = ShopName.Trim(), OwnerUsername = username, OwnerPassword = Password, IsSmallShop = IsSmallShop });
         if (!created.Ok)
         {
             if (created.ErrorCode == "already_set_up")

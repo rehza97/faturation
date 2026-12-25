@@ -12,6 +12,7 @@ The full specification is the technical blueprint PDF (v0.4).
 | [docs/ROADMAP.md](docs/ROADMAP.md) | phases and what is done |
 | [docs/BACKLOG.md](docs/BACKLOG.md) | **everything not built yet**, open decisions, and what is unverified |
 | [docs/adr/](docs/adr/) | decisions, including the ones still open |
+| [docs/guide/](docs/guide/) | the user guide (French): `python docs/guide/build.py` makes the PDF that Aide > Documentation opens |
 
 ## Layout
 - `src/` desktop (C# .NET Framework 4.8): Core, Contracts, Data, Service, App - each has its own README

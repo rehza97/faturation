@@ -36,6 +36,18 @@ public static class RpcErrors
     /// <summary>Too many wrong answers; see the retry minutes.</summary>
     public const string AccountLocked = "account_locked";
 
+    /// <summary>Too many wrong answers on this PC over all names; see the retry minutes.</summary>
+    public const string TooManyAttempts = "too_many_attempts";
+
+    /// <summary>The recovery code or the owner's name is not right.</summary>
+    public const string RecoveryRefused = "recovery_refused";
+
+    /// <summary>The recovery code is right, but the shop has several owners and no name was typed.</summary>
+    public const string OwnerNameNeeded = "owner_name_needed";
+
+    /// <summary>The person must first choose an own password or PIN in place of the one the owner gave.</summary>
+    public const string SecretChangeNeeded = "secret_change_needed";
+
     /// <summary>The user was deactivated.</summary>
     public const string AccountDisabled = "account_disabled";
 

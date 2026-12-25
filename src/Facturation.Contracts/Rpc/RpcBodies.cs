@@ -29,6 +29,9 @@ public sealed class FirstRunBody
 
     /// <summary>The owner's password.</summary>
     public string OwnerPassword { get; set; }
+
+    /// <summary>True for a small shop: it starts with the values of <see cref="Settings.SmallShop"/>.</summary>
+    public bool IsSmallShop { get; set; }
 }
 
 /// <summary>Request body of <see cref="RpcOperations.SignIn"/>.</summary>
@@ -58,6 +61,12 @@ public sealed class SignInInfo
 
     /// <summary>True for an owner when the recovery code has not been confirmed as saved yet: show the recovery screen before anything else.</summary>
     public bool RecoveryCodePending { get; set; }
+
+    /// <summary>What the person may do: names from <see cref="Security.RightsCatalog"/>. Used only to decide what to show; the service checks again.</summary>
+    public List<string> Rights { get; set; } = new();
+
+    /// <summary>True when the person must choose an own password or PIN before anything else.</summary>
+    public bool MustChangeSecret { get; set; }
 }
 
 /// <summary>Request body of <see cref="RpcOperations.Command"/>.</summary>
@@ -100,6 +109,22 @@ public sealed class UserSummary
 
     /// <summary>False once the user was deactivated.</summary>
     public bool Active { get; set; }
+
+    /// <summary>How many minutes the account stays locked after too many wrong answers; 0 when it is not locked.</summary>
+    public int LockedMinutes { get; set; }
+
+    /// <summary>True until the person has chosen an own password or PIN.</summary>
+    public bool MustChangeSecret { get; set; }
+
+    /// <summary>What the person may do: names from <see cref="Security.RightsCatalog"/>.</summary>
+    public List<string> Rights { get; set; } = new();
+}
+
+/// <summary>Answer to <see cref="RpcOperations.ListSignInNames"/>. Names only: neither the role nor a lockout is told to somebody who is not signed in.</summary>
+public sealed class SignInNamesInfo
+{
+    /// <summary>The names of the active users, in alphabetical order.</summary>
+    public List<string> Names { get; set; } = new();
 }
 
 /// <summary>Answer to <see cref="RpcOperations.ListUsers"/>.</summary>
@@ -114,4 +139,7 @@ public sealed class RecoveryCodeInfo
 {
     /// <summary>The recovery code, to be shown once and written down by the owner.</summary>
     public string Code { get; set; }
+
+    /// <summary>True when it takes the place of an earlier code, which older backups still need.</summary>
+    public bool IsRenewal { get; set; }
 }

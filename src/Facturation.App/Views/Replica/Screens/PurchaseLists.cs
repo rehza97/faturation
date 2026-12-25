@@ -5,6 +5,7 @@ using Facturation.App.Resources;
 using Facturation.App.Views.Replica.Documents;
 using Facturation.App.Views.Replica.Forms;
 using Facturation.App.Views.Replica.Lists;
+using Facturation.Contracts.Security;
 
 namespace Facturation.App.Views.Replica.Screens;
 
@@ -15,8 +16,8 @@ internal static class PurchaseLists
     internal static RecordListDefinition History() => new RecordListDefinition<TradeDocument>("Purchases", Texts.Get("Label.HistoriqueDesAchats"), () => ShopBook.Of(TradeKind.Purchase))
         .WithBand(ListTools.GreyBand)
         .Dated(d => d.Date, PeriodKind.Month)
-        .RowButton("Edit", Texts.Get("Label.Modifier"), ListTools.EditGlyph, "#2C7BB6", Edit)
-        .RowButton("Delete", Texts.Get("Label.Supprimer"), ListTools.RemoveGlyph, ListTools.Blue, Cancel)
+        .RowButton("Edit", Texts.Get("Label.Modifier"), ListTools.EditGlyph, "#2C7BB6", Edit).Needs(RightsCatalog.Buy)
+        .RowButton("Delete", Texts.Get("Label.Supprimer"), ListTools.RemoveGlyph, ListTools.Blue, Cancel).Needs(RightsCatalog.CancelPurchases)
         .RowButton("Items", Texts.Get("Label.ArticlesAchetes"), ListTools.DetailsGlyph, "#333B47", (w, d) => ListTools.Open(w, SalesLists.LinesOf(d)), true)
         .RowButton("Document", Texts.Get("Label.VoirLeBon"), "\uE7C3", "#44546A", PrintReceipt)
         .Button("Received", Texts.Get("Label.ArticlesEntres"), "\uE8FD", "#44546A", w => ListTools.Open(w, ReceivedLists.All()))

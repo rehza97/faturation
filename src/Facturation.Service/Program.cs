@@ -14,8 +14,10 @@ using Facturation.Platform.Settings;
 using Facturation.Platform.Time;
 using Facturation.Service.Backup;
 using Facturation.Service.Handlers;
+using Facturation.Service.Licensing;
 using Facturation.Service.Rpc;
 using Facturation.Service.Security;
+using Facturation.Service.Updating;
 
 namespace Facturation.Service;
 
@@ -82,9 +84,15 @@ internal sealed class ServiceHost : IDisposable
 {
     private static readonly TimeSpan FirstBackupCheck = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan BackupCheckEvery = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan FirstServerCheck = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan ServerCheckEvery = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan LongestAnswer = TimeSpan.FromSeconds(10);
 
     private readonly CancellationTokenSource _stop = new();
     private Timer _dailyBackup;
+    private Timer _serverCheck;
+    private ReportQueue _reports;
+    private int _uploading;
     private ILog _log = NullLog.Instance;
     private readonly AppPaths _paths;
     private readonly string _pipeName;
@@ -134,16 +142,26 @@ internal sealed class ServiceHost : IDisposable
             }
 
             database.Migrate();
+            var installationId = InstallationId.LoadOrCreate(paths.InstallationIdFile);
+            var address = new ServerAddress(paths.SettingsFile);
+            var server = new ServerLink(new HttpClient { Timeout = LongestAnswer }, address);
+            var licence = new LicenceKeeper(new LicenceFile(paths.LicenceFile), database, server, address, clock, installationId, LicenceKeeper.KeyOfThisBuild,
+                LicenceKeeper.TestersUntilOfThisBuild);
+            var updates = new UpdateService(paths.UpdatesFolder, installationId, licence, server, () => backups.CreateNow(BackupKinds.BeforeUpgrade), new InstallerRunner(paths.DataFolder), _reporter);
+            address.Saved += () => StartUploads(address.Value);
+            StartUploads(address.Value);
             SignIn = new SignInService(database, hasher, Sessions, clock, settings);
             FirstRun = new FirstRunSetup(database, hasher, clock, settings);
-            Pipeline = CommandSetup.CreatePipeline(database, hasher, clock, settings, _reporter);
+            Pipeline = CommandSetup.CreatePipeline(database, hasher, clock, settings, _reporter, licence: request => LicenceGate.Refusal(licence.State().Block, request));
             Keys = keys;
 
-            var deviceId = DeviceIdentity.FromInstallationId(InstallationId.LoadOrCreate(paths.InstallationIdFile));
-            var dispatcher = new RpcDispatcher(Pipeline, SignIn, Sessions, FirstRun, keys, database, clock, _reporter, deviceId, backups);
+            var deviceId = DeviceIdentity.FromInstallationId(installationId);
+            var dispatcher = new RpcDispatcher(Pipeline, SignIn, Sessions, FirstRun, keys, database, clock, _reporter, deviceId, backups, licence, updates);
             _pipeServer = new PipeServer(_pipeName, dispatcher, _log);
+            updates.FinishLast();
             _pipeServer.Start();
             _dailyBackup = new Timer(_ => RunDailyBackup(backups), null, FirstBackupCheck, BackupCheckEvery);
+            _serverCheck = new Timer(_ => CheckWithServer(licence, updates), null, FirstServerCheck, ServerCheckEvery);
             AnnounceRecoveryCode(keys, key);
             _log.Info("Service started.");
         }
@@ -185,9 +203,26 @@ internal sealed class ServiceHost : IDisposable
         }
     }
 
+    /// <summary>The licence is confirmed and a newer version is looked for. Being offline is normal and leaves everything as it is.</summary>
+    private void CheckWithServer(LicenceKeeper licence, UpdateService updates)
+    {
+        try
+        {
+            if (licence.Tend())
+            {
+                updates.Check();
+            }
+        }
+        catch (Exception ex)
+        {
+            _reporter.Report(ex, "server-check");
+        }
+    }
+
     public void Stop()
     {
         _log.Info("Service stopping.");
+        _serverCheck?.Dispose();
         _dailyBackup?.Dispose();
         _pipeServer?.Stop();
         _stop.Cancel();
@@ -195,22 +230,26 @@ internal sealed class ServiceHost : IDisposable
 
     public void Dispose() => _stop.Dispose();
 
+    /// <summary>Starts to send the waiting error reports, once, as soon as the server is known.</summary>
+    private void StartUploads(string address)
+    {
+        if (address != null && Interlocked.Exchange(ref _uploading, 1) == 0)
+        {
+            var uploader = new ReportUploader(_reports, new HttpReportTransport(new HttpClient { Timeout = LongestAnswer }, address), _log);
+            _ = uploader.RunAsync(_stop.Token);
+        }
+    }
+
     private void StartDiagnostics(AppPaths paths)
     {
         var clock = new SystemClock();
         var settings = AppSettings.Load(paths.SettingsFile);
-        var info = new ReporterInfo("service", Assembly.GetExecutingAssembly().GetName().Version.ToString(),
+        var info = new ReporterInfo("service", Assembly.GetExecutingAssembly().GetName().Version.ToString(3),
                                     InstallationId.LoadOrCreate(paths.InstallationIdFile), settings.ShopName);
-        var queue = new ReportQueue(paths.ErrorQueueFolder, clock);
+        _reports = new ReportQueue(paths.ErrorQueueFolder, clock);
 
         _log = new FileLog(paths.LogsFolder, "service", clock);
-        _reporter = new ErrorReporter(info, queue, new BreadcrumbTrail(clock), _log, clock);
+        _reporter = new ErrorReporter(info, _reports, new BreadcrumbTrail(clock), _log, clock);
         GlobalErrorHandlers.Install(_reporter, _log);
-
-        if (settings.CloudBaseUrl.Length > 0)
-        {
-            var uploader = new ReportUploader(queue, new HttpReportTransport(new HttpClient { Timeout = TimeSpan.FromSeconds(10) }, settings.CloudBaseUrl), _log);
-            _ = uploader.RunAsync(_stop.Token);
-        }
     }
 }

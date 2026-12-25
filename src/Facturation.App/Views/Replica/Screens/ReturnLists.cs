@@ -5,6 +5,7 @@ using Facturation.App.Resources;
 using Facturation.App.Views.Replica.Documents;
 using Facturation.App.Views.Replica.Lists;
 using Facturation.App.Views.Replica.Photos;
+using Facturation.Contracts.Security;
 
 namespace Facturation.App.Views.Replica.Screens;
 
@@ -16,7 +17,7 @@ internal static class ReturnLists
         .OnTab(Texts.Get("Label.Retours"))
         .WithBand(ListTools.GreyBand)
         .Dated(d => d.Date, PeriodKind.Month)
-        .RowButton("Cancel", Texts.Get("Label.Annuler"), ListTools.RemoveGlyph, ListTools.Blue, Cancel)
+        .RowButton("Cancel", Texts.Get("Label.Annuler"), ListTools.RemoveGlyph, ListTools.Blue, Cancel).Needs(RightsCatalog.CustomerReturns)
         .RowButton("Items", Texts.Get("Label.Articles"), ListTools.DetailsGlyph, "#333B47", (w, d) => ListTools.Open(w, SalesLists.LinesOf(d)))
         .RowButton("Document", Texts.Get("Label.VoirLeBon"), "\uE7C3", "#44546A", (w, d) => DocumentPreview.Show(w, ShopDocuments.For(d)), true)
         .RowButton("CreditNote", Texts.Get("Credit2.See"), ListTools.DocumentGlyph, ListTools.Green, ShowCreditNote)
@@ -47,7 +48,7 @@ internal static class ReturnLists
         .OnTab(Texts.Get("Credit2.List"))
         .WithBand(ListTools.GreyBand)
         .Dated(Day, PeriodKind.Month)
-        .RowButton("Cancel", Texts.Get("Label.Annuler"), ListTools.RemoveGlyph, ListTools.Blue, Cancel)
+        .RowButton("Cancel", Texts.Get("Label.Annuler"), ListTools.RemoveGlyph, ListTools.Blue, Cancel).Needs(RightsCatalog.CustomerReturns)
         .RowButton("Document", Texts.Get("Credit2.See"), "\uE7C3", "#44546A", ShowCreditNote, true)
         .PrintsLine(ShowCreditNote)
         .Filter(Texts.Get("Label.Annules"), Texts.Get("Label.NonOuiTous"), 2, (o, d) => o == 2 || d.Cancelled == (o == 1))

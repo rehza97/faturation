@@ -4,12 +4,12 @@ using System.Globalization;
 using System.Linq;
 using Facturation.Contracts.Settings;
 using Facturation.Contracts.Shop;
-using Facturation.Core;
 using Facturation.Core.Commands;
 using Facturation.Core.Domain.Stock;
 using Facturation.Data.Repositories;
 using Facturation.Data.Unit;
 using Facturation.Platform.Time;
+using Facturation.Service.Security;
 
 namespace Facturation.Service.Shop;
 
@@ -49,6 +49,9 @@ internal sealed class ShopWriter
     /// <summary>The counters, accounts and sums.</summary>
     internal ShopLedgerRepository Ledger { get; } = new();
 
+    /// <summary>The prices this command changes.</summary>
+    internal PriceHistory Prices { get; } = new();
+
     /// <summary>The time now.</summary>
     internal DateTimeOffset UtcNow { get; }
 
@@ -61,8 +64,11 @@ internal sealed class ShopWriter
     /// <summary>The name of the person who sent the command.</summary>
     internal string UserName => _userName ??= new UserRepository().FindById(Unit, _request.Actor.Id)?.Username ?? string.Empty;
 
-    /// <summary>Refuses unless the person has at least this role.</summary>
-    internal void Need(Role lowest) => ShopRefusal.Unless(_request.Actor.Role >= lowest, CommandErrors.PermissionDenied);
+    /// <summary>True when the person has this right.</summary>
+    internal bool May(string right) => _request.Actor.May(right);
+
+    /// <summary>Refuses unless the person has this right.</summary>
+    internal void Need(string right) => ShopRefusal.Unless(May(right), CommandErrors.PermissionDenied);
 
     /// <summary>A setting's value: the saved one, or the first one.</summary>
     internal string Setting(string name)
@@ -94,8 +100,19 @@ internal sealed class ShopWriter
         return row;
     }
 
-    /// <summary>Saves a changed row.</summary>
+    /// <summary>Saves a changed row. The old prices of an article are noted first.</summary>
     internal void Save<T>(ShopTable<T> table, T row)
+        where T : ShopRow, new()
+    {
+        if (row is ArticleRow)
+        {
+            Prices.Note(this, row.Id);
+        }
+
+        Write(table, row);
+    }
+
+    private void Write<T>(ShopTable<T> table, T row)
         where T : ShopRow, new()
     {
         row.ChangeNo = ChangeNo;
@@ -137,7 +154,7 @@ internal sealed class ShopWriter
         _location ??= _stock.EnsureDefaultLocation(Unit, ShopId);
         ShopRefusal.Unless(Math.Abs((decimal)article.StockScaled + signedScaled) <= 1000m * TradeMath.LargestQuantity, ShopErrors.InvalidField);
         _stock.Post(Unit, ShopId, Guid.Parse(articleId), _location.Value, _request.Actor.Id, kind, signedScaled, reason, _request.CommandId, UtcNow, null, documentId);
-        Save(ShopTables.Articles, article);
+        Write(ShopTables.Articles, article);
     }
 
     /// <summary>Moves the balance of a client or supplier; the account line and the running total are written together.</summary>

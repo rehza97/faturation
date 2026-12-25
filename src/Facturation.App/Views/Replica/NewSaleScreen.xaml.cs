@@ -7,14 +7,18 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Facturation.App.Resources;
+using Facturation.App.Services;
+using Facturation.App.Views.Replica.Baskets;
 using Facturation.App.Views.Replica.Documents;
 using Facturation.App.Views.Replica.Screens;
+using Facturation.Contracts.Security;
 
 namespace Facturation.App.Views.Replica;
 
 /// <summary>
 /// The new-sale screen, also used for a customer return. It holds four baskets, one per client being served.
-/// A finished sale is saved by the service (see <see cref="ShopDesk"/>); the basket is emptied only once it is.
+/// A finished sale is saved by the service (see <see cref="ShopDesk"/>); the basket is emptied only once it is. Until then the baskets are kept on
+/// the disk after every change (see <see cref="BasketFile"/>), so they come back when the screen is opened again.
 /// </summary>
 public partial class NewSaleScreen : UserControl
 {
@@ -23,12 +27,15 @@ public partial class NewSaleScreen : UserControl
     /// <summary>The share of the list width each column takes (list, reference, family, quantity, price).</summary>
     private static readonly double[] ColumnShares = { 0.436, 0.131, 0.199, 0.094, 0.131 };
 
-    private readonly List<SaleLine>[] _baskets = Enumerable.Range(0, BasketCount).Select(_ => new List<SaleLine>()).ToArray();
-    private readonly ShopParty[] _clients = Enumerable.Repeat(ShopParty.Anonymous, BasketCount).ToArray();
-    private readonly decimal[] _discounts = new decimal[BasketCount];
+    private readonly Baskets.Basket[] _baskets = Enumerable.Range(0, BasketCount).Select(_ => new Baskets.Basket()).ToArray();
+    private readonly List<string> _restored = new();
     private readonly bool _isReturn;
     private readonly TradeDocument _oldNote;
     private int _current;
+    private bool _keepsBaskets;
+    private TradeDocument _lastSale;
+    private decimal _lastReceived;
+    private bool _lastTicketGiven;
 
     /// <summary>Creates the sale screen.</summary>
     public NewSaleScreen()
@@ -55,41 +62,55 @@ public partial class NewSaleScreen : UserControl
         else
         {
             ShowNoteNumber();
+            RestoreBaskets();
         }
 
+        LeaveOutRefused();
         Articles.SelectedIndex = 0;
-        ClientBox.SelectedItem = _clients[_current];
         SaleDate.Text = DateTime.Now.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
-        ShowBasket(null);
+        ChooseBasket(_current);
+        _keepsBaskets = !isReturn;
+        KeepBaskets();
         Loaded += OnLoaded;
     }
 
-    private List<SaleLine> Lines => _baskets[_current];
+    private List<SaleLine> Lines => _baskets[_current].Lines;
 
-    private ShopParty Client => _clients[_current];
+    private ShopParty Client => _baskets[_current].Client;
 
     private decimal BasketTotal => Lines.Sum(l => l.Total);
 
     /// <summary>The total after the discount on the whole sale; a discount never goes below zero.</summary>
     private decimal NetTotal => _isReturn ? BasketTotal : BasketTotal - Discount;
 
-    private decimal Discount => decimal.Round(Math.Min(_discounts[_current], Math.Max(0m, BasketTotal)), 2, MidpointRounding.AwayFromZero);
+    private decimal Discount => decimal.Round(Math.Min(_baskets[_current].Discount, Math.Max(0m, BasketTotal)), 2, MidpointRounding.AwayFromZero);
 
     private Window Host => Window.GetWindow(this);
 
-    /// <summary>The catalogue in the order chosen in the settings.</summary>
-    private static List<ShopArticle> ArticlesInOrder() => (ShopSettings.Number("SortSale") switch
+    /// <summary>Hides the discounts from somebody who may not give any, and the margin and profit from somebody who may not see costs.</summary>
+    private void LeaveOutRefused()
+    {
+        var (mayDiscount, seesCosts) = (Access.May(RightsCatalog.Discount), Access.May(RightsCatalog.SeeCosts));
+        PercentOff.IsEnabled = DiscountArea.IsEnabled = mayDiscount;
+        PercentMargin.IsEnabled = mayDiscount && seesCosts;
+        ProfitArea.Visibility = seesCosts ? Visibility.Visible : Visibility.Collapsed;
+        Arrival.Visibility = Access.May(RightsCatalog.Buy) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>The catalogue in the order chosen in the settings, without the families this person may not sell.</summary>
+    private List<ShopArticle> ArticlesInOrder() => (ShopSettings.Number("SortSale") switch
     {
         1 => ShopArticle.All.OrderBy(a => a.Family).ThenBy(a => a.Name),
         2 => ShopArticle.All.OrderBy(a => a.Name),
         3 => ShopArticle.All.OrderBy(a => a.Location).ThenBy(a => a.Name),
         _ => ShopArticle.All.AsEnumerable(),
-    }).ToList();
+    }).Where(a => !IsRefused(a)).ToList();
 
     /// <summary>Hides what a return does not use. From an old note, only that note's article and client can be used.</summary>
     private void ShowAsReturn()
     {
         TitleText.Text = Texts.Get("Return2.Title");
+        LastTicket.Visibility = Visibility.Collapsed;
         DeliveryNo.Text = _oldNote?.Number ?? string.Empty;
         InvoiceNo.Text = string.Empty;
         foreach (UIElement item in HeaderCanvas.Children)
@@ -107,16 +128,23 @@ public partial class NewSaleScreen : UserControl
         if (_oldNote != null)
         {
             Articles.ItemsSource = _oldNote.Lines.Where(l => l.Delivered).Select(l => l.Article).Distinct().ToList();
-            _clients[0] = _oldNote.Party;
+            _baskets[0].Client = _oldNote.Party;
             ClientBox.IsEnabled = false;
             PickClient.IsEnabled = false;
         }
     }
 
-    /// <summary>A sale screen already filled with the lines of a quote.</summary>
+    /// <summary>A sale screen with the lines of a quote in its first free basket, or null when all are in use.</summary>
     internal static NewSaleScreen FromQuote(TradeDocument quote)
     {
         var screen = new NewSaleScreen();
+        var free = Array.FindIndex(screen._baskets, b => b.Lines.Count == 0);
+        if (free < 0)
+        {
+            return null;
+        }
+
+        screen.ChooseBasket(free);
         screen.ClientBox.SelectedItem = quote.Party;
         foreach (var line in quote.Lines)
         {
@@ -125,6 +153,38 @@ public partial class NewSaleScreen : UserControl
 
         screen.ShowBasket(null);
         return screen;
+    }
+
+    /// <summary>Takes back the baskets this person left when the screen, the program or the PC was closed.</summary>
+    private void RestoreBaskets()
+    {
+        if (BasketFile.Current?.Load(ShopBook.User) is not { } saved)
+        {
+            return;
+        }
+
+        foreach (var (basket, kept) in _baskets.Zip(saved.Baskets, (b, s) => (b, s)))
+        {
+            _restored.AddRange(basket.Restore(kept));
+        }
+
+        _current = Math.Max(0, Math.Min(BasketCount - 1, saved.Current));
+    }
+
+    /// <summary>Writes the baskets on the disk, and shows in bold which ones are in use.</summary>
+    private void KeepBaskets()
+    {
+        if (!_keepsBaskets)
+        {
+            return;
+        }
+
+        for (var i = 0; i < BasketCount; i++)
+        {
+            ((CheckBox)BasketChoices.Children[i]).FontWeight = _baskets[i].Lines.Count > 0 ? FontWeights.Bold : FontWeights.Normal;
+        }
+
+        BasketFile.Current?.Save(ShopBook.User, new SavedBaskets { Current = _current, Baskets = _baskets.Select(b => b.ToSaved()).ToList() });
     }
 
     private void ShowNoteNumber()
@@ -154,10 +214,29 @@ public partial class NewSaleScreen : UserControl
         ArticleCount.Text = Lines.Sum(l => l.SignedQuantity).ToString("0.###", CultureInfo.InvariantCulture);
         Total.Text = ScreenAmounts.Format(NetTotal);
         var cost = Lines.Sum(l => l.SignedQuantity * l.Article.ProfitCost);
-        var profit = NetTotal - cost;
+        var profit = NetTotal - VatInside() - cost;
         var margin = cost == 0 ? 0m : Math.Round(profit * 100m / cost, 2);
         ProfitDetail.Text = Texts.Format("Sale2.ProfitLine", ScreenAmounts.WithSymbol(profit), margin.ToString("0.##", CultureInfo.InvariantCulture));
+        KeepBaskets();
     }
+
+    /// <summary>The VAT inside the total, which is no profit. Zero when the prices are before tax.</summary>
+    private decimal VatInside()
+    {
+        if (!HoldsVat)
+        {
+            return 0m;
+        }
+
+        var vat = ShopTaxes.Vat(Lines.Select(l => new TaxedAmount(Math.Abs(l.Total), l.Article.VatRate)), _isReturn ? 0m : Discount, true);
+        return _isReturn ? -vat : vat;
+    }
+
+    /// <summary>True when the prices of this basket hold the VAT: as on the old note in a return, otherwise as the settings say.</summary>
+    private bool HoldsVat => _oldNote?.IsTaxIncluded ?? ShopTaxes.PricesHoldVat;
+
+    /// <summary>True for an article of a family this person may not sell. A return is always possible.</summary>
+    private bool IsRefused(ShopArticle article) => !_isReturn && !Access.MaySell(article.Family);
 
     /// <summary>Puts an article in the basket; an article that is already there gets one more.</summary>
     private void AddArticle(ShopArticle article)
@@ -185,7 +264,7 @@ public partial class NewSaleScreen : UserControl
         }
 
         var margin = ScreenAmounts.ParseOrZero(PercentMargin.Text);
-        var price = margin > 0 ? article.Cost * (1m + margin / 100m) : article.NetPrice * (1m - Math.Min(100m, ScreenAmounts.ParseOrZero(PercentOff.Text)) / 100m);
+        var price = margin > 0 ? ShopTaxes.ToCatalogue(article.Cost * (1m + margin / 100m), article.VatRate) : article.NetPrice * (1m - Math.Min(100m, ScreenAmounts.ParseOrZero(PercentOff.Text)) / 100m);
         return decimal.Round(price, 2, MidpointRounding.AwayFromZero);
     }
 
@@ -209,7 +288,7 @@ public partial class NewSaleScreen : UserControl
     private void OnDiscountOk(object sender, RoutedEventArgs e)
     {
         var typed = ScreenAmounts.ParseOrZero(DiscountBox.Text);
-        _discounts[_current] = Equals(DiscountUnit.Content, "%") ? decimal.Round(BasketTotal * Math.Min(100m, typed) / 100m, 2, MidpointRounding.AwayFromZero) : typed;
+        _baskets[_current].Discount = Equals(DiscountUnit.Content, "%") ? decimal.Round(BasketTotal * Math.Min(100m, typed) / 100m, 2, MidpointRounding.AwayFromZero) : typed;
         ShowBasket(Basket.SelectedItem as SaleLine);
     }
 
@@ -217,7 +296,7 @@ public partial class NewSaleScreen : UserControl
     {
         _current = index;
         DiscountUnit.Content = ShopSettings.Text("Symbol");
-        DiscountBox.Text = _discounts[index].ToString("0.##", CultureInfo.InvariantCulture);
+        DiscountBox.Text = _baskets[index].Discount.ToString("0.##", CultureInfo.InvariantCulture);
         for (var i = 0; i < BasketChoices.Children.Count; i++)
         {
             ((CheckBox)BasketChoices.Children[i]).IsChecked = i == index;
@@ -230,7 +309,8 @@ public partial class NewSaleScreen : UserControl
     private void EmptyBasket()
     {
         Lines.Clear();
-        _discounts[_current] = 0m;
+        _baskets[_current].Discount = 0m;
+        _baskets[_current].SaleMoment = null;
         DiscountBox.Text = "0";
         ClientBox.SelectedItem = _isReturn || ShopSettings.IsOn("KeepClient") ? Client : ShopParty.Anonymous;
         ShowBasket(null);
@@ -256,7 +336,14 @@ public partial class NewSaleScreen : UserControl
     {
         Loaded -= OnLoaded;
         Host.PreviewKeyDown += OnShortcut;
+        if (_restored.Count > 0)
+        {
+            Dispatcher.BeginInvoke(new Action(() => ScreenCatalog.Notify(Host, string.Join("\n", _restored.Distinct().Take(4)))));
+        }
     }
+
+    /// <summary>True when the cursor is in the code box and nothing is being typed there: it is empty, or still shows the last scan, selected.</summary>
+    private bool IsCodeDone => CodeBox.IsKeyboardFocusWithin && CodeBox.SelectionLength == CodeBox.Text.Length;
 
     /// <summary>The keys written on the buttons. Space opens the till, except while typing in a box or choosing in a list of names.</summary>
     private void OnShortcut(object sender, KeyEventArgs e)
@@ -282,11 +369,15 @@ public partial class NewSaleScreen : UserControl
         {
             CancelBasket();
         }
+        else if (key == Key.F11 && LastTicket.IsEnabled)
+        {
+            GiveLastTicket();
+        }
         else if (key == Key.F10)
         {
             Articles.Focus();
         }
-        else if (key == Key.Space && e.OriginalSource is not (TextBox or ComboBox or ComboBoxItem or MenuItem or CheckBox))
+        else if (key == Key.Space && !e.IsRepeat && (IsCodeDone || e.OriginalSource is not (TextBox or ComboBox or ComboBoxItem or MenuItem or CheckBox)))
         {
             OpenTill();
         }
@@ -313,8 +404,17 @@ public partial class NewSaleScreen : UserControl
         }
 
         CodeBox.SelectAll();
+        CodeNote.Text = string.Empty;
+        if (article != null && IsRefused(article))
+        {
+            ScreenCatalog.Notify(Host, Texts.Get("Err.family_refused"));
+            return;
+        }
+
         if (article == null || !Articles.ItemsSource.Cast<ShopArticle>().Contains(article))
         {
+            // Words beside the box, not a window: the next article can be scanned at once.
+            CodeNote.Text = Texts.Format(article == null ? "Sale2.UnknownCode" : "Sale2.NotOnNote", CodeBox.Text.Trim());
             Beep("BeepUnknown");
             return;
         }
@@ -440,7 +540,7 @@ public partial class NewSaleScreen : UserControl
         var back = new TradeDocument(TradeKind.CustomerReturn, null, Client, TradeLines())
         {
             SourceNumber = _oldNote?.Number,
-            IsTaxIncluded = _oldNote?.IsTaxIncluded ?? false,
+            IsTaxIncluded = HoldsVat,
         };
         back.Discount = _oldNote == null ? 0m : ShopTaxes.Share(_oldNote.Discount, back.LinesTotal, _oldNote.LinesTotal);
         var refund = ScreenCatalog.Show(new RefundDialog(back, _oldNote), Host, 800, 590);
@@ -479,7 +579,7 @@ public partial class NewSaleScreen : UserControl
             return;
         }
 
-        var loss = ShopSettings.IsOn("AlertNoProfit") ? Lines.FirstOrDefault(l => l.UnitPrice <= l.Article.ProfitCost) : null;
+        var loss = ShopSettings.IsOn("AlertNoProfit") ? Lines.FirstOrDefault(l => ShopTaxes.WithoutVat(l.UnitPrice, l.Article.VatRate) <= l.Article.ProfitCost) : null;
         if (loss != null && !ScreenCatalog.Ask(Host, Texts.Format("Sale2.NoProfit", loss.Article.Name), yesIsDefault: false, warning: true))
         {
             return;
@@ -493,6 +593,8 @@ public partial class NewSaleScreen : UserControl
 
         var asked = new TradeDocument(TradeKind.Sale, null, payment.Client, TradeLines()) { Discount = Discount, Date = SaleMoment() };
         payment.CopyTo(asked);
+        _baskets[_current].SaleMoment = asked.Date;
+        KeepBaskets();
         var saved = await ShopDesk.RunAsync(Host, () => ShopDesk.RecordAsync(asked, payment.WantsInvoice, payment.CreditCode));
         if (saved == null)
         {
@@ -502,6 +604,7 @@ public partial class NewSaleScreen : UserControl
         EmptyBasket();
         ShowNoteNumber();
         ShowPapers(ShopBook.DocumentWith(saved), payment);
+        RememberTicket(ShopBook.DocumentWith(saved), payment);
     }
 
     private void ShowPapers(TradeDocument sale, PaymentDialog payment)
@@ -527,6 +630,22 @@ public partial class NewSaleScreen : UserControl
             ShowPreview(ShopDocuments.Invoice(new SalesInvoice(new[] { sale })), payment.Paper);
         }
     }
+
+    /// <summary>Keeps the sale just made, for a client who asks for the ticket after paying.</summary>
+    private void RememberTicket(TradeDocument sale, PaymentDialog payment)
+    {
+        (_lastSale, _lastReceived, _lastTicketGiven) = (sale, payment.Received, payment.WantsTicket);
+        LastTicket.IsEnabled = true;
+    }
+
+    /// <summary>Gives the ticket of the last sale. The first one is an original; every other one says that it is a copy.</summary>
+    private void GiveLastTicket()
+    {
+        PrintTicket(ShopDocuments.Ticket(_lastSale, _lastReceived, _lastTicketGiven));
+        _lastTicketGiven = true;
+    }
+
+    private void OnLastTicket(object sender, RoutedEventArgs e) => GiveLastTicket();
 
     private List<TradeLine> TradeLines() => Lines.Select(l => new TradeLine(l.Article, l.Quantity, l.UnitPrice, l.Article.ProfitCost, l.Delivered)).ToList();
 
@@ -564,7 +683,8 @@ public partial class NewSaleScreen : UserControl
 
     private void AddLines(IEnumerable<KeyValuePair<ShopArticle, decimal>> chosen)
     {
-        foreach (var (article, quantity) in (chosen ?? Enumerable.Empty<KeyValuePair<ShopArticle, decimal>>()).Select(c => (c.Key, c.Value)))
+        var all = (chosen ?? Enumerable.Empty<KeyValuePair<ShopArticle, decimal>>()).ToList();
+        foreach (var (article, quantity) in all.Where(c => !IsRefused(c.Key)).Select(c => (c.Key, c.Value)))
         {
             if (_oldNote != null && !Articles.ItemsSource.Cast<ShopArticle>().Contains(article))
             {
@@ -575,6 +695,12 @@ public partial class NewSaleScreen : UserControl
             AddArticle(article);
             Lines.First(l => l.Article == article).Quantity += quantity - 1m;
             ShowBasket(isNew ? null : Lines.First(l => l.Article == article));
+        }
+
+        var refused = all.Where(c => IsRefused(c.Key)).Select(c => c.Key.Name).ToList();
+        if (refused.Count > 0)
+        {
+            ScreenCatalog.Notify(Host, Texts.Format("Sale2.FamiliesLeftOut", string.Join(", ", refused.Take(3)), refused.Count));
         }
     }
 
@@ -604,7 +730,8 @@ public partial class NewSaleScreen : UserControl
             return;
         }
 
-        _clients[_current] = client;
+        _baskets[_current].Client = client;
+        KeepBaskets();
         ClientName.Text = client.Name;
         BalanceText.Text = client.Balance > 0 ? Texts.Format("Sale2.PositiveBalance", ScreenAmounts.WithSymbol(client.Balance)) : string.Empty;
     }

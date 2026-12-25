@@ -27,6 +27,26 @@ internal readonly struct TaxedAmount
 /// </summary>
 internal static class ShopTaxes
 {
+    /// <summary>True when the settings say that the sale prices of the catalogue already hold the VAT.</summary>
+    internal static bool PricesHoldVat => ShopSettings.Is("NotePrice", 2);
+
+    /// <summary>A sale price before tax, whatever the catalogue holds. Compare this one with a purchase price.</summary>
+    /// <param name="price">The price as in the catalogue.</param>
+    /// <param name="rate">The VAT rate in percent.</param>
+    internal static decimal WithoutVat(decimal price, decimal rate) => PricesHoldVat ? price - Vat(new[] { new TaxedAmount(price, rate) }, isInside: true) : price;
+
+    /// <summary>A sale price with tax, whatever the catalogue holds.</summary>
+    /// <param name="price">The price as in the catalogue.</param>
+    /// <param name="rate">The VAT rate in percent.</param>
+    internal static decimal WithVat(decimal price, decimal rate) => PricesHoldVat ? price : AddVat(price, rate);
+
+    /// <summary>A price worked out before tax, turned into a price as the catalogue holds them.</summary>
+    /// <param name="price">The price before tax.</param>
+    /// <param name="rate">The VAT rate in percent.</param>
+    internal static decimal ToCatalogue(decimal price, decimal rate) => PricesHoldVat ? AddVat(price, rate) : price;
+
+    private static decimal AddVat(decimal price, decimal rate) => decimal.Round(price * (1m + rate / 100m), 2);
+
     /// <summary>A quantity times a price, rounded to the centime.</summary>
     internal static decimal Line(decimal quantity, decimal price) => TradeMath.Line(ShopUnits.ToThousandths(quantity), ShopUnits.ToCentimes(price)) / 100m;
 

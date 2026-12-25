@@ -1,3 +1,7 @@
+using System;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Windows;
@@ -20,8 +24,30 @@ internal static class HelpScreens
         .Column(Texts.Get("Label.Quoi"), 300, a => a.What)
         .Total(Texts.Get("Label.Operations"), all => all.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
-    /// <summary>The short guide, which can be printed.</summary>
-    internal static void ShowGuide(Window owner) => DocumentPreview.Show(owner, new PrintModel
+    /// <summary>The user guide, installed beside the program (docs/guide).</summary>
+    private static string GuideFile => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Guide-utilisateur.pdf");
+
+    /// <summary>Opens the user guide. A PC that cannot show a PDF gets the short guide instead.</summary>
+    internal static void ShowGuide(Window owner)
+    {
+        try
+        {
+            if (File.Exists(GuideFile))
+            {
+                Process.Start(new ProcessStartInfo(GuideFile) { UseShellExecute = true })?.Dispose();
+                return;
+            }
+        }
+        catch (Win32Exception)
+        {
+            // No program for PDF files on this PC.
+        }
+
+        ShowShortGuide(owner);
+    }
+
+    /// <summary>The guide in seven lines, which can be printed.</summary>
+    private static void ShowShortGuide(Window owner) => DocumentPreview.Show(owner, new PrintModel
     {
         Title = Texts.Get("Label.Documentation"),
         Number = Texts.Get("Label.PriseEnMain"),
@@ -39,5 +65,5 @@ internal static class HelpScreens
 
     /// <summary>The name and version of the program.</summary>
     internal static void ShowAbout(Window owner) =>
-        ScreenCatalog.Notify(owner, Texts.Format("Label.FacturationCaisseVersionP0FonctionneSurCePCSansI", Assembly.GetExecutingAssembly().GetName().Version));
+        ScreenCatalog.Notify(owner, Texts.Format("Label.FacturationCaisseVersionP0FonctionneSurCePCSansI", Assembly.GetExecutingAssembly().GetName().Version.ToString(3)));
 }

@@ -4,8 +4,10 @@ using System.Globalization;
 using System.Linq;
 using System.Windows;
 using Facturation.App.Resources;
+using Facturation.App.Services;
 using Facturation.App.Views.Replica.Documents;
 using Facturation.App.Views.Replica.Lists;
+using Facturation.Contracts.Security;
 
 namespace Facturation.App.Views.Replica.Screens;
 
@@ -13,21 +15,16 @@ namespace Facturation.App.Views.Replica.Screens;
 internal static class AccountLists
 {
     /// <summary>The tabs of the payments window.</summary>
-    internal static RecordListDefinition[] All() => new[]
-    {
-        Situation(true),
-        Movements(true),
-        Situation(false),
-        Movements(false),
-        Barter(),
-    };
+    internal static RecordListDefinition[] All() => Access.May(RightsCatalog.Suppliers)
+        ? new[] { Situation(true), Movements(true), Situation(false), Movements(false), Barter() }
+        : new[] { Situation(true), Movements(true) };
 
     /// <summary>The account of one client or supplier, line by line.</summary>
     internal static RecordListDefinition Statement(ShopParty party, bool isClient) =>
         WithLines(
             new RecordListDefinition<AccountLine>("Statement", Texts.Format("Label.SituationP0", party.Name), () => ShopBook.Statement(party, isClient))
-                .Button("Pay", Texts.Get("Label.Versement"), ListTools.MoneyGlyph, ListTools.Green, w => PaymentDesk.Pay(w, party, isClient))
-                .Button("Settle", Texts.Get("Label.Solder"), "\uE73E", ListTools.Blue, w => PaymentDesk.Settle(w, party, isClient)),
+                .Button("Pay", Texts.Get("Label.Versement"), ListTools.MoneyGlyph, ListTools.Green, w => PaymentDesk.Pay(w, party, isClient)).Needs(RightsCatalog.Payments)
+                .Button("Settle", Texts.Get("Label.Solder"), "\uE73E", ListTools.Blue, w => PaymentDesk.Settle(w, party, isClient)).Needs(RightsCatalog.Payments),
             isClient)
             .Dated(l => l.Date, PeriodKind.All)
             .Filter(Texts.Get("Label.Operation"), Texts.Get("Debt2.Kinds"), 0, IsKind)
@@ -75,8 +72,8 @@ internal static class AccountLists
 
     /// <summary>The columns, buttons and sums every list of account lines has.</summary>
     private static RecordListDefinition<AccountLine> WithLines(RecordListDefinition<AccountLine> list, bool isClient) => list
-        .RowButton("Edit", Texts.Get("Label.Modifier"), ListTools.EditGlyph, "#2C7BB6", PaymentDesk.Correct)
-        .RowButton("Delete", Texts.Get("Label.Supprimer"), ListTools.RemoveGlyph, ListTools.Red, PaymentDesk.Remove)
+        .RowButton("Edit", Texts.Get("Label.Modifier"), ListTools.EditGlyph, "#2C7BB6", PaymentDesk.Correct).Needs(RightsCatalog.EditPayments)
+        .RowButton("Delete", Texts.Get("Label.Supprimer"), ListTools.RemoveGlyph, ListTools.Red, PaymentDesk.Remove).Needs(RightsCatalog.EditPayments)
         .RowButton("Document", Texts.Get("Label.VoirLeBon"), ListTools.DocumentGlyph, "#44546A", PaymentDesk.ShowSource, true)
         .When(l => l.Date)
         .Column(Texts.Get("Label.Utilisateur2"), 90, l => l.User)

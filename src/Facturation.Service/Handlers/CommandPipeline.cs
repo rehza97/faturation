@@ -8,6 +8,7 @@ using Facturation.Data.Repositories;
 using Facturation.Data.Unit;
 using Facturation.Platform.Reporting;
 using Facturation.Platform.Time;
+using Facturation.Service.Security;
 
 namespace Facturation.Service.Handlers;
 
@@ -23,19 +24,24 @@ public sealed class CommandPipeline
     private readonly Dictionary<string, ICommandHandler> _handlers;
     private readonly IClock _clock;
     private readonly ErrorReporter _reporter;
+    private readonly Func<CommandRequest, string> _licence;
     private readonly CommandReceiptRepository _receipts = new();
     private readonly AuditRepository _audit = new();
 
     // The service is the single writer: one command at a time, so a double click or a retry can never run beside the original (E29).
     private readonly object _writerLock = new();
 
-    /// <summary>Creates the pipeline. Two handlers for the same command name is a programming mistake and throws.</summary>
-    public CommandPipeline(ShopDatabase database, CommandPermissions permissions, IEnumerable<ICommandHandler> handlers, IClock clock, ErrorReporter reporter)
+    /// <summary>
+    /// Creates the pipeline. Two handlers for the same command name is a programming mistake and throws. <paramref name="licence"/> gives the
+    /// error code when the licence refuses a command, or null; without it no licence is asked.
+    /// </summary>
+    public CommandPipeline(ShopDatabase database, CommandPermissions permissions, IEnumerable<ICommandHandler> handlers, IClock clock, ErrorReporter reporter, Func<CommandRequest, string> licence = null)
     {
         _database = database;
         _permissions = permissions;
         _clock = clock;
         _reporter = reporter;
+        _licence = licence ?? (_ => null);
         _handlers = handlers.ToDictionary(handler => handler.Name, StringComparer.Ordinal);
     }
 
@@ -48,7 +54,7 @@ public sealed class CommandPipeline
             return Refuse(request, CommandErrors.UnknownCommand);
         }
 
-        if (!_permissions.IsAllowed(request.Actor.Role, request.Name))
+        if (!_permissions.IsAllowed(request.Actor.Role, request.Name, right => request.Actor.May(right)))
         {
             return Refuse(request, CommandErrors.PermissionDenied);
         }
@@ -83,6 +89,12 @@ public sealed class CommandPipeline
             return prior.IsSameRequest(request)
                 ? CommandOutcome.Replay(prior.ResultRef)
                 : CommandOutcome.Refused(CommandErrors.CommandIdReused);
+        }
+
+        // After the check for a retry: a sale that was saved stays saved, even if the licence ran out before its answer arrived.
+        if (_licence(request) is { } refusal)
+        {
+            return CommandOutcome.Refused(refusal);
         }
 
         var result = handler.Handle(unit, request);

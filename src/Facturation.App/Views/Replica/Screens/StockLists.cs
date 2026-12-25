@@ -6,6 +6,7 @@ using Facturation.App.Resources;
 using Facturation.App.Views.Replica.Forms;
 using Facturation.App.Views.Replica.Lists;
 using Facturation.App.Views.Replica.Photos;
+using Facturation.Contracts.Security;
 using Facturation.Contracts.Shop;
 
 namespace Facturation.App.Views.Replica.Screens;
@@ -19,8 +20,8 @@ internal static class StockLists
         var day = DateTime.Today;
         return new RecordListDefinition<StockLevel>("Stock", Texts.Get("Label.Stocks"), () => StockLevel.All(day))
             .Button("Date", Texts.Get("Label.AuDateDu"), "\uE787", ListTools.Blue, w => day = FormDialog.Ask(w, Texts.Get("Label.StockALaDateDu"), new[] { FormField.Date("Day", Texts.Get("Label.Date"), day) }, 1, 360, 220)?.Date("Day").Date ?? day)
-            .RowButton("Alert", Texts.Get("Label.ModifierSeuil"), "\uE7BA", "#FF9900", (w, s) => EditAlert(w, s.Article))
-            .RowButton("Trace", Texts.Get("Label.Trace"), ListTools.HistoryGlyph, "#44546A", (w, s) => ListTools.Open(w, Trace(s.Article)), true)
+            .RowButton("Alert", Texts.Get("Label.ModifierSeuil"), "\uE7BA", "#FF9900", (w, s) => EditAlert(w, s.Article)).Needs(RightsCatalog.EditArticles)
+            .RowButton("Trace", Texts.Get("Label.Trace"), ListTools.HistoryGlyph, "#44546A", (w, s) => ListTools.Open(w, Trace(s.Article)), true).Needs(RightsCatalog.StockMovements)
             .Filter(Texts.Get("Label.Stock"), Texts.Get("Label.TousDisponibleSousLeSeuil"), 0, (o, s) => o == 0 || (o == 1 ? s.Quantity > 0 : s.Quantity <= s.Article.ActiveAlertLevel))
             .Sort(Texts.Get("Label.ClasserPar"), Texts.Get("Label.OrdreAlphabetiquePlusVendusQuantiteRef"), 0, (o, all) => o switch
             {
@@ -37,13 +38,13 @@ internal static class StockLists
             .Quantity(Texts.Get("Label.QteS"), 70, s => s.Out)
             .Quantity(Texts.Get("Label.Qte"), 70, s => s.Quantity, s => ListTools.SignInk(s.Quantity), s => s.Quantity <= s.Article.ActiveAlertLevel ? "#FFC266" : "#70D0FF")
             .Quantity(Texts.Get("Label.Seuil"), 60, s => s.Article.ActiveAlertLevel ?? 0m)
-            .Amount(Texts.Get("Label.Valeur"), 110, s => s.Quantity * s.Article.Cost)
+            .Amount(Texts.Get("Label.Valeur"), 110, s => s.Quantity * s.Article.Cost).Needs(RightsCatalog.SeeCosts)
             .Explain("#FFC266", Texts.Get("Label.SeuilAtteint"))
             .Total(Texts.Get("Label.Entrees"), all => ScreenAmounts.Quantity(all.Sum(s => s.In)))
             .Total(Texts.Get("Label.Sorties"), all => ScreenAmounts.Quantity(all.Sum(s => s.Out)))
             .Total(Texts.Get("Label.EnStock"), all => ScreenAmounts.Quantity(all.Sum(s => s.Quantity)))
             .Sum(Texts.Get("Label.ValeurAuPrixDeVente"), s => s.Quantity * s.Article.NetPrice, ListTools.Green)
-            .Sum(Texts.Get("Label.ValeurAuPrixDAchatMoyen"), s => s.Quantity * s.Article.Cost, ListTools.Navy, true);
+            .Sum(Texts.Get("Label.ValeurAuPrixDAchatMoyen"), s => s.Quantity * s.Article.Cost, ListTools.Navy, true).Needs(RightsCatalog.SeeCosts);
     }
 
     /// <summary>The entries and exits, line by line and per article.</summary>
@@ -63,12 +64,12 @@ internal static class StockLists
         .Column(Texts.Get("Label.Ref"), 90, a => a.Reference)
         .Column(Texts.Get("Label.Designation"), 240, a => a.Name)
         .Column(ShopSettings.Text("ClassName1"), 120, a => a.Family)
-        .Amount(Texts.Get("Label.PrixDAchatMoyen"), 110, a => a.Cost)
+        .Amount(Texts.Get("Label.PrixDAchatMoyen"), 110, a => a.Cost).Needs(RightsCatalog.SeeCosts)
         .Amount(Texts.Get("Label.PrixDeVente"), 100, a => a.NetPrice)
         .Quantity(Texts.Get("Label.Qte"), 70, a => a.Stock, a => ListTools.SignInk(a.Stock), _ => "#70D0FF")
-        .Amount(Texts.Get("Label.Valeur"), 110, a => a.Stock * a.Cost)
+        .Amount(Texts.Get("Label.Valeur"), 110, a => a.Stock * a.Cost).Needs(RightsCatalog.SeeCosts)
         .Total(Texts.Get("Label.EnStock"), all => ScreenAmounts.Quantity(all.Sum(a => a.Stock)))
-        .Sum(Texts.Get("Label.ValeurDuStock"), a => a.Stock * a.Cost, ListTools.Navy, true);
+        .Sum(Texts.Get("Label.ValeurDuStock"), a => a.Stock * a.Cost, ListTools.Navy, true).Needs(RightsCatalog.SeeCosts);
 
     /// <summary>The corrections of the stock.</summary>
     internal static RecordListDefinition Journal() => new RecordListDefinition<StockAdjustment>("Journal", Texts.Get("Label.JournalDesModifications"), () => ShopBook.Adjustments)
@@ -81,13 +82,13 @@ internal static class StockLists
         .Quantity(Texts.Get("Label.QteAvant"), 70, a => a.Before)
         .Quantity(Texts.Get("Label.QteApres"), 70, a => a.After)
         .Quantity(Texts.Get("Label.Diff"), 60, a => a.Difference, a => ListTools.SignInk(a.Difference) ?? ListTools.Green)
-        .Amount(Texts.Get("Label.PrixDAchat"), 90, a => a.Cost)
-        .Amount(Texts.Get("Label.Montant"), 100, a => a.Difference * a.Cost, a => ListTools.SignInk(a.Difference))
+        .Amount(Texts.Get("Label.PrixDAchat"), 90, a => a.Cost).Needs(RightsCatalog.SeeCosts)
+        .Amount(Texts.Get("Label.Montant"), 100, a => a.Difference * a.Cost, a => ListTools.SignInk(a.Difference)).Needs(RightsCatalog.SeeCosts)
         .RowButton("Photos", Texts.Get("Photo.See"), "\uE722", "#C06000", (w, a) => PhotoViewer.Show(w, Texts.Format("Photo.OfArticle", a.Article.Name), ShopBook.PhotosOf(a.Id)), true)
         .Column(Texts.Get("Label.Motif"), 80, a => a.Reason)
         .Column(Texts.Get("Photo.See"), 60, a => ReturnLists.PhotoCount(ShopBook.PhotosOf(a.Id)), HorizontalAlignment.Center)
         .Column(Texts.Get("Label.Observation"), 160, a => a.Remark)
-        .Sum(Texts.Get("Label.Total"), a => a.Difference * a.Cost, ListTools.Red, true);
+        .Sum(Texts.Get("Label.Total"), a => a.Difference * a.Cost, ListTools.Red, true).Needs(RightsCatalog.SeeCosts);
 
     private static RecordListDefinition<StockMovement> MovementList(string key, string title, Func<IEnumerable<StockMovement>> records) => new RecordListDefinition<StockMovement>(key, title, records)
         .Dated(m => m.Date, key == "Trace" ? PeriodKind.All : PeriodKind.Day)
@@ -99,13 +100,13 @@ internal static class StockLists
         .Column(Texts.Get("Label.N"), 80, m => m.Number)
         .Column(Texts.Get("Label.ClientFournisseur"), 170, m => m.Name)
         .Column(Texts.Get("Label.Entrees"), 70, m => m.Quantity > 0 ? ScreenAmounts.Quantity(m.Quantity) : string.Empty, HorizontalAlignment.Center, _ => ListTools.Red)
-        .Column(Texts.Get("Label.PrixDAchat"), 90, m => m.Quantity > 0 ? ScreenAmounts.Format(m.Cost) : string.Empty, HorizontalAlignment.Right, _ => ListTools.Red)
+        .Column(Texts.Get("Label.PrixDAchat"), 90, m => m.Quantity > 0 ? ScreenAmounts.Format(m.Cost) : string.Empty, HorizontalAlignment.Right, _ => ListTools.Red).Needs(RightsCatalog.SeeCosts)
         .Column(Texts.Get("Label.Sorties"), 70, m => m.Quantity < 0 ? ScreenAmounts.Quantity(-m.Quantity) : string.Empty, HorizontalAlignment.Center, _ => "#008080")
         .Column(Texts.Get("Label.PrixDeVente"), 90, m => m.Quantity < 0 ? ScreenAmounts.Format(m.Price) : string.Empty, HorizontalAlignment.Right, _ => "#008080")
         .Total(Texts.Get("Label.Entrees"), all => ScreenAmounts.Quantity(all.Where(m => m.Quantity > 0).Sum(m => m.Quantity)), ListTools.Red)
         .Total(Texts.Get("Label.Sorties"), all => ScreenAmounts.Quantity(-all.Where(m => m.Quantity < 0).Sum(m => m.Quantity)), "#008080")
-        .Sum(Texts.Get("Label.ValeurDesEntrees"), m => m.Quantity > 0 ? m.Quantity * m.Cost : 0m)
-        .Sum(Texts.Get("Label.Consommation"), m => m.Quantity < 0 ? -m.Quantity * m.Cost : 0m)
+        .Sum(Texts.Get("Label.ValeurDesEntrees"), m => m.Quantity > 0 ? m.Quantity * m.Cost : 0m).Needs(RightsCatalog.SeeCosts)
+        .Sum(Texts.Get("Label.Consommation"), m => m.Quantity < 0 ? -m.Quantity * m.Cost : 0m).Needs(RightsCatalog.SeeCosts)
         .Sum(Texts.Get("Label.ValeurDesSorties"), m => m.Quantity < 0 ? -m.Quantity * m.Price : 0m, ListTools.Navy, true);
 
     private static RecordListDefinition StockCard() => new RecordListDefinition<StockCardLine>("StockCard", Texts.Get("Label.MouvementsDesStocks"))

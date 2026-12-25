@@ -22,6 +22,7 @@ internal static class ShopTables
     internal static readonly ShopTable<PhotoRow> Photos = new("proof_photo");
     internal static readonly ShopTable<NameRow> Names = new("shop_name");
     internal static readonly ShopTable<ActivityRow> Activity = new("activity");
+    internal static readonly ShopTable<PriceChangeRow> PriceChanges = new("price_change");
     internal static readonly ShopTable<PurchaseVersionRow> PurchaseVersions = new("purchase_version");
     internal static readonly ShopTable<PurchaseCostRow> PurchaseCosts = new("purchase_cost");
 }

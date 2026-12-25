@@ -8,7 +8,7 @@ namespace Facturation.Platform.Paths;
 /// The App and the Service share one machine-wide folder so they share one error queue and one installation identity.
 /// Who may write where (set by the installer, installer/facturation.iss):
 /// <list type="bullet">
-/// <item><see cref="LogsFolder"/> and <see cref="ErrorQueueFolder"/>: the Users group may write (the App runs as the cashier).</item>
+/// <item><see cref="LogsFolder"/>, <see cref="ErrorQueueFolder"/> and <see cref="BasketsFolder"/>: the Users group may write (the App runs as the cashier).</item>
 /// <item><see cref="IncomingBackupsFolder"/>: the Users group may write; <see cref="BackupsFolder"/>: it may only read.</item>
 /// <item><see cref="DataFolder"/> (the database): SYSTEM and Administrators only.</item>
 /// <item>The root, <see cref="SettingsFile"/> and <see cref="InstallationIdFile"/>: Users may only read. The installer writes the last two.</item>
@@ -31,6 +31,12 @@ public sealed class AppPaths
     /// <summary>The encrypted shop database (only the Service opens it).</summary>
     public string DatabaseFile => Path.Combine(DataFolder, "shop.db");
 
+    /// <summary>The licence of this PC, locked for this PC.</summary>
+    public string LicenceFile => Path.Combine(DataFolder, "licence.dat");
+
+    /// <summary>Downloaded installers. Inside the locked folder, so nobody can change a file between its check and its start.</summary>
+    public string UpdatesFolder => Path.Combine(DataFolder, "updates");
+
     /// <summary>Rotating log files.</summary>
     public string LogsFolder => Path.Combine(RootFolder, "logs");
 
@@ -42,6 +48,9 @@ public sealed class AppPaths
 
     /// <summary>Where the App puts a backup from elsewhere for the service to read. The Users group may write.</summary>
     public string IncomingBackupsFolder => Path.Combine(RootFolder, "backups-incoming");
+
+    /// <summary>The unfinished baskets of each cashier. The Users group may write (the App runs as the cashier).</summary>
+    public string BasketsFolder => Path.Combine(RootFolder, "baskets");
 
     /// <summary>Machine settings (cloud address, shop name).</summary>
     public string SettingsFile => Path.Combine(RootFolder, "settings.json");
@@ -62,5 +71,6 @@ public sealed class AppPaths
         Directory.CreateDirectory(ErrorQueueFolder);
         Directory.CreateDirectory(BackupsFolder);
         Directory.CreateDirectory(IncomingBackupsFolder);
+        Directory.CreateDirectory(BasketsFolder);
     }
 }

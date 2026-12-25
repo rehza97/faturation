@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Facturation.Contracts.Security;
 using Facturation.Contracts.Shop;
 using Facturation.Core.Domain.Stock;
 
@@ -83,6 +84,7 @@ internal static class ArticleCommands
     internal static string SaveName(ShopWriter shop, SaveNamePayload payload)
     {
         var name = ShopWriter.Clean(payload.Name);
+        shop.Need(payload.Kind == Family ? RightsCatalog.EditArticles : RightsCatalog.Expenses);
         ShopRefusal.Unless(name.Length > 0 && payload.Kind is Family or MoneyCommands.ExpenseType, ShopErrors.InvalidField);
         if (name == payload.OldName)
         {
@@ -106,6 +108,7 @@ internal static class ArticleCommands
     /// <summary>Removes a family without articles, or an expense type.</summary>
     internal static string RemoveName(ShopWriter shop, SaveNamePayload payload)
     {
+        shop.Need(payload.Kind == Family ? RightsCatalog.EditArticles : RightsCatalog.Expenses);
         var row = FindName(shop, payload.Kind, payload.Name) ?? throw new ShopRefusal(ShopErrors.NotFound);
         ShopRefusal.Unless(payload.Kind != Family || shop.Where(ShopTables.Articles, "family=@p0 AND active=1", row.Name).Count == 0, ShopErrors.InUse);
         row.Active = false;
@@ -143,6 +146,12 @@ internal static class ArticleCommands
         ShopRefusal.Unless(item != null, ShopErrors.InvalidField);
         var old = item.Id == null ? null : shop.Get(ShopTables.Articles, item.Id);
         ShopRefusal.Unless(old == null || old.Active, ShopErrors.NotFound);
+        if (!shop.May(RightsCatalog.SeeCosts))
+        {
+            // The person was never shown the costs, so what the screen sent about them means nothing.
+            (item.CostMinor, item.LastCostMinor) = (old?.CostMinor ?? 0, old?.LastCostMinor ?? 0);
+        }
+
         CheckFields(item);
         CheckCodes(shop, item);
         item.Active = true;

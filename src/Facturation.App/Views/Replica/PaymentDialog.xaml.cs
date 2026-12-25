@@ -5,9 +5,11 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Facturation.App.Resources;
+using Facturation.App.Services;
 using Facturation.App.Views.Replica.Documents;
 using Facturation.App.Views.Replica.Forms;
 using Facturation.App.Views.Replica.Screens;
+using Facturation.Contracts.Security;
 
 namespace Facturation.App.Views.Replica;
 
@@ -35,16 +37,21 @@ public partial class PaymentDialog : UserControl
         _discount = discount;
         _basketTotal = lines.Sum(l => l.Amount) - discount;
         InitializeComponent();
+        KindInvoice.IsEnabled = Access.May(RightsCatalog.MakeInvoice);
         PriceWithVat.IsChecked = ShopSettings.Is("NotePrice", 1);
         PriceTaxIncluded.IsChecked = ShopSettings.Is("NotePrice", 2);
         KeepChange.IsChecked = !ShopSettings.IsOn("GiveChange");
-        KindTicket.IsChecked = ShopSettings.IsOn("PrintTicket");
+        KindNote.IsChecked = ShopSettings.IsOn("NoteAfterSale");
+
+        // Proposed only when it can go to a printer or the shop wants to see it: otherwise every sale would open a window for nothing.
+        KindTicket.IsChecked = ShopSettings.IsOn("PrintTicket") && (ShopSettings.IsOn("TicketPreview") || ShopSettings.Text("TicketPrinter").Length > 0);
         PaidBox.Text = ScreenAmounts.Format(0m);
         MyBank.ItemsSource = ShopBook.Accounts;
         MyAccount.ItemsSource = ShopBook.Accounts;
         MyAccount.SelectedItem = ShopBook.Accounts.FirstOrDefault();
         ClientBox.ItemsSource = ShopParty.Clients;
         ClientBox.SelectedItem = client;
+        PreviewKeyDown += OnTicketKey;
         Loaded += (_, _) => PaidBox.Focus();
     }
 
@@ -183,6 +190,17 @@ public partial class PaymentDialog : UserControl
                 PaidBox.Text = Paid == 0 ? ScreenAmounts.Format(Due) : PaidBox.Text;
                 OnValidate(sender, e);
             }
+        }
+    }
+
+    /// <summary>"T" gives or takes back the ticket, because only some clients want one. In a box for words it stays a letter.</summary>
+    private void OnTicketKey(object sender, KeyEventArgs e)
+    {
+        var isWriting = e.OriginalSource is TextBox box && box != PaidBox;
+        if (e.Key == Key.T && !e.IsRepeat && Keyboard.Modifiers == ModifierKeys.None && !isWriting && e.OriginalSource is not ComboBox)
+        {
+            KindTicket.IsChecked = KindTicket.IsChecked != true;
+            e.Handled = true;
         }
     }
 

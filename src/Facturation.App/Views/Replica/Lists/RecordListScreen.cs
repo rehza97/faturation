@@ -8,8 +8,10 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using Facturation.App.Resources;
+using Facturation.App.Services;
 using Facturation.App.Views.Replica.Documents;
 using Facturation.App.Views.Shared;
+using Facturation.Contracts.Security;
 
 namespace Facturation.App.Views.Replica.Lists;
 
@@ -157,12 +159,14 @@ internal sealed class RecordListScreen : UserControl
     private StackPanel BuildTrailing()
     {
         var close = ToolButton("Close", Texts.Get("Label.Fermer"), "\uE711", "#E5484D", () => _frame.RequestClose());
+        var excel = ToolButton("Excel", Texts.Get("Label.Excel"), "\uE8A5", "#1D7A46", ExportToExcel);
+        excel.Visibility = Access.May(RightsCatalog.Excel) ? Visibility.Visible : Visibility.Collapsed;
         return new StackPanel
         {
             Orientation = Orientation.Horizontal,
             Children =
             {
-                ToolButton("Excel", Texts.Get("Label.Excel"), "\uE8A5", "#1D7A46", ExportToExcel),
+                excel,
                 ToolButton("Print", Texts.Get("Label.Imprimer"), "\uE749", "#44546A", PrintList),
                 close,
             },

@@ -6,6 +6,7 @@ using Facturation.App.Resources;
 using Facturation.App.Views.Replica.Documents;
 using Facturation.App.Views.Replica.Forms;
 using Facturation.App.Views.Replica.Lists;
+using Facturation.Contracts.Security;
 
 namespace Facturation.App.Views.Replica.Screens;
 
@@ -22,7 +23,7 @@ internal static class SalesLists
         .Column(Texts.Get("Label.Designation"), 240, l => l.Article.Name)
         .Column(ShopSettings.Text("ClassName1"), 110, l => l.Article.Family)
         .Quantity(Texts.Get("Label.Qte"), 60, l => l.Quantity)
-        .Amount(Texts.Get("Label.PrixDAchat"), 100, l => l.Cost)
+        .Amount(Texts.Get("Label.PrixDAchat"), 100, l => l.Cost).Needs(RightsCatalog.SeeCosts)
         .Amount(Texts.Get("Label.PrixDeVente"), 100, l => l.Price)
         .Amount(Texts.Get("Label.Total"), 110, l => l.Quantity * (document.IsWithSupplier ? l.Cost : l.Price))
         .Total(Texts.Get("Label.Quantites"), all => ScreenAmounts.Quantity(all.Sum(l => l.Quantity)))
@@ -35,10 +36,10 @@ internal static class SalesLists
         .OnTab(Texts.Get("Label.BonsDeLivraison"))
         .WithBand(ListTools.GreyBand)
         .Dated(d => d.Date, PeriodKind.Day)
-        .RowButton("Edit", Texts.Get("Label.Modifier"), ListTools.EditGlyph, "#2C7BB6", EditNote)
-        .RowButton("Cancel", Texts.Get("Label.Annuler"), ListTools.RemoveGlyph, ListTools.Blue, CancelNote)
-        .RowButton("Invoice", Texts.Get("Label.BLToFacture"), ListTools.DocumentGlyph, ListTools.Green, (w, d) => MakeInvoice(w, d, false))
-        .RowButton("Group", Texts.Get("Label.GrouperBL"), "\uE8F1", "#C000B0", (w, d) => MakeInvoice(w, d, true))
+        .RowButton("Edit", Texts.Get("Label.Modifier"), ListTools.EditGlyph, "#2C7BB6", EditNote).Needs(RightsCatalog.EditSales)
+        .RowButton("Cancel", Texts.Get("Label.Annuler"), ListTools.RemoveGlyph, ListTools.Blue, CancelNote).Needs(RightsCatalog.EditSales)
+        .RowButton("Invoice", Texts.Get("Label.BLToFacture"), ListTools.DocumentGlyph, ListTools.Green, (w, d) => MakeInvoice(w, d, false)).Needs(RightsCatalog.MakeInvoice)
+        .RowButton("Group", Texts.Get("Label.GrouperBL"), "\uE8F1", "#C000B0", (w, d) => MakeInvoice(w, d, true)).Needs(RightsCatalog.MakeInvoice)
         .RowButton("Items", Texts.Get("Label.Articles"), ListTools.DetailsGlyph, "#333B47", (w, d) => ListTools.Open(w, LinesOf(d)), true)
         .RowButton("Document", Texts.Get("Label.VoirLeBon"), "\uE7C3", "#44546A", (w, d) => DocumentPreview.Show(w, ShopDocuments.DeliveryNote(d)))
         .RowButton("Ticket", Texts.Get("Ticket.Again"), "\uE749", "#7A4FA0", (w, d) => DocumentPreview.Show(w, ShopDocuments.Ticket(d, isCopy: true)))
@@ -59,7 +60,7 @@ internal static class SalesLists
         .Amount(Texts.Get("Debt2.Left"), 90, ShopBook.LeftOn, d => ShopBook.LeftOn(d) > 0 ? ListTools.Red : null)
         .Explain("#D00000", Texts.Get("Label.Annule")).Explain("#0E8A3A", Texts.Get("Label.Remise")).Explain("#70D0FF", Texts.Get("Label.Regle"))
         .Sum(Texts.Get("Label.TotalDesRemises"), d => d.Discount)
-        .Sum(Texts.Get("Label.Benefice"), d => d.Profit, ListTools.Green)
+        .Sum(Texts.Get("Label.Benefice"), d => d.Profit, ListTools.Green).Needs(RightsCatalog.SeeCosts)
         .Sum(Texts.Get("Label.MontantTotal"), d => d.Gross, ListTools.Navy, true)
         .Sum(Texts.Get("Label.TotalVerse"), ShopBook.PaidOn)
         .Sum(Texts.Get("Debt2.Left"), ShopBook.LeftOn, ListTools.Red);
@@ -68,7 +69,7 @@ internal static class SalesLists
         .OnTab(Texts.Get("Label.Factures"))
         .WithBand(ListTools.GreyBand)
         .Dated(i => i.Date, PeriodKind.Day)
-        .RowButton("Cancel", Texts.Get("Label.Annuler"), ListTools.RemoveGlyph, ListTools.Blue, CancelInvoice)
+        .RowButton("Cancel", Texts.Get("Label.Annuler"), ListTools.RemoveGlyph, ListTools.Blue, CancelInvoice).Needs(RightsCatalog.EditSales)
         .RowButton("Document", Texts.Get("Label.VoirLaFacture"), "\uE7C3", "#44546A", (w, i) => DocumentPreview.Show(w, ShopDocuments.Invoice(i)), true)
         .Filter(Texts.Get("Label.Annulees"), Texts.Get("Label.NonOuiToutes"), 0, (o, i) => o == 2 || i.Cancelled == (o == 1))
         .Column(Texts.Get("Label.N"), 70, i => i.Number, HorizontalAlignment.Center, i => i.Cancelled ? ListTools.Red : null)

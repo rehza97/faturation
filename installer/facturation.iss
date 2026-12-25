@@ -1,10 +1,18 @@
 ; Facturation & Caisse - one installer, three modes (blueprint 3B): Combined, Server only, Client only.
-; Build:  ISCC.exe installer\facturation.iss   (after: dotnet build -c Release)
+; Build:  installer\build.ps1 (it builds the program first and passes the server address)
 ; The installer NEVER deletes shop data on uninstall. Data lives in C:\ProgramData\Facturation.
 ; Folder rights are described in src/Facturation.Platform/README.md ("who may write where").
 
 #define AppName "Facturation & Caisse"
-#define AppVersion "0.1.0"
+; The version comes from the built program (Directory.Build.props), so the two can never differ.
+#define AppVersion GetStringFileInfo("..\src\Facturation.Service\bin\Release\net48\win-x64\Facturation.Service.exe", "ProductVersion")
+#ifndef ServerAddress
+  #define ServerAddress ""
+#endif
+; "-testeurs" for a build that needs no activation, otherwise empty.
+#ifndef Suffix
+  #define Suffix ""
+#endif
 #define DataDir "{commonappdata}\Facturation"
 
 [Setup]
@@ -13,7 +21,10 @@ AppName={#AppName}
 AppVersion={#AppVersion}
 DefaultDirName={autopf}\Facturation
 OutputDir=..\dist
-OutputBaseFilename=FacturationSetup
+OutputBaseFilename=FacturationSetup-{#AppVersion}{#Suffix}
+VersionInfoVersion={#AppVersion}
+; PrepareToInstall stops the service and the program itself.
+CloseApplications=no
 PrivilegesRequired=admin
 ArchitecturesInstallIn64BitMode=x64compatible
 ArchitecturesAllowed=x64compatible
@@ -41,10 +52,11 @@ Name: "{autoprograms}\{#AppName}"; Filename: "{app}\app\Facturation.App.exe"; Co
 Name: "{autodesktop}\{#AppName}";  Filename: "{app}\app\Facturation.App.exe"; Components: app
 
 [Dirs]
-; Users may only READ the root. They may WRITE only where the App must write: logs and the error queue.
+; Users may only READ the root. They may WRITE only where the App must write: logs, the error queue and unfinished baskets.
 Name: "{#DataDir}";              Permissions: users-readexec
 Name: "{#DataDir}\logs";         Permissions: users-modify
 Name: "{#DataDir}\error-queue";  Permissions: users-modify
+Name: "{#DataDir}\baskets";      Permissions: users-modify; Components: app
 Name: "{#DataDir}\backups";          Permissions: users-readexec; Components: server
 Name: "{#DataDir}\backups-incoming"; Permissions: users-modify;   Components: server
 ; The database folder is created only on the server and locked down below (SYSTEM and Administrators only).
@@ -87,12 +99,41 @@ begin
     MsgBox('Facturation & Caisse nécessite .NET Framework 4.8. Installez les mises à jour de Windows puis relancez l''installation.', mbError, MB_OK);
 end;
 
+// Runs a Windows command without a window and waits for it. A refusal is not an error here: on a first installation there is no service to stop.
+procedure RunQuietly(const Name, Parameters: String);
+var
+  Code: Integer;
+begin
+  Exec(ExpandConstant('{sys}\') + Name, Parameters, '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
+// Their files cannot be replaced while they run. "net stop" waits until the service has really ended.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  RunQuietly('net.exe', 'stop FacturationService');
+  RunQuietly('taskkill.exe', '/F /IM Facturation.App.exe');
+  Result := '';
+end;
+
+// Whatever happened, also after an installation that was broken off, the shop must have its service again.
+procedure DeinitializeSetup;
+begin
+  RunQuietly('sc.exe', 'start FacturationService');
+end;
+
 procedure InitializeWizard;
 begin
   CloudPage := CreateInputQueryPage(wpSelectComponents, 'Serveur cloud',
     'Adresse du serveur cloud (facultatif)',
     'Les rapports d''erreurs et les sauvegardes sont envoyés à ce serveur. Laissez vide pour l''instant si vous ne la connaissez pas : elle pourra être ajoutée plus tard.');
   CloudPage.Add('Adresse (doit commencer par https://) :', False);
+  CloudPage.Values[0] := '{#ServerAddress}';
+end;
+
+// Testers have no server to name.
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := ('{#Suffix}' <> '') and (PageID = CloudPage.ID);
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;

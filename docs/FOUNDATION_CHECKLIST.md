@@ -49,19 +49,19 @@ Legend: **D** = desktop, **C** = cloud, **T** = acceptance tests from the bluepr
 - [x] C Licence references a plan; entitlement carries the plan values, signed
 - [x] C Endpoints: activate, validate, deactivate; seat cap is atomic, tested under a real Postgres race (T E71 E72 E73 E74 E75)  _(enroll = terminal pairing, built with section 4)_
 - [x] C Admin: customers, licences (create from plan, renew, suspend, rotate key), devices (revoke). API contract: LICENSING_API.md
-- [ ] D Activate online; store entitlement protected by DPAPI; verify signature offline (T E76)
-- [ ] D Re-verify on start and when reconnecting; offline-grace counter (T E47 E77 E78 E79)
-- [ ] D `LicenseState` object: Active / OfflineGrace / Expired -> applies `warn_only`, `block_selling` or `read_only`
-- [ ] D Screens and commands consult `LicenseState`; nothing else decides (T E77)
-- [ ] D Renewal / re-activation always allowed; data never deleted
+- [x] D Activate online; store entitlement protected by DPAPI; verify signature offline (T E76)  _(ADR 0026)_
+- [x] D Re-verify on start and when reconnecting; offline-grace counter (T E47 E77 E78 E79)  _(ADR 0026)_
+- [x] D `LicenseState` object: Active / OfflineGrace / Expired -> applies `warn_only`, `block_selling` or `read_only`  _(ADR 0026)_
+- [x] D Screens and commands consult `LicenseState`; nothing else decides (T E77)  _(ADR 0026)_
+- [x] D Renewal / re-activation always allowed; data never deleted  _(ADR 0026)_
 
 ## 6. Updates
-- [ ] C Release check requires an activated device (done) and honours plan update entitlement
+- [x] C Release check requires an activated device (done) and honours plan update entitlement  _(ADR 0026)_
 - [ ] D Check at PC start (when online); notification shown to the owner on sign-in
 - [ ] D Owner approval; download; verify signature **and** installer hash
 - [ ] D Install only with no open cash session and no running command (v1); host first, then clients **[v2]**
 - [ ] D Backup before migration; stop and roll back on failure (T E63 E129)
-- [ ] D Report update events to the cloud (notified / downloaded / installed / failed)
+- [x] D Report update events to the cloud (notified / downloaded / installed / failed)  _(ADR 0026)_
 - [ ] D Mandatory release: bounded postponement, blocking reminder afterwards
 
 ## 7. Backup, restore and sync

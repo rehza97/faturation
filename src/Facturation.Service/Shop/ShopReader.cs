@@ -1,16 +1,20 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Facturation.Contracts.Security;
 using Facturation.Contracts.Shop;
+using Facturation.Core.Commands;
 using Facturation.Data.Repositories;
 using Facturation.Data.Unit;
 using Facturation.Platform.Ipc;
+using Facturation.Service.Security;
 
 namespace Facturation.Service.Shop;
 
 /// <summary>
 /// Reads what changed in the shop since a screen last asked. One answer holds at most about half a megabyte, far under the message limit;
 /// "HasMore" says to ask again. Each answer starts with the tables other tables point at, so nothing points at a row that was not sent.
+/// Somebody who may not see costs never receives them: they are blanked here, not hidden on the screen.
 /// </summary>
 internal sealed class ShopReader
 {
@@ -30,15 +34,24 @@ internal sealed class ShopReader
     }
 
     /// <summary>Reads the next part.</summary>
-    internal static ShopChanges Read(UnitOfWork unit, Guid shopId, ShopChangesQuery query)
+    /// <param name="unit">The transaction.</param>
+    /// <param name="shopId">The shop.</param>
+    /// <param name="query">Where the screen is.</param>
+    /// <param name="actor">Who asks.</param>
+    internal static ShopChanges Read(UnitOfWork unit, Guid shopId, ShopChangesQuery query, ActorContext actor)
     {
+        var seesCosts = actor.May(RightsCatalog.SeeCosts);
         var reader = new ShopReader(unit, shopId, query.Cursors ?? new Dictionary<string, ShopCursor>());
         var changes = new ShopChanges();
         reader.Take("Names", ShopTables.Names, changes.Names);
         reader.Take("Accounts", ShopTables.Accounts, changes.Accounts);
         reader.Take("Parties", ShopTables.Parties, changes.Parties);
-        reader.Take("Articles", ShopTables.Articles, changes.Articles);
-        reader.Take("Documents", ShopTables.Documents, changes.Documents, documents => AddLines(unit, shopId, documents));
+        reader.Take("Articles", ShopTables.Articles, changes.Articles, articles => Blank(articles, seesCosts, HideCosts));
+        reader.Take("Documents", ShopTables.Documents, changes.Documents, documents =>
+        {
+            AddLines(unit, shopId, documents);
+            Blank(documents, seesCosts, HideCosts);
+        });
         reader.Take("Invoices", ShopTables.Invoices, changes.Invoices);
         reader.Take("Expenses", ShopTables.Expenses, changes.Expenses);
         reader.Take("Money", ShopTables.Money, changes.Money);
@@ -46,12 +59,43 @@ internal sealed class ShopReader
         reader.Take("Floats", ShopTables.Floats, changes.Floats);
         reader.Take("Closings", ShopTables.Closings, changes.Closings);
         reader.Take("BankLines", ShopTables.BankLines, changes.BankLines);
-        reader.Take("Counts", ShopTables.Counts, changes.Counts);
+        reader.Take("Counts", ShopTables.Counts, changes.Counts, counts => Blank(counts, seesCosts, c => c.CostMinor = 0));
         reader.Take("Photos", ShopTables.Photos, changes.Photos);
-        reader.Take("Activity", ShopTables.Activity, changes.Activity);
+        if (actor.May(RightsCatalog.ActivityLog))
+        {
+            reader.Take("Activity", ShopTables.Activity, changes.Activity);
+            reader.Take("Prices", ShopTables.PriceChanges, changes.Prices, prices => Blank(prices, seesCosts, p => p.CostBeforeMinor = p.CostAfterMinor = 0));
+        }
+
         changes.Cursors = reader._cursors;
         changes.HasMore = reader._hasMore;
         return changes;
+    }
+
+    private static void Blank<T>(List<T> rows, bool seesCosts, Action<T> hide)
+    {
+        if (!seesCosts)
+        {
+            rows.ForEach(hide);
+        }
+    }
+
+    private static void HideCosts(ArticleRow article) => article.CostMinor = article.LastCostMinor = 0;
+
+    /// <summary>On a document with a supplier every amount is a cost.</summary>
+    private static void HideCosts(DocumentRow document)
+    {
+        var isWithSupplier = document.Kind is "Purchase" or "SupplierReturn" or "Order";
+        foreach (var line in document.Lines)
+        {
+            line.CostMinor = 0;
+            line.PriceMinor = isWithSupplier ? 0 : line.PriceMinor;
+        }
+
+        if (isWithSupplier)
+        {
+            document.DiscountMinor = document.VatMinor = document.StampMinor = document.PaidMinor = 0;
+        }
     }
 
     /// <summary>Reads the lines of many documents in one go.</summary>

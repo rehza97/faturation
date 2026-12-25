@@ -14,6 +14,7 @@ internal static class PurchaseCosts
     /// <summary>Writes what a new purchase does to the costs of its articles. To be called before the stock moves.</summary>
     internal static void Add(ShopWriter shop, DocumentRow purchase)
     {
+        shop.Prices.Source = purchase.Number;
         foreach (var lines in purchase.Lines.GroupBy(l => l.ArticleId))
         {
             Append(shop, purchase.Id, lines);
@@ -25,6 +26,7 @@ internal static class PurchaseCosts
     /// <param name="purchase">The purchase with its new lines; no line at all when it is cancelled.</param>
     internal static void Replace(ShopWriter shop, DocumentRow purchase)
     {
+        shop.Prices.Source = purchase.Number;
         var known = shop.Where(ShopTables.PurchaseCosts, "document_id=@p0", purchase.Id).ToDictionary(r => r.ArticleId);
         foreach (var row in known.Values)
         {

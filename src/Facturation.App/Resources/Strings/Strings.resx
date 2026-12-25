@@ -1016,20 +1016,12 @@ Voulez-vous continuer ?</value></data>
   <data name="Label.AlerterALOuvertureCreancesEchues" xml:space="preserve"><value>Alerter à l'ouverture : créances échues</value></data>
   <data name="Label.AlerterALOuvertureSeuilAtteint" xml:space="preserve"><value>Alerter à l'ouverture : seuil atteint</value></data>
   <data name="Label.SauvegarderEnQuittant" xml:space="preserve"><value>Sauvegarder en quittant</value></data>
-  <data name="Label.GerantCaissierMagasinier" xml:space="preserve"><value>Gérant|Caissier|Magasinier</value></data>
   <data name="Label.DroitsDAcces" xml:space="preserve"><value>Droits d'accès</value></data>
-  <data name="Label.CesCasesNeBloquentEncoreRienLesVraisDroitsSontLe" xml:space="preserve"><value>Ces cases ne bloquent encore rien : les vrais droits sont les rôles des utilisateurs.</value></data>
   <data name="Label.Ventes" xml:space="preserve"><value>Ventes</value></data>
-  <data name="Label.NouvelleVenteHistoriqueDesVentesRetoursClientsAn" xml:space="preserve"><value>Nouvelle vente|Historique des ventes|Retours clients|Annuler un bon|Établir une facture|Faire une remise</value></data>
   <data name="Label.Achats" xml:space="preserve"><value>Achats</value></data>
-  <data name="Label.NouvelAchatHistoriqueDesAchatsRetoursFournisseur" xml:space="preserve"><value>Nouvel achat|Historique des achats|Retours fournisseurs|Supprimer un achat</value></data>
-  <data name="Label.StocksMouvementsInventaireModifierUneQuantiteMis" xml:space="preserve"><value>Stocks|Mouvements|Inventaire|Modifier une quantité|Mise à zéro</value></data>
   <data name="Label.Fichiers" xml:space="preserve"><value>Fichiers</value></data>
-  <data name="Label.ArticlesListeDesPrixFournisseursClientsVersement" xml:space="preserve"><value>Articles|Liste des prix|Fournisseurs|Clients|Versements|Caisse|Frais généraux|Commandes|Proformas|Banque</value></data>
   <data name="Label.Outils" xml:space="preserve"><value>Outils</value></data>
-  <data name="Label.ParametresMouchardImporterExcelExporterExcelSauv" xml:space="preserve"><value>Paramètres|Mouchard|Importer Excel|Exporter Excel|Sauvegarde</value></data>
   <data name="Label.InformationsVisibles" xml:space="preserve"><value>Informations visibles</value></data>
-  <data name="Label.PrixDAchatQuantiteDisponibleBeneficeSoldeInitial" xml:space="preserve"><value>Prix d'achat|Quantité disponible|Bénéfice|Solde initial des clients|Alertes créances et dettes</value></data>
   <data name="Label.Favoris" xml:space="preserve"><value>Favoris</value></data>
   <data name="Label.Tous" xml:space="preserve"><value>Tous</value></data>
   <data name="Label.Supr" xml:space="preserve"><value>Supr</value></data>
@@ -1545,4 +1537,185 @@ Tout ce qui a été saisi depuis disparaît de l'écran. Une sauvegarde de l'ét
   <data name="Phone.Failed" xml:space="preserve"><value>Pas envoyée. Vérifiez que le téléphone est sur le Wi-Fi du PC, puis réessayez.</value></data>
   <data name="Phone.Full" xml:space="preserve"><value>Il y a déjà assez de photos de cet article.</value></data>
   <data name="Phone.Unreadable" xml:space="preserve"><value>Cette photo ne peut pas être lue. Prenez-en une autre.</value></data>
+  <data name="Menu.ChangeSecret" xml:space="preserve"><value>Changer mon mot de passe</value></data>
+  <data name="SignIn.Forgotten" xml:space="preserve"><value>Mot de passe oublié ?</value></data>
+  <data name="Secret.Title" xml:space="preserve"><value>Changer mon mot de passe</value></data>
+  <data name="Secret.Body" xml:space="preserve"><value>Tapez votre mot de passe actuel, puis le nouveau deux fois.</value></data>
+  <data name="Secret.Forced" xml:space="preserve"><value>Ce mot de passe (ou code PIN) vous a été donné par le propriétaire. Choisissez le vôtre avant de continuer : personne d'autre ne le connaîtra.</value></data>
+  <data name="Secret.Current" xml:space="preserve"><value>Mot de passe actuel</value></data>
+  <data name="Secret.New" xml:space="preserve"><value>Nouveau mot de passe ou code PIN</value></data>
+  <data name="Secret.Repeat" xml:space="preserve"><value>Encore une fois</value></data>
+  <data name="Secret.Save" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="Secret.WrongCurrent" xml:space="preserve"><value>Le mot de passe actuel n'est pas le bon.</value></data>
+  <data name="Forgot.Title" xml:space="preserve"><value>Mot de passe oublié</value></data>
+  <data name="Forgot.Body" xml:space="preserve"><value>Réservé au propriétaire : tapez le code de récupération que vous avez noté sur papier. Un caissier ou un gérant demande un nouveau mot de passe au propriétaire.</value></data>
+  <data name="Forgot.Code" xml:space="preserve"><value>Code de récupération</value></data>
+  <data name="Forgot.Username" xml:space="preserve"><value>Nom du propriétaire (vide si vous l'avez oublié)</value></data>
+  <data name="Forgot.Done" xml:space="preserve"><value>Mot de passe changé. Votre nom d'utilisateur est : {0}</value></data>
+  <data name="Recovery.OldBackups" xml:space="preserve"><value>Gardez aussi l'ancien code : les sauvegardes déjà faites ne s'ouvrent qu'avec lui. L'ancien code reste valable tant que vous n'avez pas confirmé celui-ci.</value></data>
+  <data name="Users.Locked" xml:space="preserve"><value>Bloqué ({0} min)</value></data>
+  <data name="Users.MustChange" xml:space="preserve"><value>Doit choisir son mot de passe</value></data>
+  <data name="Users.Rights" xml:space="preserve"><value>Droits</value></data>
+  <data name="Users.Unlock" xml:space="preserve"><value>Débloquer</value></data>
+  <data name="Users.Reset" xml:space="preserve"><value>Nouveau mot de passe</value></data>
+  <data name="Users.Reactivate" xml:space="preserve"><value>Réactiver</value></data>
+  <data name="Users.Reactivated" xml:space="preserve"><value>Utilisateur réactivé : {0}</value></data>
+  <data name="Users.Unlocked" xml:space="preserve"><value>Utilisateur débloqué : {0}</value></data>
+  <data name="Users.ResetTitle" xml:space="preserve"><value>Nouveau mot de passe : {0}</value></data>
+  <data name="Users.ResetButton" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="Users.ResetDone" xml:space="preserve"><value>Nouveau mot de passe enregistré pour {0}. Il faudra en choisir un autre à la prochaine connexion.</value></data>
+  <data name="Users.FirstSecret" xml:space="preserve"><value>La personne devra choisir le sien à sa première connexion.</value></data>
+  <data name="Users.NewRecovery" xml:space="preserve"><value>Nouveau code de récupération</value></data>
+  <data name="Users.RecoveryWhy" xml:space="preserve"><value>À faire si le papier est perdu ou si quelqu'un l'a vu. Les sauvegardes déjà faites gardent l'ancien code.</value></data>
+  <data name="Rights.Save" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="Rights.Saved" xml:space="preserve"><value>Droits de {0} enregistrés. Ses écrans changent à sa prochaine connexion.</value></data>
+  <data name="Rights.Nobody" xml:space="preserve"><value>Il n'y a pas encore de gérant ni de caissier. Le propriétaire a toujours tous les droits.</value></data>
+  <data name="Right.Group.Sales" xml:space="preserve"><value>Ventes</value></data>
+  <data name="Right.Group.Purchases" xml:space="preserve"><value>Achats</value></data>
+  <data name="Right.Group.Stock" xml:space="preserve"><value>Stocks</value></data>
+  <data name="Right.Group.Records" xml:space="preserve"><value>Fichiers</value></data>
+  <data name="Right.Group.Tools" xml:space="preserve"><value>Outils</value></data>
+  <data name="Right.Group.Visible" xml:space="preserve"><value>Informations visibles</value></data>
+  <data name="Right.Group.Families" xml:space="preserve"><value>Familles qu'il peut vendre</value></data>
+  <data name="Right.Sell" xml:space="preserve"><value>Nouvelle vente</value></data>
+  <data name="Right.Discount" xml:space="preserve"><value>Faire une remise ou baisser un prix</value></data>
+  <data name="Right.SalesHistory" xml:space="preserve"><value>Historique des ventes</value></data>
+  <data name="Right.MakeInvoice" xml:space="preserve"><value>Établir une facture</value></data>
+  <data name="Right.EditSales" xml:space="preserve"><value>Modifier ou annuler une vente, une facture, un devis</value></data>
+  <data name="Right.CustomerReturns" xml:space="preserve"><value>Retours clients</value></data>
+  <data name="Right.Buy" xml:space="preserve"><value>Nouvel achat</value></data>
+  <data name="Right.PurchaseHistory" xml:space="preserve"><value>Historique des achats</value></data>
+  <data name="Right.CancelPurchases" xml:space="preserve"><value>Supprimer un achat</value></data>
+  <data name="Right.SupplierReturns" xml:space="preserve"><value>Retours fournisseurs</value></data>
+  <data name="Right.Stock" xml:space="preserve"><value>Voir les stocks</value></data>
+  <data name="Right.StockMovements" xml:space="preserve"><value>Mouvements</value></data>
+  <data name="Right.StockCount" xml:space="preserve"><value>Inventaire et corrections de quantité</value></data>
+  <data name="Right.Articles" xml:space="preserve"><value>Voir les articles</value></data>
+  <data name="Right.EditArticles" xml:space="preserve"><value>Ajouter, modifier ou supprimer un article</value></data>
+  <data name="Right.PriceList" xml:space="preserve"><value>Liste des prix</value></data>
+  <data name="Right.Suppliers" xml:space="preserve"><value>Fournisseurs et leurs dettes</value></data>
+  <data name="Right.Clients" xml:space="preserve"><value>Clients</value></data>
+  <data name="Right.ClientTerms" xml:space="preserve"><value>Plafond de crédit, code et solde initial d'un client</value></data>
+  <data name="Right.Payments" xml:space="preserve"><value>Versements des clients</value></data>
+  <data name="Right.EditPayments" xml:space="preserve"><value>Modifier ou supprimer un versement</value></data>
+  <data name="Right.Till" xml:space="preserve"><value>Caisse et clôture</value></data>
+  <data name="Right.ManageTill" xml:space="preserve"><value>Coffre, fond de caisse et réouverture</value></data>
+  <data name="Right.Expenses" xml:space="preserve"><value>Frais généraux</value></data>
+  <data name="Right.Orders" xml:space="preserve"><value>Commandes</value></data>
+  <data name="Right.Quotes" xml:space="preserve"><value>Proformas</value></data>
+  <data name="Right.Bank" xml:space="preserve"><value>Banque</value></data>
+  <data name="Right.ActivityLog" xml:space="preserve"><value>Mouchard (qui fait quoi et quand)</value></data>
+  <data name="Right.Excel" xml:space="preserve"><value>Importer et exporter Excel</value></data>
+  <data name="Right.Backup" xml:space="preserve"><value>Sauvegarder</value></data>
+  <data name="Right.SeeCosts" xml:space="preserve"><value>Prix d'achat, coûts et bénéfice</value></data>
+  <data name="Act.UnlockUser" xml:space="preserve"><value>Utilisateur débloqué</value></data>
+  <data name="Act.ReactivateUser" xml:space="preserve"><value>Utilisateur réactivé</value></data>
+  <data name="Act.ResetUserSecret" xml:space="preserve"><value>Nouveau mot de passe donné</value></data>
+  <data name="Act.SaveUserRights" xml:space="preserve"><value>Droits changés</value></data>
+  <data name="Err.discount_refused" xml:space="preserve"><value>Vous ne pouvez pas vendre sous le prix de la liste ni faire une remise. Demandez à un responsable.</value></data>
+  <data name="Err.family_refused" xml:space="preserve"><value>Vous ne pouvez pas vendre les articles de cette famille.</value></data>
+  <data name="Err.too_many_attempts" xml:space="preserve"><value>Trop d'essais sur cet ordinateur. Réessayez dans {0} minute(s).</value></data>
+  <data name="Err.recovery_refused" xml:space="preserve"><value>Le code de récupération ou le nom du propriétaire n'est pas le bon.</value></data>
+  <data name="Err.secret_change_needed" xml:space="preserve"><value>Choisissez d'abord votre propre mot de passe.</value></data>
+  <data name="Err.same_secret" xml:space="preserve"><value>Choisissez un autre mot de passe que celui qui vous a été donné.</value></data>
+  <data name="Err.invalid_right" xml:space="preserve"><value>Ces droits ne peuvent pas être enregistrés.</value></data>
+  <data name="Sale2.FamiliesLeftOut" xml:space="preserve"><value>{1} article(s) laissé(s) de côté, vous ne pouvez pas vendre leur famille : {0}</value></data>
+  <data name="Licence.Title" xml:space="preserve"><value>Licence</value></data>
+  <data name="Licence.Key" xml:space="preserve"><value>Clé d'activation</value></data>
+  <data name="Licence.Address" xml:space="preserve"><value>Adresse du serveur (https://…)</value></data>
+  <data name="Licence.Activate" xml:space="preserve"><value>Activer ce PC</value></data>
+  <data name="Licence.Check" xml:space="preserve"><value>Vérifier maintenant</value></data>
+  <data name="Licence.Release" xml:space="preserve"><value>Libérer ce PC</value></data>
+  <data name="Licence.ReleaseConfirm" xml:space="preserve"><value>Je change d'ordinateur : libérer ce PC pour activer l'autre. Les données restent ici.</value></data>
+  <data name="Licence.Detail" xml:space="preserve"><value>Formule : {0}   -   Fin : {1}   -   Dernière vérification : {2}</value></data>
+  <data name="Licence.NoEnd" xml:space="preserve"><value>sans fin</value></data>
+  <data name="Licence.Done" xml:space="preserve"><value>Ce PC est activé.</value></data>
+  <data name="Licence.Checked" xml:space="preserve"><value>La licence est confirmée.</value></data>
+  <data name="Licence.Released" xml:space="preserve"><value>Ce PC est libéré. Vous pouvez utiliser la clé sur un autre PC.</value></data>
+  <data name="Licence.State.Trial" xml:space="preserve"><value>Ce PC n'est pas encore activé. Tout fonctionne encore {0} jour(s).</value></data>
+  <data name="Licence.State.TrialOver" xml:space="preserve"><value>La période d'essai est terminée. Activez ce PC pour faire de nouvelles ventes. Tout le reste fonctionne.</value></data>
+  <data name="Licence.State.Active" xml:space="preserve"><value>La licence est en ordre.</value></data>
+  <data name="Licence.State.EndingSoon" xml:space="preserve"><value>La licence se termine dans {0} jour(s). Pensez à la renouveler.</value></data>
+  <data name="Licence.State.CheckNeeded" xml:space="preserve"><value>La licence n'a pas pu être vérifiée depuis longtemps. Connectez ce PC à Internet dans les {0} jour(s).</value></data>
+  <data name="Licence.State.Grace" xml:space="preserve"><value>La licence est terminée. Il reste {0} jour(s) pour la renouveler.</value></data>
+  <data name="Licence.State.Ended" xml:space="preserve"><value>La licence est terminée. Renouvelez-la pour continuer.</value></data>
+  <data name="Licence.State.CheckOverdue" xml:space="preserve"><value>La licence n'a pas été vérifiée depuis trop longtemps. Connectez ce PC à Internet et vérifiez sa date.</value></data>
+  <data name="Licence.Note.Trial" xml:space="preserve"><value>Essai : {0} jour(s)</value></data>
+  <data name="Licence.Note.TrialOver" xml:space="preserve"><value>Essai terminé</value></data>
+  <data name="Licence.Note.EndingSoon" xml:space="preserve"><value>Licence : fin dans {0} jour(s)</value></data>
+  <data name="Licence.Note.CheckNeeded" xml:space="preserve"><value>Licence à vérifier : {0} jour(s)</value></data>
+  <data name="Licence.Note.Grace" xml:space="preserve"><value>Licence terminée : {0} jour(s) pour renouveler</value></data>
+  <data name="Licence.Note.Ended" xml:space="preserve"><value>Licence terminée</value></data>
+  <data name="Licence.Note.CheckOverdue" xml:space="preserve"><value>Licence non vérifiée</value></data>
+  <data name="Licence.Note.SwitchedOff" xml:space="preserve"><value>Licence refusée</value></data>
+  <data name="Update.Title" xml:space="preserve"><value>Mises à jour</value></data>
+  <data name="Update.Current" xml:space="preserve"><value>Version installée : {0}</value></data>
+  <data name="Update.New" xml:space="preserve"><value>Nouvelle version : {0}</value></data>
+  <data name="Update.Nothing" xml:space="preserve"><value>Aucune nouvelle version connue.</value></data>
+  <data name="Update.Explain" xml:space="preserve"><value>Le programme fait une sauvegarde, se ferme et installe la nouvelle version. Rouvrez-le après une ou deux minutes.</value></data>
+  <data name="Update.Install" xml:space="preserve"><value>Installer maintenant</value></data>
+  <data name="Update.Check" xml:space="preserve"><value>Chercher une mise à jour</value></data>
+  <data name="Update.UpToDate" xml:space="preserve"><value>Le programme est à jour.</value></data>
+  <data name="Update.Note" xml:space="preserve"><value>Mise à jour {0} disponible</value></data>
+  <data name="Update.Step.Downloading" xml:space="preserve"><value>Téléchargement : {0} %</value></data>
+  <data name="Update.Step.BackingUp" xml:space="preserve"><value>Sauvegarde de la boutique…</value></data>
+  <data name="Update.Step.Installing" xml:space="preserve"><value>Installation. Le programme se ferme ; rouvrez-le après une ou deux minutes.</value></data>
+  <data name="Err.licence_blocks_selling" xml:space="preserve"><value>La licence ne permet plus de nouvelles ventes. Le propriétaire peut la renouveler dans Aide, Licence.</value></data>
+  <data name="Err.licence_blocks_writing" xml:space="preserve"><value>La licence ne permet plus d'enregistrer. Vous pouvez tout consulter, imprimer et sauvegarder. Le propriétaire peut la renouveler dans Aide, Licence.</value></data>
+  <data name="Err.server_address_missing" xml:space="preserve"><value>Tapez l'adresse du serveur.</value></data>
+  <data name="Err.server_address_invalid" xml:space="preserve"><value>L'adresse du serveur doit commencer par https://.</value></data>
+  <data name="Err.server_unreachable" xml:space="preserve"><value>Le serveur ne répond pas. Vérifiez la connexion Internet et réessayez.</value></data>
+  <data name="Err.server_refused" xml:space="preserve"><value>Le serveur a refusé la demande. Contactez le support.</value></data>
+  <data name="Err.server_answer_invalid" xml:space="preserve"><value>La réponse du serveur n'est pas authentique. Rien n'a été changé. Contactez le support.</value></data>
+  <data name="Err.not_activated" xml:space="preserve"><value>Ce PC n'est pas activé.</value></data>
+  <data name="Err.invalid_activation" xml:space="preserve"><value>Cette clé d'activation n'est pas correcte. Vérifiez-la.</value></data>
+  <data name="Err.seat_limit_reached" xml:space="preserve"><value>Cette licence est déjà utilisée sur le nombre de PC permis. Libérez d'abord un autre PC.</value></data>
+  <data name="Err.installation_active_elsewhere" xml:space="preserve"><value>Ce PC est déjà activé avec une autre licence. Contactez le support.</value></data>
+  <data name="Err.license_suspended" xml:space="preserve"><value>La licence est suspendue. Contactez le support.</value></data>
+  <data name="Err.license_revoked" xml:space="preserve"><value>La licence est annulée. Contactez le support.</value></data>
+  <data name="Err.invalid_device" xml:space="preserve"><value>Le serveur ne reconnaît pas ce PC. Activez-le de nouveau avec la clé.</value></data>
+  <data name="Err.device_revoked" xml:space="preserve"><value>Ce PC a été libéré de la licence. Activez-le de nouveau avec la clé.</value></data>
+  <data name="Err.update_none" xml:space="preserve"><value>Il n'y a pas de mise à jour à installer.</value></data>
+  <data name="Err.update_running" xml:space="preserve"><value>La mise à jour est déjà en cours.</value></data>
+  <data name="Err.update_download_failed" xml:space="preserve"><value>Le téléchargement s'est arrêté. Vérifiez la connexion et réessayez.</value></data>
+  <data name="Err.update_file_wrong" xml:space="preserve"><value>Le fichier reçu n'est pas le bon. Rien n'a été installé. Réessayez.</value></data>
+  <data name="Err.update_backup_failed" xml:space="preserve"><value>La sauvegarde avant la mise à jour a échoué. Rien n'a été installé.</value></data>
+  <data name="Err.update_install_failed" xml:space="preserve"><value>La mise à jour n'a pas été installée. Le programme est resté comme avant.</value></data>
+  <data name="Licence.State.Tester" xml:space="preserve"><value>Version de test, déjà activée. Elle fonctionne encore {0} jour(s).</value></data>
+  <data name="Licence.Note.Tester" xml:space="preserve"><value>Version de test : {0} jour(s)</value></data>
+  <data name="Prices.History" xml:space="preserve"><value>Historique</value></data>
+  <data name="Prices.AllChanges" xml:space="preserve"><value>Changements de prix</value></data>
+  <data name="Prices.HistoryOf" xml:space="preserve"><value>Changements de prix : {0}</value></data>
+  <data name="Prices.Before" xml:space="preserve"><value>Ancien prix</value></data>
+  <data name="Prices.After" xml:space="preserve"><value>Nouveau prix</value></data>
+  <data name="Prices.CostBefore" xml:space="preserve"><value>Ancien achat</value></data>
+  <data name="Prices.CostAfter" xml:space="preserve"><value>Nouvel achat</value></data>
+  <data name="Prices.Source" xml:space="preserve"><value>Origine</value></data>
+  <data name="Prices.Typed" xml:space="preserve"><value>Fiche article</value></data>
+  <data name="Prices.Purchase" xml:space="preserve"><value>Achat {0}</value></data>
+  <data name="Basket.AlreadySold" xml:space="preserve"><value>La vente {0} était déjà enregistrée avant l'arrêt du programme. Son panier a été vidé.</value></data>
+  <data name="Basket.ArticleGone" xml:space="preserve"><value>Un article du panier n'existe plus. Il a été retiré.</value></data>
+  <data name="Basket.ArticleRefused" xml:space="preserve"><value>{0} : vous ne pouvez pas vendre cette famille. Article retiré du panier.</value></data>
+  <data name="Basket.PriceChanged" xml:space="preserve"><value>{0} : le prix a changé, {1} devient {2}.</value></data>
+  <data name="Basket.AllBusy" xml:space="preserve"><value>Les quatre paniers sont occupés. Terminez ou annulez une vente, puis recommencez.</value></data>
+  <data name="FirstRun.Kind" xml:space="preserve"><value>Votre commerce</value></data>
+  <data name="FirstRun.Small" xml:space="preserve"><value>Petit magasin : prix TTC, ticket si le client le demande</value></data>
+  <data name="FirstRun.WithInvoices" xml:space="preserve"><value>Avec bons de livraison et factures : prix HT</value></data>
+  <data name="Set.SmallShop" xml:space="preserve"><value>Petit magasin (prix TTC, ticket à la demande, pas de bon)</value></data>
+  <data name="Set.NoteAfterSale" xml:space="preserve"><value>Montrer le bon de livraison après chaque vente</value></data>
+  <data name="Label.Divers" xml:space="preserve"><value>Divers</value></data>
+  <data name="Sale2.UnknownCode" xml:space="preserve"><value>Code inconnu : {0}</value></data>
+  <data name="Sale2.NotOnNote" xml:space="preserve"><value>Cet article n'est pas sur le bon : {0}</value></data>
+  <data name="Err.owner_name_needed" xml:space="preserve"><value>Ce magasin a plusieurs propriétaires. Tapez le nom du propriétaire.</value></data>
+  <data name="Sale2.ColPrice.Ttc" xml:space="preserve"><value>Prix U. TTC</value></data>
+  <data name="Sale2.ColTotal.Ttc" xml:space="preserve"><value>Total TTC</value></data>
+  <data name="Sale2.DocDiscount.Ttc" xml:space="preserve"><value>Remise (TTC)</value></data>
+  <data name="Line2.Price.Ttc" xml:space="preserve"><value>Prix (TTC)</value></data>
+  <data name="Purchase2.EntryPrice.Ttc" xml:space="preserve"><value>Vente TTC</value></data>
+  <data name="Purchase2.TotalPrice.Ttc" xml:space="preserve"><value>Total prix vente (TTC)</value></data>
+  <data name="Label.PrixDeVenteHT.Ttc" xml:space="preserve"><value>Prix de vente TTC</value></data>
+  <data name="Label.PrixDeVente.Ttc" xml:space="preserve"><value>Prix de vente TTC</value></data>
+  <data name="Label.PrixUHT.Ttc" xml:space="preserve"><value>Prix U. TTC</value></data>
+  <data name="Sale2.LastTicket" xml:space="preserve"><value>Dernier ticket (F11)</value></data>
+  <data name="Sale2.LastTicketTip" xml:space="preserve"><value>Donne le ticket de la vente que vous venez de faire</value></data>
 </root>

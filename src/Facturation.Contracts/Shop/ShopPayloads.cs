@@ -254,6 +254,9 @@ public sealed class ShopChanges
     /// <summary>The activity log.</summary>
     public List<ActivityRow> Activity { get; set; } = new();
 
+    /// <summary>The old and new prices of articles.</summary>
+    public List<PriceChangeRow> Prices { get; set; } = new();
+
     /// <summary>Where to go on next time.</summary>
     public Dictionary<string, ShopCursor> Cursors { get; set; } = new();
 

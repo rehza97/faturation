@@ -1,12 +1,15 @@
 using System;
 using System.IO;
 using System.IO.Pipes;
+using System.Net.Http;
 using Facturation.Contracts.Rpc;
 using Facturation.Data.Keys;
 using Facturation.Platform.Ipc;
 using Facturation.Platform.Paths;
 using Facturation.Service.Backup;
+using Facturation.Service.Licensing;
 using Facturation.Service.Rpc;
+using Facturation.Service.Updating;
 
 namespace Facturation.Tests.Support;
 
@@ -29,8 +32,12 @@ public sealed class RpcHarness : IDisposable
         Paths = new AppPaths(Service.Folder);
         Paths.EnsureCreated();
         Backups = new BackupService(Paths, Service.Database, SecurityHarness.DatabaseKey, Keys, Service.Sessions, Service.Clock, null);
+        var address = new ServerAddress(Paths.SettingsFile);
+        var server = new ServerLink(new HttpClient(Cloud), address);
+        Licence = new LicenceKeeper(new LicenceFile(Paths.LicenceFile), Service.Database, server, address, Service.Clock, FakeCloud.InstallationId);
+        Updates = new UpdateService(Paths.UpdatesFolder, FakeCloud.InstallationId, Licence, server, () => Backups.CreateNow(BackupKinds.BeforeUpgrade), Runner, null, new Version(1, 0, 0));
         Dispatcher = new RpcDispatcher(Service.Pipeline, Service.SignIn, Service.Sessions, Service.FirstRun, Keys, Service.Database,
-            Service.Clock, null, DeviceIdentity.FromInstallationId("inst-test"), Backups);
+            Service.Clock, null, DeviceIdentity.FromInstallationId("inst-test"), Backups, Licence, Updates);
         Server = new PipeServer(PipeName, Dispatcher, Log);
         Server.Start();
     }
@@ -48,6 +55,14 @@ public sealed class RpcHarness : IDisposable
     public AppPaths Paths { get; }
 
     public BackupService Backups { get; }
+
+    public FakeCloud Cloud { get; } = new();
+
+    public FakeInstaller Runner { get; } = new();
+
+    public LicenceKeeper Licence { get; }
+
+    public UpdateService Updates { get; }
 
     public PipeServer Server { get; }
 

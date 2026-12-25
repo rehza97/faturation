@@ -23,7 +23,7 @@ async def test_ingest_groups_scrubs_and_detects_regression(client, admin_headers
 
 
 async def test_bad_payload_rejected(client):
-    assert (await client.post("/api/v1/telemetry/errors", json=body(kind="nope"))).status_code == 422
+    assert (await client.post("/api/v1/telemetry/errors", json=body(kind="<b>nope</b>"))).status_code == 422
 
 
 async def test_unhandled_server_error_is_recorded(client, admin_headers):
@@ -52,3 +52,8 @@ async def test_context_is_only_visible_to_owner_or_support(client, admin_headers
     assert (await client.get(f"/api/v1/admin/errors/{FP}", headers=viewer)).status_code == 403
     support = await make_admin_headers("support")
     assert (await client.get(f"/api/v1/admin/errors/{FP}", headers=support)).status_code == 200
+
+
+async def test_a_report_from_any_part_of_the_program_is_kept(client):
+    for kind in ("backup", "command", "server-check", "user_report"):
+        assert (await client.post("/api/v1/telemetry/errors", json=body(kind=kind))).status_code == 202

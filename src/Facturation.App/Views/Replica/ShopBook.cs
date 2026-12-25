@@ -36,6 +36,9 @@ internal static partial class ShopBook
     /// <summary>The activity log.</summary>
     internal static List<ActivityRecord> Activity { get; } = new();
 
+    /// <summary>The old and new prices of articles, oldest first.</summary>
+    internal static List<PriceChange> PriceChanges { get; } = new();
+
     /// <summary>The article families.</summary>
     internal static List<string> Families { get; } = new();
 

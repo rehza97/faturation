@@ -24,7 +24,10 @@ public interface IServiceClient
     Task<ClientResult<HelloInfo>> HelloAsync();
 
     /// <summary>Creates the shop and its owner on a new installation.</summary>
-    Task<ClientResult> FirstRunAsync(string shopName, string ownerUsername, string ownerPassword);
+    Task<ClientResult> FirstRunAsync(FirstRunBody body);
+
+    /// <summary>Reads the names the sign-in screen offers.</summary>
+    Task<ClientResult<SignInNamesInfo>> ListSignInNamesAsync();
 
     /// <summary>Signs in; the client remembers the session for the following requests.</summary>
     Task<ClientResult<SignInInfo>> SignInAsync(string username, string secret);
@@ -77,6 +80,12 @@ public interface IServiceClient
     /// <summary>Tells the service the recovery code was written down (owner only).</summary>
     Task<ClientResult> ConfirmRecoverySavedAsync();
 
+    /// <summary>Makes a new recovery code (owner only; the own password is typed again).</summary>
+    Task<ClientResult<RecoveryCodeInfo>> RenewRecoveryCodeAsync(string secret);
+
+    /// <summary>Gives an owner who forgot the password another one, with the recovery code. Needs no sign-in. The answer holds the owner's name.</summary>
+    Task<ClientResult<OwnerResetInfo>> ResetOwnerSecretAsync(ResetOwnerSecretBody body);
+
     /// <summary>Reads the backups kept on this PC (owner only, or anyone before the shop exists).</summary>
     Task<ClientResult<BackupsInfo>> GetBackupsAsync();
 
@@ -91,4 +100,25 @@ public interface IServiceClient
 
     /// <summary>Tells the service that a backup was copied elsewhere (owner only).</summary>
     Task<ClientResult> BackupCopiedAsync();
+
+    /// <summary>Reads the licence of this PC (any signed-in role).</summary>
+    Task<ClientResult<LicenceInfo>> GetLicenceAsync();
+
+    /// <summary>Activates this PC with a key (owner only).</summary>
+    Task<ClientResult<LicenceInfo>> ActivateLicenceAsync(ActivateLicenceBody body);
+
+    /// <summary>Has the server confirm the licence now (owner only).</summary>
+    Task<ClientResult<LicenceInfo>> CheckLicenceAsync();
+
+    /// <summary>Gives the place of this PC back (owner only).</summary>
+    Task<ClientResult<LicenceInfo>> ReleaseLicenceAsync();
+
+    /// <summary>Reads what is known about updates (owner only).</summary>
+    Task<ClientResult<UpdateInfo>> GetUpdateAsync();
+
+    /// <summary>Asks the server for an update now (owner only).</summary>
+    Task<ClientResult<UpdateInfo>> CheckUpdateAsync();
+
+    /// <summary>Starts to install the update that was found (owner only).</summary>
+    Task<ClientResult<UpdateInfo>> InstallUpdateAsync();
 }

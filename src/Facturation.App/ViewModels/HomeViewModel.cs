@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Windows.Input;
 using Facturation.App.Resources;
 
@@ -17,8 +18,10 @@ public sealed class NavEntry
     /// <param name="automationId">The name UI tests use to find the line.</param>
     /// <param name="command">What the line does; null for a feature not built yet.</param>
     /// <param name="screenKey">Names a picture-only window (layout without logic) that the line opens in its own window; null for none.</param>
-    public NavEntry(string textKey, string automationId, ICommand command, string screenKey = null)
+    /// <param name="right">The right without which the line is left out, or null.</param>
+    public NavEntry(string textKey, string automationId, ICommand command, string screenKey = null, string right = null)
     {
+        Right = right;
         Text = Texts.Get(textKey);
         AutomationId = automationId;
         Command = command;
@@ -27,6 +30,9 @@ public sealed class NavEntry
 
     /// <summary>The name of the layout-only window this line opens, or null.</summary>
     public string ScreenKey { get; }
+
+    /// <summary>The right without which the line is left out, or null.</summary>
+    public string Right { get; }
 
     /// <summary>The label.</summary>
     public string Text { get; }
@@ -55,6 +61,17 @@ public sealed class NavGroup
     {
         Title = Texts.Get(titleKey);
         Colour = colour;
+        Entries = entries;
+    }
+
+    /// <summary>The same block with only some of its lines.</summary>
+    /// <param name="keep">Says which lines stay.</param>
+    public NavGroup Only(Func<NavEntry, bool> keep) => new(this, Entries.Where(keep).ToList());
+
+    private NavGroup(NavGroup whole, IReadOnlyList<NavEntry> entries)
+    {
+        Title = whole.Title;
+        Colour = whole.Colour;
         Entries = entries;
     }
 

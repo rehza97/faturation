@@ -7,6 +7,7 @@ using Facturation.Core.Security;
 using Facturation.Data;
 using Facturation.Platform.Reporting;
 using Facturation.Service.Handlers;
+using Facturation.Service.Licensing;
 using Facturation.Service.Security;
 using Microsoft.Data.Sqlite;
 
@@ -54,6 +55,9 @@ public sealed class SecurityHarness
 
     public Facturation.Core.Domain.Stock.StockSettings StockSettings { get; } = new();
 
+    /// <summary>What the licence blocks.</summary>
+    public Facturation.Core.Domain.Licensing.LicenceBlock Block { get; set; }
+
     public PasswordHasher Hasher { get; } = new(1000);
 
     public SessionStore Sessions { get; private set; }
@@ -77,7 +81,7 @@ public sealed class SecurityHarness
 
         var reporter = new ErrorReporter(new ReporterInfo("service", "1.0", "inst-0123456789", "Test"), new ReportQueue(ReportFolder, Clock),
             new BreadcrumbTrail(Clock), new RecordingLog(), Clock);
-        Pipeline = CommandSetup.CreatePipeline(Database, Hasher, Clock, Settings, reporter, StockSettings);
+        Pipeline = CommandSetup.CreatePipeline(Database, Hasher, Clock, Settings, reporter, StockSettings, request => LicenceGate.Refusal(Block, request));
     }
 
     public ActorContext Owner => new(OwnerId, Role.Owner);
@@ -86,13 +90,18 @@ public sealed class SecurityHarness
     public CommandOutcome Run(ActorContext actor, string name, string payload, string secret = null, Guid? id = null) =>
         Pipeline.Execute(new CommandRequest(id ?? Guid.NewGuid(), ShopId, Guid.Parse("33333333-3333-3333-3333-333333333333"), actor, name, payload, secret));
 
-    /// <summary>Creates a user as the owner and returns their id. Fails the test loudly if it was refused.</summary>
-    public Guid AddUser(string username, Role role, string secret)
+    /// <summary>Creates a user as the owner and returns their id. Fails the test loudly if it was refused. The person counts as having chosen an own secret unless asked otherwise.</summary>
+    public Guid AddUser(string username, Role role, string secret, bool mustChange = false)
     {
         var outcome = Run(Owner, CreateUserHandler.CommandName, "{\"username\":\"" + username + "\",\"role\":\"" + role + "\"}", secret);
         if (!outcome.Succeeded)
         {
             throw new InvalidOperationException("Could not create test user: " + outcome.ErrorCode);
+        }
+
+        if (!mustChange)
+        {
+            Scalar("UPDATE app_user SET must_change=0 WHERE id='" + outcome.ResultRef + "'");
         }
 
         return Guid.Parse(outcome.ResultRef);

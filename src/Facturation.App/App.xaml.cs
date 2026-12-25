@@ -11,6 +11,7 @@ using Facturation.App.Services.Client;
 using Facturation.App.ViewModels;
 using Facturation.App.Views;
 using Facturation.App.Views.Replica;
+using Facturation.App.Views.Replica.Baskets;
 using Facturation.Contracts.Rpc;
 using Facturation.Platform.Ipc;
 using Facturation.Platform.Logging;
@@ -47,7 +48,7 @@ public partial class App : Application
 
         var client = new PipeServiceClient(PipeNames.FromEnvironmentOrDefault());
         _client = client;
-        var shell = new ShellViewModel(client, action => Dispatcher.BeginInvoke(action), prepare: info => PrepareScreensAsync(client, info));
+        var shell = new ShellViewModel(client, action => Dispatcher.BeginInvoke(action), prepare: info => PrepareScreensAsync(client, info), quit: Shutdown, lastUser: LastUser.OfThisAccount(_log));
         new ShellWindow(shell).Show();
         _ = shell.StartAsync();
     }
@@ -64,6 +65,8 @@ public partial class App : Application
     private static async Task PrepareScreensAsync(IServiceClient client, SignInInfo info)
     {
         ShopBook.User = info.Username;
+        Access.Current = Access.Of(info);
+        RightsDesk.Current = new RightsDesk(client);
         SettingsStore.Current = new SettingsStore(client, info.Role);
         ShopStore.Current = new ShopStore(client);
         var problem = await SettingsStore.Current.LoadAsync();
@@ -85,11 +88,12 @@ public partial class App : Application
         paths.EnsureCreated();
         var clock = new SystemClock();
         var settings = AppSettings.Load(paths.SettingsFile);
-        var info = new ReporterInfo("desktop-app", Assembly.GetExecutingAssembly().GetName().Version.ToString(),
+        var info = new ReporterInfo("desktop-app", Assembly.GetExecutingAssembly().GetName().Version.ToString(3),
                                     InstallationId.LoadOrCreate(paths.InstallationIdFile), settings.ShopName);
         var queue = new ReportQueue(paths.ErrorQueueFolder, clock);
 
         _log = new FileLog(paths.LogsFolder, "app", clock);
+        BasketFile.Current = new BasketFile(paths.BasketsFolder, _log);
         Breadcrumbs = new BreadcrumbTrail(clock);
         _reporter = Reporter = new ErrorReporter(info, queue, Breadcrumbs, _log, clock);
         GlobalErrorHandlers.Install(_reporter, _log);

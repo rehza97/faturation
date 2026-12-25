@@ -10,6 +10,7 @@ from app.core.config import settings
 from app.core.database import async_session_factory
 from app.core.error_tracking import report_server_error
 from app.core.ipallow import admin_ip_allowlist
+from app.core.production_check import require_safe
 from app.core.scheduler import scheduler_loop
 
 
@@ -25,6 +26,7 @@ async def lifespan(_: FastAPI):
             task.cancel()
 
 
+require_safe(settings)
 app = FastAPI(title=settings.PROJECT_NAME, lifespan=lifespan)
 app.add_exception_handler(Exception, report_server_error)
 app.middleware("http")(admin_ip_allowlist)

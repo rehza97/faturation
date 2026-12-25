@@ -67,7 +67,7 @@ internal static partial class ShopBook
             part.Clear();
         }
 
-        foreach (var list in new System.Collections.IList[] { Documents, Money, Expenses, Bank, Accounts, Adjustments, Activity, Floats, Closings, ShopArticle.All, ShopParty.Clients, ShopParty.Suppliers })
+        foreach (var list in new System.Collections.IList[] { Documents, Money, Expenses, Bank, Accounts, Adjustments, Activity, PriceChanges, Floats, Closings, ShopArticle.All, ShopParty.Clients, ShopParty.Suppliers })
         {
             list.Clear();
         }
@@ -102,6 +102,7 @@ internal static partial class ShopBook
         Adjustments.AddRange(changes.Counts.Select(ToAdjustment));
         changes.Photos.ForEach(p => PhotosById[p.Id] = p);
         Activity.AddRange(changes.Activity.Select(a => new ActivityRecord { User = a.UserName, Date = ReadMoment(a.Date), Theme = Texts.Get("Act." + a.Theme), What = a.What }));
+        PriceChanges.AddRange(changes.Prices.Select(ToPriceChange));
         ForgetLookups();
         Changed?.Invoke();
     }
@@ -158,7 +159,7 @@ internal static partial class ShopBook
         Families.Clear();
         Families.AddRange(Active("Family").OrderBy(n => n, StringComparer.CurrentCulture));
         ExpenseTypes.Clear();
-        ExpenseTypes.AddRange(new[] { "Label.Electricite", "Label.Loyer", "Label.Salaire", "Label.Transport" }.Select(Texts.Get).Union(Active("ExpenseType")));
+        ExpenseTypes.AddRange(new[] { "Label.Divers", "Label.Electricite", "Label.Loyer", "Label.Salaire", "Label.Transport" }.Select(Texts.Get).Union(Active("ExpenseType")));
     }
 
     private static void Take(BankAccountRow row)
@@ -346,6 +347,18 @@ internal static partial class ShopBook
 
         Bank.RemoveAll(gone.Contains);
     }
+
+    private static PriceChange ToPriceChange(PriceChangeRow row) => new()
+    {
+        Article = ArticlesById[row.ArticleId],
+        Date = ReadMoment(row.Date),
+        User = row.UserName,
+        Source = row.Source,
+        Price = (ShopUnits.FromCentimes(row.PriceBeforeMinor), ShopUnits.FromCentimes(row.PriceAfterMinor)),
+        Discount = (ShopUnits.FromCentimes(row.DiscountBeforeScaled), ShopUnits.FromCentimes(row.DiscountAfterScaled)),
+        VatRate = (ShopUnits.FromCentimes(row.TaxRateBeforeScaled), ShopUnits.FromCentimes(row.TaxRateAfterScaled)),
+        Cost = (ShopUnits.FromCentimes(row.CostBeforeMinor), ShopUnits.FromCentimes(row.CostAfterMinor)),
+    };
 
     private static StockAdjustment ToAdjustment(CountRow row) => new()
     {

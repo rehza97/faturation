@@ -1,8 +1,11 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using Facturation.App.Resources;
+using Facturation.App.Services;
+using Facturation.Contracts.Security;
 
 namespace Facturation.App.Views.Replica.Lists;
 
@@ -142,12 +145,26 @@ internal class RecordListDefinition
 internal sealed class RecordListDefinition<T> : RecordListDefinition
     where T : class
 {
+    private IList _last;
+
     /// <summary>Starts a description.</summary>
     public RecordListDefinition(string key, string title, Func<IEnumerable<T>> records = null)
     {
         Key = key;
         Title = title;
         Records = records;
+    }
+
+    /// <summary>Takes the column, button, figure or colour just added away again when the person does not have a right.</summary>
+    /// <param name="right">A name from <see cref="RightsCatalog"/>.</param>
+    public RecordListDefinition<T> Needs(string right)
+    {
+        if (!Access.May(right))
+        {
+            _last.RemoveAt(_last.Count - 1);
+        }
+
+        return this;
     }
 
     /// <summary>Lets the person choose a period.</summary>
@@ -177,6 +194,7 @@ internal sealed class RecordListDefinition<T> : RecordListDefinition
     public RecordListDefinition<T> Column(
         string header, double width, Func<T, string> text, HorizontalAlignment align = HorizontalAlignment.Left, Func<T, string> ink = null, Func<T, string> back = null)
     {
+        _last = Columns;
         Columns.Add(new RecordColumn
         {
             Header = header,
@@ -204,6 +222,7 @@ internal sealed class RecordListDefinition<T> : RecordListDefinition
     /// <summary>Adds a button that works without a selected line.</summary>
     public RecordListDefinition<T> Button(string key, string caption, string glyph, string colour, Action<Window> run)
     {
+        _last = Actions;
         Actions.Add(new RecordAction { Key = key, Caption = caption, Glyph = glyph, Colour = colour, Run = (w, _) => run(w) });
         return this;
     }
@@ -211,6 +230,7 @@ internal sealed class RecordListDefinition<T> : RecordListDefinition
     /// <summary>Adds a button that works on the selected line.</summary>
     public RecordListDefinition<T> RowButton(string key, string caption, string glyph, string colour, Action<Window, T> run, bool isDefault = false)
     {
+        _last = Actions;
         Actions.Add(new RecordAction { Key = key, Caption = caption, Glyph = glyph, Colour = colour, NeedsRecord = true, IsDefault = isDefault, Run = (w, r) => run(w, (T)r) });
         return this;
     }
@@ -244,6 +264,7 @@ internal sealed class RecordListDefinition<T> : RecordListDefinition
     /// <summary>Adds a figure under the list.</summary>
     public RecordListDefinition<T> Total(string caption, Func<IReadOnlyList<T>, string> value, string colour = "#101419", bool isMain = false)
     {
+        _last = Totals;
         Totals.Add(new RecordTotal { Caption = caption, Value = records => value(records.Cast<T>().ToList()), Colour = colour, IsMain = isMain });
         return this;
     }
@@ -255,6 +276,7 @@ internal sealed class RecordListDefinition<T> : RecordListDefinition
     /// <summary>Explains a colour under the list.</summary>
     public RecordListDefinition<T> Explain(string colour, string meaning)
     {
+        _last = Legend;
         Legend.Add((colour, meaning));
         return this;
     }

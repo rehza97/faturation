@@ -40,7 +40,7 @@ INSERT INTO customer_account_entry(id, shop_id, customer_id, kind, signed_amount
         _database.Migrate();
 
         using var unit = new UnitOfWork(_database, forReadingOnly: true);
-        var read = ShopReader.Read(unit, Shop, new());
+        var read = ShopReader.Read(unit, Shop, new(), new Facturation.Core.Commands.ActorContext(System.Guid.NewGuid(), Facturation.Core.Role.Owner));
         var article = read.Articles.Single(a => a.Id == "a1");
         Assert.Equal((100000L, 2500L, 2500L, 0), (article.PriceMinor, article.StockScaled, article.OpeningStockScaled, article.Kind));
         Assert.Equal((5000L, 1), (read.Articles.Single(a => a.Id == "a2").PriceMinor, read.Articles.Single(a => a.Id == "a2").Kind));
