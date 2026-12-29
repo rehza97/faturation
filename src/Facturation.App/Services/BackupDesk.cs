@@ -46,7 +46,8 @@ internal sealed class BackupDesk
             return Texts.Get("Backup.ReminderError");
         }
 
-        if (Moment(info.LastCopyAt) is not { } last)
+        // A backup on the server is away from this PC too.
+        if (new[] { Moment(info.LastCopyAt), Moment(info.LastOnlineAt) }.Max() is not { } last)
         {
             return Texts.Get("Backup.ReminderNever");
         }

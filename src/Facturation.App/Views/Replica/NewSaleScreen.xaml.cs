@@ -313,6 +313,10 @@ public partial class NewSaleScreen : UserControl
         _baskets[_current].SaleMoment = null;
         DiscountBox.Text = "0";
         ClientBox.SelectedItem = _isReturn || ShopSettings.IsOn("KeepClient") ? Client : ShopParty.Anonymous;
+        CodeNote.Text = string.Empty;
+
+        // The articles do not announce a change by themselves, so the quantities left are drawn again.
+        Articles.Items.Refresh();
         ShowBasket(null);
     }
 

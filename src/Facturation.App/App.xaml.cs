@@ -82,9 +82,12 @@ public partial class App : Application
         }
     }
 
+    /// <summary>The service can prove which PC reports; this program cannot. It only sends what the service left behind, for example because it does not start.</summary>
+    private static readonly TimeSpan LeftToTheService = TimeSpan.FromHours(1);
+
     private void StartDiagnostics()
     {
-        var paths = AppPaths.ForMachine();
+        var paths = AppPaths.FromEnvironmentOrMachine();
         paths.EnsureCreated();
         var clock = new SystemClock();
         var settings = AppSettings.Load(paths.SettingsFile);
@@ -100,7 +103,7 @@ public partial class App : Application
 
         if (settings.CloudBaseUrl.Length > 0)
         {
-            var uploader = new ReportUploader(queue, new HttpReportTransport(new HttpClient { Timeout = TimeSpan.FromSeconds(10) }, settings.CloudBaseUrl), _log);
+            var uploader = new ReportUploader(queue, new HttpReportTransport(new HttpClient { Timeout = TimeSpan.FromSeconds(10) }, settings.CloudBaseUrl), _log, LeftToTheService);
             _ = uploader.RunAsync(_stopUploads.Token);
         }
     }

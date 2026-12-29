@@ -27,7 +27,7 @@ internal sealed class SettingsScreen : UserControl
         Tab("Label.MonEtablissement", SmallShop.Setting, "ShopName", "ShopCity", "ShopAddress", "ShopActivity", "ShopAccount", "ShopRegister", "ShopTaxNumber", "ShopTaxArticle", "ShopStatistics", "ShopLogo",
             NotApplied, "Language"),
         Tab("Label.Classements", "ClassCount", "ClassName1", "ClassName2", "ClassName3"),
-        Tab("Label.Accessoires", "#Scale", "ScaleKey", "ScaleArticleDigits", "ScaleWeightDigits", "#Ticket", "TicketPrinter", "PrintTicket", "TicketPreview", "TicketTaxNumbers", "TicketBarcode", "TicketMessage", "#Backup", "BackupDrive",
+        Tab("Label.Accessoires", "#Scale", "ScaleKey", "ScaleArticleDigits", "ScaleWeightDigits", "#Ticket", "TicketPrinter", "PrintTicket", "TicketPreview", "TicketTaxNumbers", "TicketBarcode", "TicketMessage", "#Backup", "BackupDrive", SettingsCatalog.OnlineBackup,
             NotApplied, "Scanner", "Keyboard", "Display", "ScaleDirect", "LabelPrinter", "DrawerOnPrinter", "DrawerPort"),
         Tab("Label.SystemeMonetaire", "Decimals", "Symbol", "GiveChange", "WeightedCost", "PurchaseShows", "ProfitBasis", "GlobalSale", "GlobalSaleRate", "Credit", "CreditLimitBlock", "BankBlock",
             NotApplied, "EuroPurchase", "EuroRate"),

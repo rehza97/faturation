@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.notify import notify
 from app.models.system import JobRun
 
 logger = logging.getLogger("facturation.scheduler")
@@ -42,6 +43,8 @@ async def run_job(session_factory, name: str) -> None:
         row.last_finished_at, row.last_status, row.last_error, row.runs = datetime.now(timezone.utc), status, error, row.runs + 1
         session.add(row)
         await session.commit()
+        if status == "error":
+            await notify(session, "job.failed", f"Le travail « {name} » du serveur a échoué", error, level="critical", dedupe_key=f"job:{name}:{row.last_finished_at.date()}")
 
 
 async def scheduler_loop(session_factory, tick_seconds: int = 30) -> None:

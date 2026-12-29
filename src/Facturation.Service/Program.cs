@@ -29,7 +29,7 @@ internal static class Program
         if (Environment.UserInteractive)
         {
             Console.WriteLine("Facturation service (console mode). Press Enter to stop.");
-            using var host = new ServiceHost(ConsolePaths(), PipeNames.FromEnvironmentOrDefault());
+            using var host = new ServiceHost(AppPaths.FromEnvironmentOrMachine(), PipeNames.FromEnvironmentOrDefault());
             host.Start();
             Console.ReadLine();
             host.Stop();
@@ -38,16 +38,6 @@ internal static class Program
         {
             ServiceBase.Run(new FacturationWindowsService());
         }
-    }
-
-    /// <summary>
-    /// Console mode only: a developer may point the service at a scratch folder with FACTURATION_DATA_ROOT so a test run never touches real shop data.
-    /// The real Windows service ignores this setting and always uses the machine folder.
-    /// </summary>
-    private static AppPaths ConsolePaths()
-    {
-        var root = Environment.GetEnvironmentVariable("FACTURATION_DATA_ROOT");
-        return string.IsNullOrWhiteSpace(root) ? AppPaths.ForMachine() : new AppPaths(root);
     }
 }
 
@@ -87,10 +77,15 @@ internal sealed class ServiceHost : IDisposable
     private static readonly TimeSpan FirstServerCheck = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan ServerCheckEvery = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan LongestAnswer = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan FirstOnlineBackup = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan OnlineBackupEvery = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan LongestUpload = TimeSpan.FromHours(2);
 
     private readonly CancellationTokenSource _stop = new();
     private Timer _dailyBackup;
     private Timer _serverCheck;
+    private Timer _onlineBackup;
+    private LicenceKeeper _licence;
     private ReportQueue _reports;
     private int _uploading;
     private ILog _log = NullLog.Instance;
@@ -147,6 +142,9 @@ internal sealed class ServiceHost : IDisposable
             var server = new ServerLink(new HttpClient { Timeout = LongestAnswer }, address);
             var licence = new LicenceKeeper(new LicenceFile(paths.LicenceFile), database, server, address, clock, installationId, LicenceKeeper.KeyOfThisBuild,
                 LicenceKeeper.TestersUntilOfThisBuild);
+            _licence = licence;
+            var online = new OnlineBackup(paths, backups, database, licence, new ServerLink(new HttpClient { Timeout = LongestUpload }, address), clock);
+            licence.IsBackupOff = () => !online.IsWanted();
             var updates = new UpdateService(paths.UpdatesFolder, installationId, licence, server, () => backups.CreateNow(BackupKinds.BeforeUpgrade), new InstallerRunner(paths.DataFolder), _reporter);
             address.Saved += () => StartUploads(address.Value);
             StartUploads(address.Value);
@@ -156,12 +154,14 @@ internal sealed class ServiceHost : IDisposable
             Keys = keys;
 
             var deviceId = DeviceIdentity.FromInstallationId(installationId);
-            var dispatcher = new RpcDispatcher(Pipeline, SignIn, Sessions, FirstRun, keys, database, clock, _reporter, deviceId, backups, licence, updates);
+            var dispatcher = new RpcDispatcher(Pipeline, SignIn, Sessions, FirstRun, keys, database, clock, _reporter, deviceId, backups, licence, updates, online);
             _pipeServer = new PipeServer(_pipeName, dispatcher, _log);
             updates.FinishLast();
             _pipeServer.Start();
             _dailyBackup = new Timer(_ => RunDailyBackup(backups), null, FirstBackupCheck, BackupCheckEvery);
             _serverCheck = new Timer(_ => CheckWithServer(licence, updates), null, FirstServerCheck, ServerCheckEvery);
+            _onlineBackup = new Timer(_ => SendBackup(online), null, FirstOnlineBackup, OnlineBackupEvery);
+            licence.Activated += HurryChecks;
             AnnounceRecoveryCode(keys, key);
             _log.Info("Service started.");
         }
@@ -190,6 +190,14 @@ internal sealed class ServiceHost : IDisposable
         }
     }
 
+    /// <summary>After an activation the server learns the version, and gets the first backup, without waiting for the next round.</summary>
+    private void HurryChecks()
+    {
+        _serverCheck.Change(FirstServerCheck, ServerCheckEvery);
+        _dailyBackup.Change(FirstBackupCheck, BackupCheckEvery);
+        _onlineBackup.Change(FirstOnlineBackup, OnlineBackupEvery);
+    }
+
     /// <summary>A timer must never throw: that would end the whole service.</summary>
     private void RunDailyBackup(BackupService backups)
     {
@@ -200,6 +208,19 @@ internal sealed class ServiceHost : IDisposable
         catch (Exception ex)
         {
             _reporter.Report(ex, "backup");
+        }
+    }
+
+    /// <summary>Has its own timer: a slow line may need an hour, and the licence must not wait for it.</summary>
+    private void SendBackup(OnlineBackup online)
+    {
+        try
+        {
+            online.Send();
+        }
+        catch (Exception ex)
+        {
+            _reporter.Report(ex, "online-backup");
         }
     }
 
@@ -223,6 +244,7 @@ internal sealed class ServiceHost : IDisposable
     {
         _log.Info("Service stopping.");
         _serverCheck?.Dispose();
+        _onlineBackup?.Dispose();
         _dailyBackup?.Dispose();
         _pipeServer?.Stop();
         _stop.Cancel();
@@ -235,7 +257,7 @@ internal sealed class ServiceHost : IDisposable
     {
         if (address != null && Interlocked.Exchange(ref _uploading, 1) == 0)
         {
-            var uploader = new ReportUploader(_reports, new HttpReportTransport(new HttpClient { Timeout = LongestAnswer }, address), _log);
+            var uploader = new ReportUploader(_reports, new HttpReportTransport(new HttpClient { Timeout = LongestAnswer }, address, () => _licence.Device?.Headers), _log);
             _ = uploader.RunAsync(_stop.Token);
         }
     }

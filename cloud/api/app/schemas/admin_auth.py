@@ -1,6 +1,11 @@
-from pydantic import BaseModel, EmailStr, field_validator
+from typing import Annotated, Literal
+
+from pydantic import AfterValidator, BaseModel, EmailStr, Field
 
 from app.core.security import validate_password_strength
+
+StrongPassword = Annotated[str, AfterValidator(validate_password_strength)]
+Role = Literal["owner", "support", "finance"]
 
 
 class AdminLoginRequest(BaseModel):
@@ -10,13 +15,31 @@ class AdminLoginRequest(BaseModel):
 
 class AdminBootstrapRequest(BaseModel):
     email: EmailStr
-    password: str
+    password: StrongPassword
     name: str = ""
 
-    @field_validator("password")
-    @classmethod
-    def _strong(cls, v: str) -> str:
-        return validate_password_strength(v)
+
+class PasswordChange(BaseModel):
+    current: str
+    new: StrongPassword
+
+
+class AccountCreate(BaseModel):
+    email: EmailStr
+    name: str = Field(default="", max_length=120)
+    role: Role
+    password: StrongPassword
+
+
+class AccountUpdate(BaseModel):
+    name: str | None = Field(default=None, max_length=120)
+    role: Role | None = None
+    is_active: bool | None = None
+
+
+class PasswordReset(BaseModel):
+    password: StrongPassword
+    remove_second_factor: bool = False
 
 
 class MfaLoginRequest(BaseModel):

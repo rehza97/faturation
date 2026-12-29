@@ -54,13 +54,14 @@ public sealed class RpcDispatcher
     private readonly SettingsRepository _settings = new();
     private readonly ShopRepository _shops = new();
     private readonly BackupService _backups;
+    private readonly OnlineBackup _online;
     private readonly LicenceKeeper _licence;
     private readonly UpdateService _updates;
 
     /// <summary>Creates the dispatcher from the service's parts.</summary>
     public RpcDispatcher(CommandPipeline pipeline, SignInService signIn, SessionStore sessions, FirstRunSetup firstRun, DatabaseKeyStore keys,
         ShopDatabase database, IClock clock, ErrorReporter reporter, Guid deviceId, BackupService backups,
-        LicenceKeeper licence, UpdateService updates)
+        LicenceKeeper licence, UpdateService updates, OnlineBackup online)
     {
         _pipeline = pipeline;
         _signIn = signIn;
@@ -72,6 +73,7 @@ public sealed class RpcDispatcher
         _reporter = reporter;
         _deviceId = deviceId;
         _backups = backups;
+        _online = online;
         _licence = licence;
         _updates = updates;
     }
@@ -137,8 +139,8 @@ public sealed class RpcDispatcher
             case RpcOperations.GetRecoveryCode: return OwnerOnly(request, RpcOperations.GetRecoveryCode, _ => GetRecoveryCode());
             case RpcOperations.ConfirmRecoverySaved: return OwnerOnly(request, RpcOperations.ConfirmRecoverySaved, _ => ConfirmRecoverySaved());
             case RpcOperations.RenewRecoveryCode: return OwnerOnly(request, RpcOperations.RenewRecoveryCode, session => RenewRecoveryCode(request, session));
-            case RpcOperations.GetBackups when _firstRun.IsNeeded(): return Succeeded(_backups.Describe());
-            case RpcOperations.GetBackups: return WithRight(request, RightsCatalog.Backup, _ => Succeeded(_backups.Describe()));
+            case RpcOperations.GetBackups when _firstRun.IsNeeded(): return Succeeded(_online.Describe());
+            case RpcOperations.GetBackups: return WithRight(request, RightsCatalog.Backup, _ => Succeeded(_online.Describe()));
             case RpcOperations.StartBackup: return WithRight(request, RightsCatalog.Backup, _ => Started(_backups.StartBackup()), isWritten: true);
             case RpcOperations.BackupCopied: return WithRight(request, RightsCatalog.Backup, _ => BackupCopied(), isWritten: true);
             case RpcOperations.StartRestore: return OwnerOrNewShop(request, RpcOperations.StartRestore, () => StartRestore(request));

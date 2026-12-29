@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import (admin_auth, audit, backups, devices, health, licenses, plans, releases, restores, security, sync,
+from app.api.routes import (admin_accounts, admin_auth, audit, backups, devices, health, licenses, payments, plans, releases, restores, security, shops, sync,
                             system, telemetry)
 from app.core.config import settings
 from app.core.database import async_session_factory
@@ -38,7 +38,8 @@ app.add_middleware(
 )
 
 app.include_router(health.router)
-for _r in (admin_auth.router, security.router, audit.router, telemetry.router, telemetry.admin_router,
+for _r in (admin_auth.router, admin_accounts.router, security.router, audit.router, telemetry.router, telemetry.admin_router,
            releases.router, releases.admin_router, system.router, plans.router,
-           licenses.router, licenses.admin_router, devices.router, sync.router, backups.router, restores.router):
+           licenses.router, licenses.admin_router, devices.router, payments.router, shops.router, sync.router,
+           backups.router, backups.admin_router, restores.router, restores.admin_router):
     app.include_router(_r, prefix=settings.API_V1_PREFIX)

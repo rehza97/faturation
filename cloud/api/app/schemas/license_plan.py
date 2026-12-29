@@ -1,11 +1,13 @@
 from pydantic import BaseModel, Field, field_validator
 
 from app.models.licensing import EXPIRY_MODES
+from app.schemas.payment import LARGEST_AMOUNT
 
 
 class PlanCreate(BaseModel):
     name: str = Field(min_length=2, max_length=60)
     seats: int = Field(ge=1, le=1000)
+    price_centimes: int | None = Field(default=None, ge=0, le=LARGEST_AMOUNT)
     term_months: int | None = Field(default=12, ge=1, le=120)  # None = perpetual
     expiry_mode: str = "read_only"
     post_expiry_grace_days: int = Field(default=7, ge=0, le=365)
@@ -23,6 +25,7 @@ class PlanCreate(BaseModel):
 class PlanUpdate(BaseModel):
     """Every field optional. Changing a plan affects NEW entitlements only; PCs already activated keep theirs until they re-verify."""
     seats: int | None = Field(default=None, ge=1, le=1000)
+    price_centimes: int | None = Field(default=None, ge=0, le=LARGEST_AMOUNT)
     term_months: int | None = Field(default=None, ge=1, le=120)
     expiry_mode: str | None = None
     post_expiry_grace_days: int | None = Field(default=None, ge=0, le=365)

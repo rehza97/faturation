@@ -6,7 +6,7 @@ from app.jobs.autohalt import halt_bad_releases
 from app.jobs.retention import apply_retention
 from app.models.error_event import ErrorEvent, ErrorIssue
 from app.models.release import AppRelease
-from app.workers.backups import plan_retention
+from app.workers.retention_plan import plan_retention
 
 
 async def test_retention_removes_old_events(session_factory):
@@ -25,7 +25,7 @@ async def test_auto_halt_pauses_exploding_release(session_factory):
         s.add(AppRelease(version="2.0.0", status="published", released_at=now - timedelta(hours=2)))
         s.add(ErrorIssue(fingerprint="e" * 32, kind="crash", title="t"))
         for i in range(12):  # 4 devices x 3 errors = 3/device
-            s.add(ErrorEvent(fingerprint="e" * 32, kind="crash", message="m", app_version="2.0.0", installation_id=f"d{i % 4}", received_at=now))
+            s.add(ErrorEvent(fingerprint="e" * 32, kind="crash", message="m", app_version="2.0.0", installation_id=f"d{i % 4}", received_at=now, is_proven=True))
         await s.commit()
         assert await halt_bad_releases(s, now) == ["2.0.0"]
         rel = (await s.execute(select(AppRelease))).scalars().one()

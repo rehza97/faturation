@@ -36,8 +36,9 @@ public sealed class RpcHarness : IDisposable
         var server = new ServerLink(new HttpClient(Cloud), address);
         Licence = new LicenceKeeper(new LicenceFile(Paths.LicenceFile), Service.Database, server, address, Service.Clock, FakeCloud.InstallationId);
         Updates = new UpdateService(Paths.UpdatesFolder, FakeCloud.InstallationId, Licence, server, () => Backups.CreateNow(BackupKinds.BeforeUpgrade), Runner, null, new Version(1, 0, 0));
+        Online = new OnlineBackup(Paths, Backups, Service.Database, Licence, server, Service.Clock);
         Dispatcher = new RpcDispatcher(Service.Pipeline, Service.SignIn, Service.Sessions, Service.FirstRun, Keys, Service.Database,
-            Service.Clock, null, DeviceIdentity.FromInstallationId("inst-test"), Backups, Licence, Updates);
+            Service.Clock, null, DeviceIdentity.FromInstallationId("inst-test"), Backups, Licence, Updates, Online);
         Server = new PipeServer(PipeName, Dispatcher, Log);
         Server.Start();
     }
@@ -55,6 +56,8 @@ public sealed class RpcHarness : IDisposable
     public AppPaths Paths { get; }
 
     public BackupService Backups { get; }
+
+    public OnlineBackup Online { get; }
 
     public FakeCloud Cloud { get; } = new();
 

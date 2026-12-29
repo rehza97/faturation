@@ -9,7 +9,7 @@ from app.core.audit import audit
 from app.models.licensing import LicensePlan
 from app.schemas.license_plan import PlanCreate, PlanUpdate
 
-router = APIRouter(prefix="/admin/plans", tags=["admin"], dependencies=[Depends(require_roles("support"))])
+router = APIRouter(prefix="/admin/plans", tags=["admin"], dependencies=[Depends(require_roles("support", "finance"))])
 
 
 @router.get("")

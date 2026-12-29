@@ -8,8 +8,21 @@
 		Referrer-Policy no-referrer
 		-Server
 	}
-	request_body {
+	# Only the installer of a new version and the backup of a shop are big. Everything else is small text, so a stranger cannot fill the disk.
+	@installer path_regexp ^/api/v1/admin/releases/[^/]+/files$
+	@backup path /api/v1/backups
+	@others {
+		not path_regexp ^/api/v1/admin/releases/[^/]+/files$
+		not path /api/v1/backups
+	}
+	request_body @installer {
 		max_size 700MB
+	}
+	request_body @backup {
+		max_size 500MB
+	}
+	request_body @others {
+		max_size 2MB
 	}
 
 	# The API directly, so it sees the address of the visitor. An X-Forwarded-For sent by the visitor is thrown away by Caddy.

@@ -13,7 +13,7 @@ class AdminAccount(SQLModel, table=True):
     email: str = Field(index=True, unique=True)
     name: str = ""
     password_hash: str
-    # owner: everything | support: errors, devices, restores | finance: licences, customers
+    # owner: everything | support: errors, PCs | finance: customers, licences. Both may look at customers, licences, plans and PCs.
     role: str = "owner"
     is_active: bool = True
     # Bumped on password change; older tokens are rejected.

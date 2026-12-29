@@ -62,6 +62,16 @@ public sealed class AppPaths
     public static AppPaths ForMachine() =>
         new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Facturation"));
 
+    /// <summary>
+    /// The folder of FACTURATION_DATA_ROOT when a developer set it, so a test run never touches real shop data; otherwise the machine folder.
+    /// For the App and the console service. The Windows service must not use it: it always works on the machine folder.
+    /// </summary>
+    public static AppPaths FromEnvironmentOrMachine()
+    {
+        var root = Environment.GetEnvironmentVariable("FACTURATION_DATA_ROOT");
+        return string.IsNullOrWhiteSpace(root) ? ForMachine() : new AppPaths(root);
+    }
+
     /// <summary>Creates the folders if they do not exist yet. Safe to call on every start.</summary>
     public void EnsureCreated()
     {

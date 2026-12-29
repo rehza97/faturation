@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net.Http;
 using System.Text;
@@ -24,6 +25,9 @@ public sealed class DeviceProof
 
     /// <summary>The secret the server gave at the activation.</summary>
     public string Credential { get; }
+
+    /// <summary>The headers that carry the proof.</summary>
+    public IReadOnlyDictionary<string, string> Headers => new Dictionary<string, string> { ["X-Installation-Id"] = InstallationId, ["X-Device-Credential"] = Credential };
 }
 
 /// <summary>One answer of the server.</summary>
@@ -69,6 +73,26 @@ public sealed class ServerLink
 
     /// <summary>Sends something.</summary>
     public ServerAnswer Post(string path, object body, DeviceProof device = null) => Send(HttpMethod.Post, path, body, device);
+
+    /// <summary>Sends a file as it is. Give this link a connection with a long time limit: a slow line needs many minutes.</summary>
+    /// <param name="path">The path on the server.</param>
+    /// <param name="device">This PC.</param>
+    /// <param name="file">The open file; it is closed afterwards.</param>
+    /// <param name="headers">What the server must know about the file.</param>
+    public ServerAnswer Upload(string path, DeviceProof device, Stream file, IReadOnlyDictionary<string, string> headers) => _address.Value == null
+        ? new ServerAnswer(LicenceErrors.AddressMissing, null)
+        : Task.Run(() => AnswerAsync(() =>
+        {
+            var request = Request(HttpMethod.Post, path, device);
+            request.Headers.ExpectContinue = true; // a refusal comes before the file is sent
+            foreach (var header in headers)
+            {
+                request.Headers.Add(header.Key, header.Value);
+            }
+
+            request.Content = new StreamContent(file);
+            return request;
+        })).GetAwaiter().GetResult();
 
     /// <summary>Downloads a file. It stops as soon as more arrives than was announced.</summary>
     /// <param name="path">The path on the server.</param>
@@ -124,18 +148,22 @@ public sealed class ServerLink
     }
 
     private ServerAnswer Send(HttpMethod method, string path, object body, DeviceProof device) =>
-        _address.Value == null ? new ServerAnswer(LicenceErrors.AddressMissing, null) : Task.Run(() => SendAsync(method, path, body, device)).GetAwaiter().GetResult();
-
-    private async Task<ServerAnswer> SendAsync(HttpMethod method, string path, object body, DeviceProof device)
-    {
-        try
+        _address.Value == null ? new ServerAnswer(LicenceErrors.AddressMissing, null) : Task.Run(() => AnswerAsync(() =>
         {
-            using var request = Request(method, path, device);
+            var request = Request(method, path, device);
             if (body != null)
             {
                 request.Content = new StringContent(WireJson.Write(body), Encoding.UTF8, "application/json");
             }
 
+            return request;
+        })).GetAwaiter().GetResult();
+
+    private async Task<ServerAnswer> AnswerAsync(Func<HttpRequestMessage> build)
+    {
+        try
+        {
+            using var request = build();
             using var response = await _http.SendAsync(request).ConfigureAwait(false);
             var text = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
             var status = (int)response.StatusCode;
@@ -154,8 +182,10 @@ public sealed class ServerLink
         var request = new HttpRequestMessage(method, _address.Value + "/api/v1" + path);
         if (device != null)
         {
-            request.Headers.Add("X-Installation-Id", device.InstallationId);
-            request.Headers.Add("X-Device-Credential", device.Credential);
+            foreach (var header in device.Headers)
+            {
+                request.Headers.Add(header.Key, header.Value);
+            }
         }
 
         return request;

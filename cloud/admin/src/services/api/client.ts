@@ -1,6 +1,9 @@
 import axios from "axios";
 import { API_URL, TOKEN_KEY } from "@/lib/constants";
 
+/** One page of a long list, and how many lines there are in all. */
+export interface Page<T> { total: number; items: T[] }
+
 export const apiClient = axios.create({ baseURL: API_URL, withCredentials: false });
 
 apiClient.interceptors.request.use((config) => {

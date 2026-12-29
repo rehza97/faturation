@@ -19,9 +19,16 @@ public sealed class ReportUploader
     private readonly IReportTransport _transport;
     private readonly ILog _log;
 
+    private readonly TimeSpan _minimumAge;
+
     /// <summary>Creates an uploader for one queue.</summary>
-    public ReportUploader(ReportQueue queue, IReportTransport transport, ILog log)
+    /// <param name="queue">The waiting reports.</param>
+    /// <param name="transport">The way to the server.</param>
+    /// <param name="log">The log.</param>
+    /// <param name="minimumAge">How long a report is left to another program that sends it better. Zero: every report is sent at once.</param>
+    public ReportUploader(ReportQueue queue, IReportTransport transport, ILog log, TimeSpan minimumAge = default)
     {
+        _minimumAge = minimumAge;
         _queue = queue;
         _transport = transport;
         _log = log;
@@ -35,7 +42,7 @@ public sealed class ReportUploader
     {
         _queue.ReleaseStaleClaims();
         var finished = 0;
-        foreach (var file in _queue.Pending(BatchSize))
+        foreach (var file in _queue.Pending(BatchSize, _minimumAge))
         {
             var claimed = _queue.TryClaim(file);
             if (claimed == null)

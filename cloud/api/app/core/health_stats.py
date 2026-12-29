@@ -1,4 +1,4 @@
-"""Error rate per released version: drives the spike alert and auto-halt."""
+"""Error rate per released version: drives the spike alert and auto-halt. Only reports of PCs that proved who they are count."""
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
@@ -24,6 +24,6 @@ async def version_error_rates(session: AsyncSession, window: timedelta, now: dat
     now = now or datetime.now(timezone.utc)
     rows = await session.execute(
         select(ErrorEvent.app_version, func.count(ErrorEvent.id), func.count(distinct(ErrorEvent.installation_id)))
-        .where(ErrorEvent.received_at >= now - window, ErrorEvent.app_version != "", ErrorEvent.kind != "user_report")
+        .where(ErrorEvent.received_at >= now - window, ErrorEvent.app_version != "", ErrorEvent.kind != "user_report", ErrorEvent.is_proven)
         .group_by(ErrorEvent.app_version))
     return [VersionRate(v, e, d) for v, e, d in rows.all()]

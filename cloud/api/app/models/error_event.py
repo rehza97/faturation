@@ -37,6 +37,8 @@ class ErrorEvent(SQLModel, table=True):
     runtime_version: str = ""   # .NET / OS runtime
     platform: str = ""
     installation_id: str = Field(default="", index=True)
+    # True when the PC proved who it is. Anybody can send the others, so they never stop a release or ring the owner.
+    is_proven: bool = Field(default=False, index=True)
     shop_name: str = ""
     os_release: str = ""
     app_uptime_s: int | None = None

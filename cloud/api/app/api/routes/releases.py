@@ -3,11 +3,13 @@ The manifest the desktop service verifies is Ed25519-signed (same key family as 
 import hashlib
 import json
 import re
+import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse
+from sqlalchemy import distinct, func
 from sqlmodel import select
 
 from app.api.deps import SessionDep, require_roles
@@ -15,8 +17,9 @@ from app.core.audit import audit
 from app.core.config import settings
 from app.core.entitlement import public_key_b64, sign_message
 from app.core.ratelimit import update_limiter
-from app.core.updates import Policy, ReleaseInfo, choose_release
-from app.models.licensing import Activation, License
+from app.core.security import hash_secret, keys_match
+from app.core.updates import Policy, ReleaseInfo, choose_release, parse_version
+from app.models.licensing import Activation, Device, License
 from app.models.release import AppRelease, UpdateEvent
 from app.schemas.release import ReleaseCreate, ReleaseUpdate, UpdateEventIn
 from app.services.licensing import LicenseError, authenticate_device
@@ -50,7 +53,24 @@ async def _get(session, version: str) -> AppRelease:
 @admin_router.get("")
 async def list_releases(session: SessionDep):
     rows = (await session.execute(select(AppRelease).order_by(AppRelease.created_at.desc()))).scalars().all()
-    return [r.model_dump() for r in rows]
+    # How many PCs reached each step of each version, so a bad update is seen before the telephone rings.
+    steps: dict[str, dict[str, int]] = {}
+    for version, event, count in (await session.execute(select(UpdateEvent.to_version, UpdateEvent.event, func.count(distinct(UpdateEvent.installation_id)))
+                                                        .group_by(UpdateEvent.to_version, UpdateEvent.event))).all():
+        steps.setdefault(version, {})[event] = count
+    return [{**r.model_dump(), "steps": steps.get(r.version, {})} for r in rows]
+
+
+@admin_router.delete("/{version}", status_code=204)
+async def delete_draft(version: str, session: SessionDep, admin=Depends(require_roles())) -> None:
+    """A version that was published stays in the list for ever; it can only be blocked."""
+    rel = await _get(session, version)
+    if rel.status != "draft":
+        raise HTTPException(409, {"code": "release_not_draft"})
+    await session.delete(rel)
+    audit(session, admin.email, "release.delete", "release", version)
+    await session.commit()
+    shutil.rmtree(Path(settings.RELEASES_DIR) / version, ignore_errors=True)
 
 
 @admin_router.post("", status_code=201)
@@ -143,12 +163,18 @@ async def public_key() -> dict:
 
 
 @router.get("/check")
-async def check(session: SessionDep, version: str, x_installation_id: str = Header(...), host_rpc_version: int | None = None):
+async def check(session: SessionDep, version: str, x_installation_id: str = Header(...),
+                x_device_credential: str | None = Header(None), host_rpc_version: int | None = None):
     """The desktop service asks whether a newer build is available for this installation."""
     act = (await session.execute(select(Activation).where(Activation.installation_id == x_installation_id, Activation.revoked_at.is_(None)))).scalar_one_or_none()
     if act is None:
         raise HTTPException(403, "installation is not activated")
     lic = await session.get(License, act.license_id)
+    device = await session.get(Device, act.device_id)
+    if parse_version(version) and device.app_version != version and keys_match(hash_secret(x_device_credential or ""), device.credential_digest):
+        device.app_version = version  # shown to the helpdesk; only the PC itself can say it
+        session.add(device)
+        await session.commit()
     # The licence says whether updates end with it (ADR 0006); security fixes are never held back.
     policy = Policy(entitled_until=lic.expires_at if lic and lic.updates_until_term_end else None, host_rpc_version=host_rpc_version)
     rels = (await session.execute(select(AppRelease).where(AppRelease.status == "published"))).scalars().all()

@@ -6,6 +6,8 @@ It has its own project name, ports, volumes and throwaway secrets, so it never t
 """
 import base64
 import gzip
+import hashlib
+import io
 import json
 import re
 import ssl
@@ -14,6 +16,7 @@ import sys
 import tempfile
 import time
 import uuid
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -114,16 +117,17 @@ def is_signed(public_key: str, statement: bytes, signature: str) -> bool:
 
 
 def activate(web: httpx.Client, key: str, installation: str) -> httpx.Response:
-    return web.post(f"{API}/licenses/activate", json={"activation_key": key, "installation_id": installation, "public_identity": "test-pc"})
+    return web.post(f"{API}/licenses/activate", json={"activation_key": key, "installation_id": installation, "public_identity": "test-pc", "pc_name": "COMPTOIR"})
 
 
 def test_licence(web: httpx.Client) -> dict:
     customer = web.post(f"{API}/admin/customers", json={"business_name": "Epicerie Test"}).json()
-    plan = web.post(f"{API}/admin/plans", json={"name": "Test 1 PC", "seats": 1}).json()
-    licence = web.post(f"{API}/admin/licenses", json={"customer_id": customer["customer_id"], "plan_id": plan["plan_id"]}).json()
+    plan = web.post(f"{API}/admin/plans", json={"name": "Test 1 PC", "seats": 1, "price_centimes": 1_200_000}).json()
+    licence = web.post(f"{API}/admin/licenses", json={"customer_id": customer["customer_id"], "plan_id": plan["plan_id"],
+                                                             "payment": {"amount_centimes": 500_000}}).json()
     shop, key = "inst-" + uuid.uuid4().hex, licence["activation_key"]
     check(activate(web, key[:-3] + "xyz", shop).status_code == 403, "a wrong activation key is refused")
-    given = activate(web, key, shop).json()
+    given = activate(web, key.lower().replace("-", " "), shop).json()  # as a hurried person types it
     entitlement = given["entitlement"]
     statement = entitlement["statement"].encode()
     check(is_signed(given["public_key"], statement, entitlement["signature"]), "a shop PC activates and can check its licence offline")
@@ -136,7 +140,35 @@ def test_licence(web: httpx.Client) -> dict:
     web.patch(where, json={"status": "suspended"})
     check(web.post(f"{API}/licenses/validate", headers=device).json()["detail"]["code"] == "license_suspended", "a suspended licence is refused")
     web.patch(where, json={"status": "active"})
+    check(SITE in licence["message"] and key in licence["message"], "the message for the customer holds the key and the right address")
+    paid = web.get(f"{API}/admin/payments").json()
+    check(paid["sum_centimes"] == 500_000 and paid["items"][0]["receipt_number"].endswith("-0001"), "the first payment has receipt number 1")
+    check(web.get(f"{API}/admin/licenses", params={"state": "unpaid", "q": "epicerie"}).json()["total"] == 1, "the licence that is not fully paid is found")
+    check(web.get(f"{API}/admin/devices").json()["items"][0]["pc_name"] == "COMPTOIR", "the PC shows its Windows name")
     return {"device": device, "public_key": given["public_key"]}
+
+
+def test_backup(server: Server, web: httpx.Client, device: dict) -> None:
+    memory = io.BytesIO()
+    with zipfile.ZipFile(memory, "w") as archive:
+        archive.writestr("shop.db", b"locked" * 1_000_000)
+        archive.writestr("recovery.wrap", b"locked key")
+        archive.writestr("info.json", json.dumps({"Format": 1, "ShopName": "Epicerie Test", "MadeAt": "2026-12-29T09:00:00", "SchemaVersion": 1, "DatabaseHash": "x"}))
+    content, shop = memory.getvalue(), {**device, "Authorization": ""}
+
+    def send(headers: dict) -> httpx.Response:
+        return web.post(f"{API}/backups", content=content, headers={**headers, "X-Backup-Sha256": hashlib.sha256(content).hexdigest()})
+    check(send({**shop, "X-Device-Credential": "somebody-else"}).status_code == 403, "a stranger cannot leave a backup")
+    check(send(shop).json()["known"] is False and send(shop).json()["known"] is True, f"the shop PC sends its backup ({len(content) // 1_000_000} MB), kept once")
+    backup = web.get(f"{API}/admin/backups").json()["items"][0]
+    link = web.post(f"{API}/admin/backups/{backup['backup_id']}/restore-link").json()
+    check(link["address"].startswith(SITE) and web.get(link["address"], headers={"Authorization": ""}).content == content, "the shop downloads it through the secret address, byte for byte")
+    web.post(f"{API}/admin/restores/{link['link_id']}/cancel")
+    check(web.get(link["address"]).status_code == 404, "a stopped address gives nothing")
+    server.sh("api", "python -c 'from datetime import datetime, timezone; from app.jobs.server_copy import copy_everything; copy_everything(datetime.now(timezone.utc))'")
+    check(server.sh("api", "cat /copies/shops/*/*.fcsauv | wc -c").strip() == str(len(content)), "the second copy on this server holds it too")
+    retention = server.sh("worker", "python -c 'from app.workers.backups import verify, retention; print(verify(), retention())'")
+    check(server.sh("api", "ls /backups/*/*.fcsauv | wc -l").strip() == "1", f"the background check reads it and keeps it ({retention})")
 
 
 def test_errors(web: httpx.Client) -> None:
@@ -162,6 +194,12 @@ def test_update(web: httpx.Client, device: dict) -> None:
     check(web.get(download, headers=device).content == installer, "the shop PC downloads the installer, byte for byte")
     check(web.get(download, headers={**device, "X-Device-Credential": "somebody-else"}).status_code == 403, "nobody else can download it")
     check(web.get(f"{API}/updates/check", params={"version": "9.9.9"}, headers=device).json()["update"] is None, "an up-to-date PC is offered nothing")
+
+
+def test_sizes(web: httpx.Client) -> None:
+    big = b"x" * 3_000_000
+    check(web.post(f"{API}/telemetry/errors", content=big, headers={"Authorization": ""}).status_code == 413, "3 MB sent to an ordinary address is refused at the door")
+    check(web.post(f"{API}/admin/releases/9.9.9/files", content=big, headers={"Authorization": ""}).status_code == 401, "the address of the installers takes big files, with a sign-in only")
 
 
 def test_visitor_addresses(server: Server, web: httpx.Client) -> None:
@@ -209,8 +247,10 @@ def main(keep: bool) -> int:
                 test_containers(server)
                 first_admin(server, web)
                 shop = test_licence(web)
+                test_backup(server, web, shop["device"])
                 test_errors(web)
                 test_update(web, shop["device"])
+                test_sizes(web)
                 test_visitor_addresses(server, web)
                 test_restart(server, web, shop)
                 test_dump(server)

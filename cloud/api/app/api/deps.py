@@ -43,10 +43,17 @@ def require_admin_key(key: Annotated[str | None, Security(admin_key_header)]) ->
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "invalid admin key")
 
 
+def must_enroll(admin: AdminAccount) -> bool:
+    """True when the policy asks for a second factor and this person has none: only their own account page is open to them."""
+    return settings.REQUIRE_ADMIN_2FA and not admin.totp_enabled
+
+
 def require_roles(*roles: str):
     """Owner always passes; otherwise the admin's role must be listed. Usage: Depends(require_roles('support'))."""
     async def _guard(admin: CurrentAdmin) -> AdminAccount:
         if admin.role != "owner" and admin.role not in roles:
             raise HTTPException(status.HTTP_403_FORBIDDEN, "insufficient role")
+        if must_enroll(admin):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, {"code": "second_factor_required"})
         return admin
     return _guard

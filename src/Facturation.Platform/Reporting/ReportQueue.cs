@@ -55,9 +55,11 @@ public sealed class ReportQueue
     }
 
     /// <summary>Waiting reports, oldest first. Reports being written or already claimed are not listed.</summary>
-    public List<string> Pending(int max) =>
+    /// <param name="max">The most to list.</param>
+    /// <param name="minimumAge">Younger reports are left out.</param>
+    public List<string> Pending(int max, TimeSpan minimumAge = default) =>
         Directory.GetFiles(_folder, "*.json")
-            .Where(file => !File.Exists(file + ClaimSuffix))
+            .Where(file => !File.Exists(file + ClaimSuffix) && (minimumAge == default || IsOlderThan(file, minimumAge)))
             .OrderBy(file => file, StringComparer.Ordinal)
             .Take(max)
             .ToList();
@@ -128,6 +130,10 @@ public sealed class ReportQueue
             }
         }
     }
+
+    /// <summary>The name of a report starts with the moment it was written.</summary>
+    private bool IsOlderThan(string file, TimeSpan age) =>
+        !long.TryParse(Path.GetFileName(file).Split('-')[0], out var ticks) || ticks <= (_clock.UtcNow - age).UtcTicks;
 
     private static bool TryReadClaimTime(string marker, out DateTimeOffset claimedAt)
     {

@@ -1,3 +1,4 @@
+import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
@@ -6,8 +7,22 @@ from sqlmodel import select
 
 from app.api.deps import SessionDep, require_roles
 from app.models.audit import AuditLog
+from app.models.licensing import CustomerAccount, Device, License
 
 router = APIRouter(prefix="/admin/audit", tags=["admin"], dependencies=[Depends(require_roles())])
+
+
+async def _customer_names(session, rows: list[AuditLog]) -> dict[str, str]:
+    """Licence and PC numbers say nothing to a reader: the name of the customer they belong to, by number."""
+    ids = {r.target_id for r in rows if r.target_type in ("license", "device") and r.target_id}
+    if not ids:
+        return {}
+    wanted = [uuid.UUID(i) for i in ids]
+    licenses = select(License.license_id, CustomerAccount.business_name).join(CustomerAccount, CustomerAccount.customer_id == License.customer_id)
+    devices = (select(Device.device_id, CustomerAccount.business_name).join(License, License.license_id == Device.license_id)
+               .join(CustomerAccount, CustomerAccount.customer_id == License.customer_id))
+    found = [*(await session.execute(licenses.where(License.license_id.in_(wanted)))).all(), *(await session.execute(devices.where(Device.device_id.in_(wanted)))).all()]
+    return {str(key): name for key, name in found}
 
 
 @router.get("")
@@ -22,4 +37,5 @@ async def list_audit(session: SessionDep, actor: str | None = None, action: str 
         q = q.where(AuditLog.target_id == target_id)
     total = (await session.execute(select(func.count()).select_from(q.subquery()))).scalar_one()
     rows = (await session.execute(q.order_by(AuditLog.at.desc()).limit(limit).offset(offset))).scalars().all()
-    return {"total": total, "items": [r.model_dump() for r in rows]}
+    names = await _customer_names(session, rows)
+    return {"total": total, "items": [{**r.model_dump(), "customer_name": names.get(r.target_id, "")} for r in rows]}

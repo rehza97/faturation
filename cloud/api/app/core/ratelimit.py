@@ -36,4 +36,6 @@ license_limiter = RateLimiter("license", times=20, seconds=60)   # activation: a
 sync_limiter = RateLimiter("sync", times=240, seconds=60)
 update_limiter = RateLimiter("update", times=60, seconds=60)
 
-ALL_LIMITERS = [login_limiter, telemetry_limiter, license_limiter, sync_limiter, update_limiter]
+backup_limiter = RateLimiter("backup", times=30, seconds=60)      # uploads, and guesses of a restore address
+
+ALL_LIMITERS = [login_limiter, telemetry_limiter, license_limiter, sync_limiter, update_limiter, backup_limiter]

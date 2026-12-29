@@ -41,8 +41,8 @@ Proven with a test written for the review, not kept in the repository:
 - [ ] **v1** Bank accounts, bank lines, expenses and all money movements are sent to every signed-in person, also without the right; only the screens hide them. `ShopReader.Read`
 - [ ] **v1** Any Windows user of the PC can add files to `backups` (seen in the folder rights of the installed program). Fourteen files with a future date in their name make the service delete the real daily backups. `installer/facturation.iss`, `BackupFolder.RemoveOld`
 Read in the code, not tried:
-- [ ] **v1** `REQUIRE_ADMIN_2FA` only adds a flag to the answer: an administrator without a second factor still gets a full session
-- [ ] **v1** The proxy lets 700 MB through on every address, also the ones without sign-in, and the API reads a JSON body whole into memory; only the upload of an installer needs that size
+- [x] `REQUIRE_ADMIN_2FA` really blocks an administrator without a second factor - done 2026-12-29 (ADR 0029)
+- [x] Only the address of the installers takes big files (700 MB); every other one takes 2 MB - done 2026-12-29
 - [ ] Error reports need no proof of the PC, so invented ones can pause a release (`autohalt`)
 - [ ] The service is registered with a path without quotation marks (seen on the installed program); add them in the installer
 - [ ] Before activation, turning the PC clock back gives more trial days; the latest moment seen is kept only once activated
@@ -103,7 +103,7 @@ records are **kept forever**; **existing licences keep their sold terms** when a
 - [x] Licence client: activation in the program, licence file locked for the PC, signature checked offline, 30 days without activation, days offline counted, blocking by plan, release of a PC (E47 E73 E76-E79) - built 2026-12-25, ADR 0026, tried with the real program against the server in Docker
 - [ ] Licence, left out of ADR 0026:
   - [ ] **IMPORTANT** Owner to confirm: 30 days without activation, then no new sales (`LicenceState.TrialDays`)
-  - [ ] **IMPORTANT** Owner to confirm: the server counts a month as 30 days, so a licence of 12 months ends after 360 days
+  - [x] A month is a calendar month: 12 months end on the same date next year - done 2026-12-29 (ADR 0029). **Owner to confirm**; licences sold before keep their date
   - [x] Build for testers without activation, 90 days (`installer/build.ps1 -TesterDays 90`) - done 2026-12-25
   - [ ] Error reports of testers stay on their PC until a real server exists
   - [x] The tester installer was run on a real PC (new installation, not an upgrade); a full shop day was worked in the installed program - done 2026-12-25
@@ -132,21 +132,63 @@ records are **kept forever**; **existing licences keep their sold terms** when a
   - [ ] Going back to the version before when the new one does not start (the backup is there, the return is by hand)
   - [ ] A mandatory version opens its screen at every sign-in of the owner from the first day; the 7 days of ADR 0006 are not counted
 - [x] Local backup and verified restore, backup of the day, "last backup" visible, backup before a migration - done 2026-12-25 (ADR 0022)
-- [ ] Sync outbox in the same transaction; uploader; daily snapshot to the cloud (E42 E47-E53)
+- [x] Daily backup sent to the server, with a setting and the date of the last one in "Sauvegarde" - done 2026-12-29 (ADR 0030)
+- [ ] Sync outbox in the same transaction; uploader (E42 E47-E53)
+- [ ] Online backup, left out of ADR 0030:
+  - [ ] **IMPORTANT** These parts are only in the source: a new version (0.1.4) must be made and installed before any shop sends a backup or its PC name
+  - [ ] The user guide does not speak of the online backup yet (the line in "Sauvegarde" and the setting were seen in the running program on 2026-12-29)
+  - [ ] The shop must download the file and choose it by hand; the program cannot fetch its own backup from the server
+  - [ ] An interrupted upload starts again from the beginning
+- [x] Full test of 2026-12-29: the panel and the program together, from the first account to a shop put back on a second PC. Found and corrected the same day:
+  - [x] A sign-in soon after a sale failed, and every later one too until the program was started again: the closed payment window still listened to the list of clients. Checked in the running program; no automatic test (the tests cannot build this window)
+  - [x] The sale screen kept the old quantities after a sale until "Rafraîchir"; "Code inconnu" stayed for the next client
+  - [x] After an activation the version and the first backup took up to 15 minutes to reach the server
+  - [x] A shop activated today was shown as "Sauvegarde en retard"; it now has 7 days, like the others
+  - [x] Panel: an end date typed as the 28th was shown as the 29th; the journal showed English words and wrote a note that nobody had changed
+  - [x] A suspended licence told the owner to renew it
+- [ ] Full test of 2026-12-29, still open:
+  - [ ] **IMPORTANT** A supplier paid in cash takes the till below zero without a word (seen: -1 670 DA), then the closing shows a gap. "Coffre" does refuse when there is not enough cash
+  - [ ] **IMPORTANT** "Contactez le support" gives no name and no telephone: the program does not know the seller's
+  - [ ] **IMPORTANT** The server publishes any file as a new version: nothing checks that it is the installer, or that its number is the one typed
+  - [ ] A purchase is saved with the red cross "Fermer", which looks like giving it up (the way of the reference program)
+  - [ ] A list opened with "..." to choose from does not say that a double-click or Enter chooses; a client or supplier just added there is not chosen
+  - [ ] "Sauvegarder maintenant" is not sent online: only the backup of the day is
+  - [ ] Two different errors of the same kind have the same title in the panel: the title does not say which window
+  - [ ] An expense needs a "Destinataire", even for a small shop buying bags
+  - [ ] Small shop: the purchase screens still speak of HT and invoices; a return note opens in A4, not as a ticket
+  - [ ] The stock an article starts with has no line in "Mouvements"
+  - [ ] After a restart of the service the cashier must sign in again (the basket is kept)
 - [ ] Support bundle export; health screen; support session (E130)
 - [ ] Shop business date + clock-rollback detection (E22); date/number formatting; "Signaler un problème" button
 - [ ] Test helper: temporary encrypted database
 - [ ] Screens and handlers must start adding breadcrumbs and failing-action `context` to error reports
 ### Cloud
-- [ ] Sync ingest with signed acknowledgement; backup upload (quota, atomic write); restore flow (E80-E84)
+- [x] Backup upload with limits, and restore through a secret address (E80-E84) - done 2026-12-29 (ADR 0030)
+- [ ] Sync ingest with signed acknowledgement
 - [x] Update check honours the plan's `updates_until_term_end` (security fixes always allowed) - done 2026-12-25
-- [ ] Admin pages still placeholders: Shops, Backups, Restores
+- [x] Admin panel for daily work: short key, team and roles, first account, confirmations, search, error detail, French - built 2026-12-29 (ADR 0029)
+- [ ] Admin panel, left out of ADR 0029:
+  - [x] Warning before a licence ends: morning message to the owner, e-mail or WhatsApp to the shop - done 2026-12-29 (ADR 0030)
+  - [x] Payments of the licences, what is owed, printable receipt - done 2026-12-29 (ADR 0030)
+  - [ ] No real invoice for the customer, only a receipt (ask the accountant)
+  - [x] The key goes by WhatsApp or e-mail from the panel - done 2026-12-29 (ADR 0030)
+  - [x] A readable PC name - done 2026-12-29 (ADR 0030)
+  - [x] False error reports cannot ring or stop a version - done 2026-12-29 (ADR 0030)
+  - [ ] What a PC tells about an update (`/updates/events`) is not proven
+  - [ ] QR code for the second factor (the key is typed, or opened by a link on the telephone)
+  - [x] Long lists come page by page - done 2026-12-29 (ADR 0030)
+  - [ ] Automatic tests of the panel itself: it was walked through by hand-written browser scripts that are not in the project
+  - [x] Pages for shops, backups and restores - done 2026-12-29 (ADR 0030)
+  - [ ] **verify** Telegram and a real mail provider were never used: they need the owner's accounts. E-mail was tried with a local test server only
+  - [ ] Nothing outside the server watches it; only the missing morning message tells that it is down
 - [x] Production setup: HTTPS, real secrets, no start with development secrets, programs without administrator rights (ADR 0025) - built 2026-12-25 and tested in Docker on the development PC (`deploy/test_docker.py`, 32 checks)
 - [ ] Production setup, left out of ADR 0025:
   - [ ] **verify** Never run on a real server: public certificate, domain name, firewall, a real load. The host and the domain are still to be chosen by the owner
   - [x] Download address for the installer, for activated PCs only - done 2026-12-25
-  - [ ] **v1** Copy of the dumps and backups to another place than the server
-  - [ ] Alerts go nowhere until an e-mail service, Telegram or a webhook is set
+  - [x] Second copy of the dumps and backups on the same server, as the owner chose - done 2026-12-29 (ADR 0030)
+  - [ ] **IMPORTANT** Everything is lost with the server: copy the folder `copies` to another place by hand (`deploy/README.md`)
+  - [ ] **IMPORTANT** Alerts go nowhere until the owner sets Telegram or e-mail (steps in `deploy/README.md`)
+  - [ ] **verify** Putting a copy of the shops' backups back on a new server was written down, not tried; the database part is tried by `deploy/test_docker.py`
   - [ ] The limits of tries are counted in the memory of one API process; move them to Redis before running several
   - [x] The error uploader of the desktop service was run against this server - done 2026-12-25. It showed that the server refused the kinds `backup`, `command`, `audit`, `update`, so those reports were lost; fixed, and a test keeps both sides in step
   - [ ] "Signaler un problème" button, steps of the person in the reports (`Breadcrumbs.Add`), wording for law 18-07
@@ -285,7 +327,7 @@ records are **kept forever**; **existing licences keep their sold terms** when a
 - [ ] **v1** Shorter sign-in for an old shop: 20,000 sales are read in 2.7 s, 100,000 in 16 s (measured 2026-12-25, `Load/ShopLoadTest.cs`). A wrong index and slow row reading were found and fixed on the way.
 - [ ] **v1** Remove the first connected screens (sale, products, customers, invoices, cash) and their commands. Their menu lines are gone, the code is still there. Invoices made with them are not shown in the new lists.
 - [x] A cashier's screens could read costs and purchases - closed 2026-12-25 (ADR 0024): the service no longer sends them
-- verify - Admin panel pages (Plans, Customers, Licenses, Devices, Login/2FA, Releases, Errors, Security, Audit) compile but were **never opened in a browser**
+- done 2026-12-29 - every admin page was opened and used in a browser, as owner, support and sales, and at telephone width
 - verify - Installer script compiles; never executed (service registration, ACLs, installation id)
 - verify - The WPF window WAS launched and driven by UI Automation on 2026-12-23 (screenshots read), on the development PC only, against a console Service on a scratch folder; not by a human, not on a touch or small screen. The Service DID run as a real Windows service on 2026-12-23 (register, start, stop, start again, delete; as LocalSystem, DPAPI key created and reused, database opened, clean stop). Not covered by that run: the installer's folder permissions, running under a dedicated service account, and a Windows restart
 - verify - Invoice and payment (2026-12-23): 678 tests pass; the real App was driven by UI Automation against a real console Service (47 checks, 0 failures: scan and Enter, total from the service, cash refused with the drawer closed, open drawer, cash sale with change, credit sale to a named customer, anonymous unpaid blocked, history search and detail, balance 140,00 DA, stock fell to 97, cashier sells but cannot open the drawer, restart keeps invoices and continues at 2026-000004, no secret or customer name in log files). Not proven: a human at a till, printing, a scanner, a small or touch screen, more than 100 000 invoices
@@ -297,4 +339,4 @@ records are **kept forever**; **existing licences keep their sold terms** when a
 - verify - Recovery on a really different PC (E59) is tested by imitating another PC with a different DPAPI purpose text, not on a second machine
 - verify - Redis/Celery beat jobs ran for minutes only; no long-run test
 - verify - Seat cap race tested with 8 parallel activations on Postgres, not with the lock removed as a control
-- verify - Admin portal "Apply plan terms" button (calls `apply-plan-terms`): the endpoint is tested, the button builds but was not clicked through
+- done 2026-12-29 - Admin panel "Mettre à jour la formule" (calls `apply-plan-terms`): clicked through in a browser

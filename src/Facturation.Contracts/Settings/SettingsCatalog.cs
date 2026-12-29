@@ -13,6 +13,9 @@ public static class SettingsCatalog
     /// <summary>The longest logo accepted, as base64 text. It keeps the whole set far below the size limit of one message.</summary>
     public const int LongestLogo = 400_000;
 
+    /// <summary>Sends the locked backup of the day to the server.</summary>
+    public const string OnlineBackup = "OnlineBackup";
+
     /// <summary>Every setting.</summary>
     public static readonly IReadOnlyList<SettingDefinition> All = new[]
     {
@@ -49,6 +52,7 @@ public static class SettingsCatalog
         SettingDefinition.Choice("PrintTicket"),
         SettingDefinition.Choice("TicketPreview", 1),
         SettingDefinition.Text("BackupDrive", string.Empty, 3),
+        SettingDefinition.Choice(OnlineBackup, 1),
         SettingDefinition.Choice("DrawerOnPrinter"),
         SettingDefinition.Text("DrawerPort", "COM1", 10),
 

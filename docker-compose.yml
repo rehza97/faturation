@@ -32,10 +32,12 @@ services:
       BACKUP_DIR: /backups
       DUMPS_DIR: /dumps
       RELEASES_DIR: /data/releases
+      COPIES_DIR: /copies
     volumes:
       - releases:/data/releases
       - cloud_backups:/backups          # encrypted shop backups (uploaded by activated hosts)
       - dumps:/dumps:ro                  # metadata DB dumps from the sidecar below
+      - ${COPIES_PATH:-copies}:/copies   # second copy of both; COPIES_PATH may be a folder of another disk
     depends_on:
       db: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -62,7 +64,7 @@ services:
       redis: { condition: service_healthy }
 
   # Daily compressed pg_dump of the metadata DB (newest N kept). A dump on the same disk is not a backup:
-  # copy the `dumps` and `cloud_backups` volumes off this server too (same-VPS storage is a single point of failure).
+  # the API keeps a second copy in `copies`, but copy it off this server too (same-VPS storage is a single point of failure).
   backup:
     image: postgres:16-alpine
     restart: unless-stopped
@@ -103,6 +105,6 @@ services:
     depends_on: [api]
     ports: ["8080:80"]
 
-volumes: { pgdata: {}, redis_data: {}, releases: {}, cloud_backups: {}, dumps: {} }
+volumes: { pgdata: {}, redis_data: {}, releases: {}, cloud_backups: {}, dumps: {}, copies: {} }
 
 

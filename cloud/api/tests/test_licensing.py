@@ -9,6 +9,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from sqlmodel import select
 
 from app.models.licensing import License
+from app.services import licensing as svc
 
 API = "/api/v1"
 
@@ -130,7 +131,7 @@ async def test_renew_adds_a_term_from_the_later_of_now_and_the_end_date(client, 
     lic, _ = await make_license(client, admin_headers, term_months=12)
     before = datetime.fromisoformat(lic["expires_at"])
     renewed = (await client.post(f"{API}/admin/licenses/{lic['license_id']}/renew", headers=admin_headers)).json()
-    assert datetime.fromisoformat(renewed["expires_at"]) - before == timedelta(days=360)
+    assert datetime.fromisoformat(renewed["expires_at"]) == svc.add_months(before, 12)
     assert renewed["entitlement_version"] == 2
 
 
@@ -186,7 +187,7 @@ async def test_renewing_uses_the_term_the_licence_was_sold_with(client, admin_he
     await client.patch(f"{API}/admin/plans/{plan['plan_id']}", json={"term_months": 1}, headers=admin_headers)
     before = datetime.fromisoformat(lic["expires_at"])
     renewed = (await client.post(f"{API}/admin/licenses/{lic['license_id']}/renew", headers=admin_headers)).json()
-    assert datetime.fromisoformat(renewed["expires_at"]) - before == timedelta(days=360)  # 12 months, not the new 1
+    assert datetime.fromisoformat(renewed["expires_at"]) == svc.add_months(before, 12)  # not the new 1
 
 
 async def test_the_owner_can_deliberately_apply_the_current_plan_terms(client, admin_headers):

@@ -11,7 +11,7 @@ async def test_login_and_me(client, admin_headers):
 
 async def test_failed_logins_are_recorded(client, admin_headers):
     await client.post("/api/v1/auth/admin/login", json={"email": "ghost@x.dz", "password": "whatever123"})
-    rows = (await client.get("/api/v1/admin/security/logins?failed_only=true", headers=admin_headers)).json()
+    rows = (await client.get("/api/v1/admin/security/logins?failed_only=true", headers=admin_headers)).json()["items"]
     assert any(r["email"] == "ghost@x.dz" and r["reason"] == "unknown" for r in rows)
 
 

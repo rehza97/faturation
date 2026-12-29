@@ -8,6 +8,7 @@ using Facturation.App.Resources;
 using Facturation.App.Services;
 using Facturation.App.ViewModels;
 using Facturation.App.Views.Replica.Forms;
+using Facturation.Contracts.Rpc;
 using Facturation.Platform.Backup;
 
 namespace Facturation.App.Views.Replica;
@@ -18,6 +19,7 @@ internal sealed class BackupScreen : UserControl
     private readonly BackupDesk _desk;
     private readonly TextBlock _last = Value("Backup.Last");
     private readonly TextBlock _lastCopy = Value("Backup.LastCopy");
+    private readonly TextBlock _lastOnline = Value("Backup.LastOnline");
     private readonly TextBlock _target = Value("Backup.Target");
     private readonly TextBlock _step = Value("Backup.Step");
     private readonly Button _run;
@@ -40,6 +42,7 @@ internal sealed class BackupScreen : UserControl
                 new TextBlock { Text = Texts.Get("Backup.Explain"), FontSize = 13, TextWrapping = TextWrapping.Wrap },
                 Caption("Backup.Last"), _last,
                 Caption("Backup.LastCopy"), _lastCopy,
+                Caption("Backup.LastOnline"), _lastOnline,
                 Caption("Backup.Target"),
                 new DockPanel { Children = { Docked(_choose), _target } },
                 _step,
@@ -76,6 +79,14 @@ internal sealed class BackupScreen : UserControl
 
         _last.Text = MomentText(info.Value.Files.Count > 0 ? info.Value.Files[0].MadeAt : null);
         _lastCopy.Text = MomentText(info.Value.LastCopyAt);
+        _lastOnline.Text = OnlineText(info.Value);
+    }
+
+    /// <summary>The date when there is one, and a word when the next one is not simply on its way.</summary>
+    internal static string OnlineText(BackupsInfo info)
+    {
+        var state = info.OnlineState is null or OnlineBackupStates.Sent ? null : Texts.Get("Backup.Online." + info.OnlineState);
+        return state == null ? MomentText(info.LastOnlineAt) : info.LastOnlineAt == null ? state : MomentText(info.LastOnlineAt) + "  (" + state + ")";
     }
 
     private static string MomentText(string text) =>

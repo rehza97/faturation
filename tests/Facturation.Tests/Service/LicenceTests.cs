@@ -60,6 +60,8 @@ public sealed class LicenceTests
     public void A_refused_activation_changes_nothing_and_a_wrong_address_does_not_stay()
     {
         var keeper = Start();
+        var told = 0;
+        keeper.Activated += () => told++;
         Assert.Equal(LicenceErrors.AddressMissing, keeper.Activate(Body(address: " ")));
         Assert.Equal(LicenceErrors.AddressInvalid, keeper.Activate(Body(address: "http://cloud.test")));
         Assert.Equal(LicenceErrors.KeyInvalid, keeper.Activate(Body("wrong")));
@@ -68,6 +70,11 @@ public sealed class LicenceTests
         Assert.Null(keeper.Describe().ServerAddress);
         Assert.False(File.Exists(_file));
         Assert.Equal("Trial", keeper.Describe().Phase);
+
+        Assert.Equal(0, told);
+        _cloud.IsAway = false;
+        Assert.Null(keeper.Activate(Body()));
+        Assert.Equal(1, told); // the version and the first backup leave at once
     }
 
     [Fact]

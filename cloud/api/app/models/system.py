@@ -16,6 +16,13 @@ class JobRun(SQLModel, table=True):
     runs: int = 0
 
 
+class Counter(SQLModel, table=True):
+    """Numbers that go up by one and are never given twice."""
+    __tablename__ = "counters"
+    name: str = Field(primary_key=True, max_length=40)
+    value: int = 0
+
+
 class NotificationSent(SQLModel, table=True):
     """Remembers which conditions were already alerted, so each is announced once."""
     __tablename__ = "notifications_sent"

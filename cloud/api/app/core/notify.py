@@ -8,21 +8,23 @@ from datetime import datetime, timezone
 from typing import Awaitable, Callable
 
 import httpx
+from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import mail
 from app.core.config import settings
 from app.models.system import NotificationSent
 
 logger = logging.getLogger("facturation.notify")
-LEVEL_ICON = {"info": "i", "warning": "!", "critical": "!!"}
+LEVEL_ICON = {"info": "", "warning": "⚠️", "critical": "🔴"}
 HTTP_TIMEOUT = 8.0
 Transport = Callable[[str, str, str, str], Awaitable[None]]
 
 
 def configured_channels() -> list[str]:
     channels = []
-    if settings.ALERT_EMAILS and settings.MAIL_SERVICE_URL:
+    if settings.ALERT_EMAILS and mail.can_send():
         channels.append("email")
     if settings.TELEGRAM_BOT_TOKEN and settings.TELEGRAM_CHAT_ID:
         channels.append("telegram")
@@ -32,11 +34,8 @@ def configured_channels() -> list[str]:
 
 
 async def _send_email(event: str, title: str, body: str, level: str) -> None:
-    headers = {"Authorization": f"Bearer {settings.MAIL_SERVICE_API_KEY}"} if settings.MAIL_SERVICE_API_KEY else {}
-    async with httpx.AsyncClient(timeout=HTTP_TIMEOUT) as client:
-        for to in [a.strip() for a in settings.ALERT_EMAILS.split(",") if a.strip()]:
-            r = await client.post(settings.MAIL_SERVICE_URL, json={"to": to, "subject": f"[Facturation] {title}", "body": body}, headers=headers)
-            r.raise_for_status()
+    for to in [a.strip() for a in settings.ALERT_EMAILS.split(",") if a.strip()]:
+        await mail.send_mail(to, f"[Facturation] {title}", body)
 
 
 async def _send_telegram(event: str, title: str, body: str, level: str) -> None:
@@ -72,6 +71,12 @@ async def claim(session: AsyncSession, key: str) -> bool:
         return False
 
 
+async def release(session: AsyncSession, key: str) -> None:
+    """Forgets a claim whose message reached nobody, so the next round tries again."""
+    await session.execute(delete(NotificationSent).where(NotificationSent.key == key[:200]))
+    await session.commit()
+
+
 async def notify(session: AsyncSession, event: str, title: str, body: str = "", level: str = "info",
                  dedupe_key: str | None = None) -> list[str]:
     channels = configured_channels()
@@ -85,6 +90,9 @@ async def notify(session: AsyncSession, event: str, title: str, body: str = "", 
         try:
             await TRANSPORTS[name](event, title, body, level)
             delivered.append(name)
-        except Exception:  # noqa: BLE001 - a broken channel must never break the caller
-            logger.exception("alert channel %s failed", name)
+        except Exception as error:  # noqa: BLE001 - a broken channel must never break the caller
+            # Only the kind of error: the address of a Telegram call holds the secret of the bot.
+            logger.error("alert channel %s failed: %s %s", name, type(error).__name__, getattr(getattr(error, "response", None), "status_code", ""))
+    if not delivered and dedupe_key is not None:
+        await release(session, dedupe_key)
     return delivered

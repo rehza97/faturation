@@ -1,51 +1,45 @@
-"""Backup storage maintenance. Retention is the ONLY path allowed to delete backups (uploader/host cannot)."""
-import hashlib
-import re
-from datetime import datetime, timezone
-from pathlib import Path
+"""The heavy work on the backups of the shops, away from the web server: removing old ones and reading each file again."""
+import asyncio
+from collections.abc import Awaitable, Callable
+from typing import Any
 
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.pool import NullPool
+
+import app.models  # noqa: F401  the tables must know each other
 from app.core.celery_app import celery_app
 from app.core.config import settings
+from app.core.notify import notify
+from app.models.base import utcnow
+from app.services import backups
 
-_EPOCH = re.compile(r"^(?P<epoch>\d+)_(?P<id>[0-9a-f-]+)\.enc$")
+
+def _run(work: Callable[[AsyncSession], Awaitable[Any]]) -> Any:
+    """Each task has its own event loop, so it needs its own connection too."""
+    async def alone() -> Any:
+        engine = create_async_engine(settings.DATABASE_URL, poolclass=NullPool)
+        try:
+            async with AsyncSession(engine, expire_on_commit=False) as session:
+                return await work(session)
+        finally:
+            await engine.dispose()
+    return asyncio.run(alone())
 
 
-def plan_retention(files: list[tuple[str, datetime]], keep_daily: int, keep_monthly: int, pinned: set[str] | None = None) -> set[str]:
-    """Names to DELETE: keep the newest `keep_daily` days, then one per month for `keep_monthly` months,
-    never a pinned file (selected by an active restore, E84)."""
-    pinned = pinned or set()
-    ordered = sorted(files, key=lambda f: f[1], reverse=True)
-    keep: set[str] = set(pinned)
-    days: set = set()
-    months: set = set()
-    for name, ts in ordered:
-        day, month = ts.date(), (ts.year, ts.month)
-        if day not in days and len(days) < keep_daily:
-            days.add(day); keep.add(name)
-        if month not in months and len(months) < keep_monthly:
-            months.add(month); keep.add(name)
-    return {name for name, _ in ordered if name not in keep}
+async def verify_and_tell(session: AsyncSession) -> int:
+    """Checks every backup and tells the owner about the damaged ones."""
+    damaged = await backups.verify_all(session, utcnow())
+    if damaged:
+        shops = ", ".join(sorted({b.shop_name or "?" for b in damaged}))
+        await notify(session, "backup.damaged", "Sauvegardes abîmées sur le serveur", f"{len(damaged)} fichier(s) : {shops}.\nLe disque du serveur est peut-être en panne.", level="critical")
+    return len(damaged)
 
 
 @celery_app.task(name="backups.retention")
-def retention(pinned: list[str] | None = None) -> dict:
-    root = Path(settings.BACKUP_DIR)
-    files = [(str(p), datetime.fromtimestamp(p.stat().st_mtime, tz=timezone.utc)) for p in root.rglob("*.enc")] if root.is_dir() else []
-    doomed = plan_retention(files, settings.BACKUP_RETENTION_DAILY, settings.BACKUP_RETENTION_MONTHLY, set(pinned or []))
-    for name in doomed:
-        Path(name).unlink(missing_ok=True)
-    return {"kept": len(files) - len(doomed), "deleted": len(doomed)}
+def retention() -> dict:
+    return {"deleted": _run(lambda session: backups.apply_retention(session, utcnow()))}
 
 
 @celery_app.task(name="backups.verify")
 def verify() -> dict:
-    """Re-reads every stored ciphertext and checks its sidecar .sha256 (corruption detection, E58)."""
-    root, bad, checked = Path(settings.BACKUP_DIR), [], 0
-    for p in (root.rglob("*.enc") if root.is_dir() else []):
-        digest_file = p.with_suffix(".sha256")
-        if not digest_file.is_file():
-            continue
-        checked += 1
-        if hashlib.sha256(p.read_bytes()).hexdigest() != digest_file.read_text().strip():
-            bad.append(str(p))
-    return {"checked": checked, "corrupt": bad}
+    return {"corrupt": _run(verify_and_tell)}

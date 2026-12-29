@@ -1126,6 +1126,7 @@ Fonctionne sur ce PC, sans Internet.</value></data>
   <data name="Set.LabelPrinter" xml:space="preserve"><value>Imprimante des étiquettes</value></data>
   <data name="Set.TicketPreview" xml:space="preserve"><value>Voir le ticket avant de l'imprimer</value></data>
   <data name="Set.PrintTicket" xml:space="preserve"><value>Proposer le ticket à chaque vente</value></data>
+  <data name="Set.OnlineBackup" xml:space="preserve"><value>Envoyer la sauvegarde du jour en ligne (verrouillée par votre code)</value></data>
   <data name="Set.BackupDrive" xml:space="preserve"><value>Clé USB de sauvegarde (vide : automatique)</value></data>
   <data name="Set.DrawerOnPrinter" xml:space="preserve"><value>Tiroir-caisse branché sur l'imprimante</value></data>
   <data name="Set.DrawerPort" xml:space="preserve"><value>Port du tiroir-caisse</value></data>
@@ -1438,6 +1439,11 @@ Fonctionne sur ce PC, sans Internet.</value></data>
   <data name="Backup.RestoreTitle" xml:space="preserve"><value>Restaurer une sauvegarde</value></data>
   <data name="Backup.Last" xml:space="preserve"><value>Dernière sauvegarde sur ce PC</value></data>
   <data name="Backup.LastCopy" xml:space="preserve"><value>Dernière copie hors de ce PC</value></data>
+  <data name="Backup.LastOnline" xml:space="preserve"><value>Dernière sauvegarde en ligne</value></data>
+  <data name="Backup.Online.off" xml:space="preserve"><value>éteinte dans les paramètres</value></data>
+  <data name="Backup.Online.not_activated" xml:space="preserve"><value>après l'activation du programme</value></data>
+  <data name="Backup.Online.waiting" xml:space="preserve"><value>envoi dès que possible</value></data>
+  <data name="Backup.Online.refused" xml:space="preserve"><value>refusée par le serveur, appelez l'assistance</value></data>
   <data name="Backup.Never" xml:space="preserve"><value>jamais</value></data>
   <data name="Backup.Target" xml:space="preserve"><value>Copier vers</value></data>
   <data name="Backup.NoTarget" xml:space="preserve"><value>Aucune clé USB trouvée. Branchez-en une ou choisissez un dossier.</value></data>
@@ -1660,7 +1666,7 @@ Tout ce qui a été saisi depuis disparaît de l'écran. Une sauvegarde de l'ét
   <data name="Update.Step.Downloading" xml:space="preserve"><value>Téléchargement : {0} %</value></data>
   <data name="Update.Step.BackingUp" xml:space="preserve"><value>Sauvegarde de la boutique…</value></data>
   <data name="Update.Step.Installing" xml:space="preserve"><value>Installation. Le programme se ferme ; rouvrez-le après une ou deux minutes.</value></data>
-  <data name="Err.licence_blocks_selling" xml:space="preserve"><value>La licence ne permet plus de nouvelles ventes. Le propriétaire peut la renouveler dans Aide, Licence.</value></data>
+  <data name="Err.licence_blocks_selling" xml:space="preserve"><value>La licence ne permet plus de nouvelles ventes. Le propriétaire voit pourquoi dans Aide, Licence.</value></data>
   <data name="Err.licence_blocks_writing" xml:space="preserve"><value>La licence ne permet plus d'enregistrer. Vous pouvez tout consulter, imprimer et sauvegarder. Le propriétaire peut la renouveler dans Aide, Licence.</value></data>
   <data name="Err.server_address_missing" xml:space="preserve"><value>Tapez l'adresse du serveur.</value></data>
   <data name="Err.server_address_invalid" xml:space="preserve"><value>L'adresse du serveur doit commencer par https://.</value></data>

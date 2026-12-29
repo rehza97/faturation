@@ -58,8 +58,11 @@ public partial class PaymentDialog : UserControl
     /// <summary>True once the sale was confirmed.</summary>
     public bool Accepted { get; private set; }
 
-    /// <summary>The client, who can be changed here.</summary>
-    public ShopParty Client => (ShopParty)ClientBox.SelectedItem;
+    /// <summary>
+    /// The client, who can be changed here. The walk-in client when nobody is chosen: the list empties when another person signs in,
+    /// and a closed window that is still in memory hears it too.
+    /// </summary>
+    public ShopParty Client => ClientBox.SelectedItem as ShopParty ?? ShopParty.Anonymous;
 
     /// <summary>True when the delivery note must be shown.</summary>
     internal bool WantsNote => KindNote.IsChecked == true;

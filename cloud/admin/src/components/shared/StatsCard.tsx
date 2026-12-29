@@ -1,4 +1,3 @@
-import { LATN_LOCALE } from '@/lib/format'
 import type { LucideIcon } from "lucide-react";
 import { TrendingUp, TrendingDown } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -61,7 +60,7 @@ export function StatsCard({
 
   const cardTooltip =
     valueTitle ??
-    (typeof value === "number" && value >= 10_000 ? value.toLocaleString(LATN_LOCALE) : undefined)
+    (typeof value === "number" && value >= 10_000 ? value.toLocaleString('fr-FR') : undefined)
 
   return (
     <Card

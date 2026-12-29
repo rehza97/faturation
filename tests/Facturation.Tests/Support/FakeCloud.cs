@@ -48,6 +48,9 @@ public sealed class FakeCloud : HttpMessageHandler
     /// <summary>Changes the signed announcement on its way.</summary>
     public Func<string, string> OnTheWay { get; set; } = text => text;
 
+    /// <summary>The backups that arrived, with the hash that was announced for each.</summary>
+    public List<(string Sha256, byte[] Content)> Backups { get; } = new();
+
     public List<string> Calls { get; } = new();
 
     public string PublicKey => Convert.ToBase64String(_key.GeneratePublicKey().GetEncoded());
@@ -64,7 +67,8 @@ public sealed class FakeCloud : HttpMessageHandler
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var path = request.RequestUri.AbsolutePath.Replace("/api/v1", string.Empty);
-        var body = request.Content == null ? string.Empty : await request.Content.ReadAsStringAsync();
+        var isBackup = path == "/backups";
+        var body = request.Content == null || isBackup ? string.Empty : await request.Content.ReadAsStringAsync();
         lock (Calls)
         {
             Calls.Add(path + " " + body);
@@ -95,8 +99,14 @@ public sealed class FakeCloud : HttpMessageHandler
             return Refusal(Refuses);
         }
 
+        if (isBackup)
+        {
+            Backups.Add((request.Headers.GetValues("X-Backup-Sha256").Single(), await request.Content.ReadAsByteArrayAsync()));
+        }
+
         return path switch
         {
+            "/backups" => Answer(new { known = false }),
             "/licenses/activate" => Answer(new { device_credential = "device-secret", public_key = PublicKey, entitlement = Entitlement() }),
             "/licenses/validate" => Answer(new { entitlement = Entitlement() }),
             "/licenses/deactivate" => new HttpResponseMessage(HttpStatusCode.NoContent) { Content = new StringContent(string.Empty) },

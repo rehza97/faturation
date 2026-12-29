@@ -130,8 +130,8 @@
   }
   body {
     @apply bg-background text-foreground;
-    direction: rtl;
-    font-family: "Noto Kufi Arabic", "IBM Plex Sans Arabic", "Tajawal", var(--font-geist-sans);
+    direction: ltr;
+    font-family: "Outfit Variable", var(--font-geist-sans);
   }
   code, pre {
     font-family: var(--font-geist-mono);

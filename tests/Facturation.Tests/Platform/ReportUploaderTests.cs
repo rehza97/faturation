@@ -41,6 +41,16 @@ public class ReportUploaderTests
     }
 
     [Fact]
+    public async Task Young_reports_are_left_to_the_program_that_can_prove_them()
+    {
+        var queue = QueueWith(1);
+        var second = new ReportUploader(queue, _cloud, NullLog.Instance, TimeSpan.FromHours(1));
+        Assert.Equal(0, await second.UploadPendingAsync(CancellationToken.None));
+        _clock.Advance(TimeSpan.FromHours(1));
+        Assert.Equal(1, await second.UploadPendingAsync(CancellationToken.None));
+    }
+
+    [Fact]
     public async Task While_offline_reports_stay_on_disk_and_the_uploader_stops_at_the_first_failure()
     {
         var queue = QueueWith(3);

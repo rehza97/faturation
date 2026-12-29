@@ -31,9 +31,9 @@ async def halt_bad_releases(session: AsyncSession, now: datetime | None = None) 
         rate = rates.get(rel.version)
         if rate is None or rate.devices < settings.AUTO_HALT_MIN_DEVICES or rate.per_device < settings.AUTO_HALT_THRESHOLD:
             continue
-        detail = f"{rate.errors} errors on {rate.devices} devices ({rate.per_device:.1f}/device) in {settings.AUTO_HALT_WINDOW_HOURS}h"
+        detail = f"{rate.errors} erreurs sur {rate.devices} PC ({rate.per_device:.1f} par PC) en {settings.AUTO_HALT_WINDOW_HOURS} h"
         if rel.is_security:
-            await notify(session, "release.security_errors", f"Many errors in security release {rel.version}", detail,
+            await notify(session, "release.security_errors", f"Beaucoup d'erreurs dans la correction de sécurité {rel.version}", detail,
                          level="critical", dedupe_key=f"secerr:{rel.version}")
             continue
         if rel.rollout_percent == 0:
@@ -42,8 +42,8 @@ async def halt_bad_releases(session: AsyncSession, now: datetime | None = None) 
         session.add(rel)
         audit(session, "system", "release.auto_halt", "release", rel.version, reason=detail)
         await session.commit()
-        await notify(session, "release.auto_halt", f"Release {rel.version} auto-halted",
-                     detail + "\nIt will not reach any new device until an admin resumes it.", level="critical",
+        await notify(session, "release.auto_halt", f"Version {rel.version} arrêtée par le serveur",
+                     detail + "\nAucun nouveau PC ne la recevra avant que vous la relanciez.", level="critical",
                      dedupe_key=f"autohalt:{rel.version}")
         halted.append(rel.version)
     return halted

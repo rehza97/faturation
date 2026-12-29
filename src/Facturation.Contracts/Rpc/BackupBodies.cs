@@ -33,6 +33,25 @@ public static class BackupErrors
     public const string Busy = "service_busy";
 }
 
+/// <summary>Where the backup on the server stands. Each has a sentence in the screens' texts (<c>Backup.Online.&lt;state&gt;</c>).</summary>
+public static class OnlineBackupStates
+{
+    /// <summary>The owner switched it off in the settings.</summary>
+    public const string Off = "off";
+
+    /// <summary>This PC has no licence yet, so no place on the server.</summary>
+    public const string NotActivated = "not_activated";
+
+    /// <summary>The last backup of the day is on the server.</summary>
+    public const string Sent = "sent";
+
+    /// <summary>It will be sent, or tried again, when there is a connection.</summary>
+    public const string Waiting = "waiting";
+
+    /// <summary>The server does not take this backup.</summary>
+    public const string Refused = "refused";
+}
+
 /// <summary>One backup kept on this PC.</summary>
 public sealed class BackupSummary
 {
@@ -60,6 +79,12 @@ public sealed class BackupsInfo
 
     /// <summary>When a backup was last copied to a USB key or another folder, local time, or null.</summary>
     public string LastCopyAt { get; set; }
+
+    /// <summary>Where the online backup stands: <see cref="OnlineBackupStates"/>.</summary>
+    public string OnlineState { get; set; }
+
+    /// <summary>When a backup last reached the server, local time, or null.</summary>
+    public string LastOnlineAt { get; set; }
 
     /// <summary>Why the last automatic backup failed, or null.</summary>
     public string LastError { get; set; }

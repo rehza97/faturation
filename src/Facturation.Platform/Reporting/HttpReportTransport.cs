@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Net.Http;
 using System.Text;
 using System.Threading;
@@ -11,10 +12,15 @@ public sealed class HttpReportTransport : IReportTransport
 {
     private readonly HttpClient _http;
     private readonly Uri _endpoint;
+    private readonly Func<IReadOnlyDictionary<string, string>> _proof;
 
-    /// <summary>Uses a shared <paramref name="http"/> client and the cloud address (e.g. <c>https://cloud.example.com</c>).</summary>
-    public HttpReportTransport(HttpClient http, string cloudBaseUrl)
+    /// <summary>Creates the transport.</summary>
+    /// <param name="http">A shared client.</param>
+    /// <param name="cloudBaseUrl">The server, for example <c>https://cloud.example.com</c>.</param>
+    /// <param name="proof">Gives the headers that prove which PC is reporting, or null while it is not activated. Only proven reports can stop a bad version.</param>
+    public HttpReportTransport(HttpClient http, string cloudBaseUrl, Func<IReadOnlyDictionary<string, string>> proof = null)
     {
+        _proof = proof;
         _http = http;
         _endpoint = new Uri(cloudBaseUrl.TrimEnd('/') + "/api/v1/telemetry/errors");
     }
@@ -24,8 +30,13 @@ public sealed class HttpReportTransport : IReportTransport
     {
         try
         {
-            using var content = new StringContent(json, Encoding.UTF8, "application/json");
-            using var response = await _http.PostAsync(_endpoint, content, cancellation).ConfigureAwait(false);
+            using var request = new HttpRequestMessage(HttpMethod.Post, _endpoint) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+            foreach (var header in _proof?.Invoke() ?? new Dictionary<string, string>())
+            {
+                request.Headers.Add(header.Key, header.Value);
+            }
+
+            using var response = await _http.SendAsync(request, cancellation).ConfigureAwait(false);
             var code = (int)response.StatusCode;
             if (code == 202 || code == 200)
             {

@@ -16,9 +16,9 @@ async def check_error_spikes(session: AsyncSession) -> list[str]:
     for rate in await version_error_rates(session, SPIKE_WINDOW):
         if rate.devices < SPIKE_MIN_DEVICES or rate.per_device < SPIKE_ERRORS_PER_DEVICE:
             continue
-        delivered = await notify(session, "release.spike", f"Error spike in version {rate.version}",
-                                 f"{rate.errors} errors in 48h on {rate.devices} devices ({rate.per_device:.1f}/device).\n"
-                                 "Consider lowering the rollout or blocking the release.", level="critical",
+        delivered = await notify(session, "release.spike", f"Beaucoup d'erreurs dans la version {rate.version}",
+                                 f"{rate.errors} erreurs en 48 h sur {rate.devices} PC ({rate.per_device:.1f} par PC).\n"
+                                 "Réduisez la part des PC qui la reçoivent, ou bloquez-la.", level="critical",
                                  dedupe_key=f"spike:{rate.version}")
         if delivered:
             alerted.append(rate.version)

@@ -31,8 +31,8 @@ def _bump(issue: ErrorIssue, payload: ErrorEventIn, now: datetime) -> bool:
     return False
 
 
-async def record_error(session: AsyncSession, payload: ErrorEventIn) -> ErrorIssue:
-    """Stores the event and creates/updates its issue (count, versions, regression)."""
+async def record_error(session: AsyncSession, payload: ErrorEventIn, is_proven: bool) -> ErrorIssue:
+    """Stores the event and creates/updates its issue (count, versions, regression). Only a proven one rings the owner at once; the daily message counts the others."""
     now = datetime.now(timezone.utc)
     new_issue = regressed = False
     issue = await session.get(ErrorIssue, payload.fingerprint)
@@ -56,20 +56,22 @@ async def record_error(session: AsyncSession, payload: ErrorEventIn) -> ErrorIss
     session.add(ErrorEvent(
         fingerprint=payload.fingerprint, kind=payload.kind, message=payload.message, stack=payload.stack,
         breadcrumbs=[c.model_dump(mode="json") for c in payload.breadcrumbs], context=payload.context, app_version=payload.app_version,
-        runtime_version=payload.runtime_version, platform=payload.platform, installation_id=payload.installation_id,
+        runtime_version=payload.runtime_version, platform=payload.platform, installation_id=payload.installation_id, is_proven=is_proven,
         shop_name=payload.shop_name, os_release=payload.os_release, app_uptime_s=payload.app_uptime_s,
         memory_mb=payload.memory_mb, locale=payload.locale, db_schema_version=payload.db_schema_version,
         user_note=payload.user_note, occurred_at=min(occurred, now), received_at=now))  # never trust a future client clock
     await session.commit()
+    if not is_proven:
+        return issue
 
     if payload.kind == "user_report":
-        await notify(session, "error.user_report", f"User report: {payload.shop_name or 'unknown shop'}",
-                     f"{payload.user_note or '(no note)'}\nVersion: {payload.app_version or '?'}", level="warning",
+        await notify(session, "error.user_report", f"Un client signale un problème : {payload.shop_name or 'magasin inconnu'}",
+                     f"{payload.user_note or '(sans message)'}\nVersion: {payload.app_version or '?'}", level="warning",
                      dedupe_key=f"report:{payload.fingerprint}:{now.isoformat()}")
     elif new_issue or regressed:
         await notify(session, "error.new" if new_issue else "error.regression",
-                     f"{'New issue' if new_issue else 'Regression'}: {issue.title}",
-                     f"Kind: {issue.kind}\nVersion: {payload.app_version or '?'}\nCount: {issue.count}",
+                     f"{'Nouvelle erreur' if new_issue else 'Erreur revenue'} : {issue.title}",
+                     f"Partie : {issue.kind}\nVersion : {payload.app_version or '?'}\nFois : {issue.count}",
                      level="warning" if new_issue else "critical",
                      dedupe_key=f"issue:{issue.fingerprint}" if new_issue else f"regression:{issue.fingerprint}:{payload.app_version}")
     return issue
@@ -95,7 +97,7 @@ async def report_server_error(request: Request, exc: Exception) -> JSONResponse:
             occurred_at=datetime.now(timezone.utc))
         provider = request.app.dependency_overrides.get(get_session, get_session)
         async for session in provider():
-            await record_error(session, payload)
+            await record_error(session, payload, is_proven=True)
     except Exception:  # pragma: no cover - telemetry must never mask the original error
         logger.exception("failed to record server error")
     return JSONResponse({"detail": "Internal Server Error"}, status_code=500)

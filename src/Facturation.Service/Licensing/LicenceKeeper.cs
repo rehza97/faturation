@@ -68,6 +68,12 @@ public sealed class LicenceKeeper
     public static DateTimeOffset? TestersUntilOfThisBuild =>
         BuiltIn("TestersUntil") is { } day ? DateTimeOffset.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal) : null;
 
+    /// <summary>Says whether the owner switched the online backup off. The server is told, so nobody calls the shop about it.</summary>
+    public Func<bool> IsBackupOff { get; set; } = () => false;
+
+    /// <summary>Raised when this PC was just activated: the server can be told more at once.</summary>
+    public event Action Activated;
+
     /// <summary>What proves this PC to the server, or null when it is not activated.</summary>
     public DeviceProof Device => _known is { } known ? new DeviceProof(_installationId, known.Record.Credential) : null;
 
@@ -108,6 +114,17 @@ public sealed class LicenceKeeper
     /// <summary>Activates this PC. Doing it again is safe: it keeps its one place.</summary>
     /// <returns>Null, or why not.</returns>
     public string Activate(ActivateLicenceBody body)
+    {
+        var error = TryActivate(body);
+        if (error == null)
+        {
+            Activated?.Invoke();
+        }
+
+        return error;
+    }
+
+    private string TryActivate(ActivateLicenceBody body)
     {
         lock (_oneAtATime)
         {
@@ -153,7 +170,7 @@ public sealed class LicenceKeeper
                 return LicenceErrors.NotActivated;
             }
 
-            var answer = _server.Post("/licenses/validate", null, Device);
+            var answer = _server.Post("/licenses/validate", new PcNews { Name = Environment.MachineName, IsBackupOff = IsBackupOff() }, Device);
             if (!answer.Ok)
             {
                 if (FinalRefusals.Contains(answer.ErrorCode))
@@ -228,7 +245,7 @@ public sealed class LicenceKeeper
 
     private string Activate(string key)
     {
-        var answer = _server.Post("/licenses/activate", new ActivationRequest { Key = key, InstallationId = _installationId, PublicIdentity = Fingerprint() });
+        var answer = _server.Post("/licenses/activate", new ActivationRequest { Key = key, InstallationId = _installationId, PublicIdentity = Fingerprint(), Name = Environment.MachineName });
         if (!answer.Ok)
         {
             // The server refuses a text that cannot be a key at all without a code.
@@ -305,7 +322,7 @@ public sealed class LicenceKeeper
 
     private static string Local(DateTimeOffset? moment) => moment?.LocalDateTime.ToString("s", CultureInfo.InvariantCulture);
 
-    /// <summary>Lets the support tell two PCs apart without learning the name of either.</summary>
+    /// <summary>Lets the support notice that two installations stand on the same PC.</summary>
     private static string Fingerprint()
     {
         using var sha = SHA256.Create();
@@ -335,6 +352,19 @@ public sealed class LicenceKeeper
 
         [JsonPropertyName("public_identity")]
         public string PublicIdentity { get; set; }
+
+        [JsonPropertyName("pc_name")]
+        public string Name { get; set; }
+    }
+
+    /// <summary>What the server learns at each confirmation: the Windows name of the PC, so the support can say "the PC COMPTOIR".</summary>
+    private sealed class PcNews
+    {
+        [JsonPropertyName("pc_name")]
+        public string Name { get; set; }
+
+        [JsonPropertyName("backup_is_off")]
+        public bool IsBackupOff { get; set; }
     }
 
     private sealed class ActivationAnswer
