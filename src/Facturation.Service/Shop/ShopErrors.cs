@@ -83,6 +83,12 @@ public static class ShopErrors
     /// <summary>The clock shows an earlier year than the last invoice.</summary>
     public const string ClockRollback = "clock_rollback";
 
+    /// <summary>The day of the document is still to come, or lies too far back.</summary>
+    public const string DateRefused = "date_refused";
+
+    /// <summary>An invoice may not be dated before the invoice that has the number before it, nor in another year than its number.</summary>
+    public const string InvoiceDateRefused = "invoice_date_refused";
+
     /// <summary>This person may not sell under the list price or give a discount.</summary>
     public const string DiscountRefused = "discount_refused";
 

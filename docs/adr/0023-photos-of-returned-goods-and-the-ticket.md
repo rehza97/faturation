@@ -14,6 +14,8 @@ The owner wants a photo of every article that a client brings back or that is da
 - **Made small on arrival:** 1280 pixels, about 100 to 400 KB, drawn again as JPEG, which also drops the place and the phone model that phones write in a photo.
 
 ## Decision: the phone
+**Changed 2026-12-29, at the request of the owner: one scan instead of two.** The window shows a code at once. It opens the page on the shop's own network, by cable or Wi-Fi, which the phone must be on. The small Wi-Fi with two codes below is now the second choice, for a PC on no network or a phone that is not on the shop's Wi-Fi. The price: the photo travels unencrypted on the shop's network, as said below.
+
 - **The PC makes its own small network** with Wi-Fi Direct, which gives an ordinary network name and password. It needs no internet and no administrator and does not disturb the Wi-Fi the PC uses. The older "hosted network" of Windows is missing on many recent Wi-Fi cards.
 - **Two codes, one after the other:** join the Wi-Fi, then open the page. One code cannot do both on every phone. The second one appears by itself when the phone has joined.
 - **Without Wi-Fi Direct,** the same page is offered on the network the PC is already on.

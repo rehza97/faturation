@@ -3,9 +3,11 @@ using System.Globalization;
 using System.Linq;
 using System.Windows;
 using Facturation.App.Resources;
+using Facturation.App.Services;
 using Facturation.App.Views.Replica.Documents;
 using Facturation.App.Views.Replica.Forms;
 using Facturation.App.Views.Replica.Lists;
+using Facturation.Contracts.Security;
 
 namespace Facturation.App.Views.Replica.Screens;
 
@@ -17,6 +19,25 @@ internal static class MoneyLists
 
     /// <summary>The ways to pay now: everything but the last one, "À terme".</summary>
     internal static string[] PaidModes => Modes.Take(Modes.Length - 1).ToArray();
+
+    /// <summary>All the cash of the shop, in the drawers and in the safe.</summary>
+    internal static decimal CashNow() => ShopBook.Money.Where(m => m.Mode == Modes[0]).Sum(m => m.Amount);
+
+    /// <summary>
+    /// Warns when more cash would go out than the till holds. The person decides: the money may come from a pocket, or a sale may not be typed yet.
+    /// Somebody who may not see the till is not asked, because the amounts are not known on this screen.
+    /// </summary>
+    /// <param name="owner">The window to ask over.</param>
+    /// <param name="amount">What would go out.</param>
+    /// <param name="mode">How it is paid; only cash comes from the till.</param>
+    /// <param name="comesBack">What an earlier version of the same payment took, which goes back in first.</param>
+    /// <returns>True to go on.</returns>
+    internal static bool MayTakeCash(Window owner, decimal amount, string mode, decimal comesBack = 0m)
+    {
+        var left = CashNow() + comesBack;
+        return mode != Modes[0] || amount <= left || !Access.May(RightsCatalog.Till)
+            || ScreenCatalog.Ask(owner, Texts.Format("Till2.NotEnough", ShopDocuments.Dinars(left), ShopDocuments.Dinars(amount)), yesIsDefault: false, warning: true);
+    }
 
     /// <summary>The general expenses.</summary>
     internal static RecordListDefinition Expenses() => new RecordListDefinition<ExpenseRecord>("Expenses", Texts.Get("Label.FraisGeneraux"), () => ShopBook.Expenses)
@@ -81,7 +102,7 @@ internal static class MoneyLists
             {
                 FormField.Date("Date", Texts.Get("Label.Date"), expense?.Date ?? DateTime.Today),
                 FormField.OpenChoice("Type", Texts.Get("Label.Type"), ShopBook.ExpenseTypes, expense?.Type ?? ShopBook.ExpenseTypes[0]).Required(),
-                FormField.Text("Recipient", Texts.Get("Label.Destinataire"), expense?.Recipient).Required(),
+                FormField.Text("Recipient", Texts.Get("Label.Destinataire"), expense?.Recipient),
                 FormField.Number("Amount", Texts.Get("Label.Montant"), expense?.Amount ?? 0m).Required(),
                 FormField.Choice("Mode", Texts.Get("Label.Mode"), PaidModes, expense?.Mode ?? Modes[0]),
                 FormField.Text("Remark", Texts.Get("Label.Observation"), expense?.Remark),
@@ -90,7 +111,7 @@ internal static class MoneyLists
             580,
             360,
             v => v.Number("Amount") <= 0 ? Texts.Get("Label.LeMontantDoitEtrePlusGrandQueZero") : null);
-        if (values == null)
+        if (values == null || !MayTakeCash(owner, values.Number("Amount"), values.Text("Mode"), expense?.Mode == Modes[0] ? expense.Amount : 0m))
         {
             return;
         }

@@ -7,7 +7,7 @@ import { PaymentList } from "./PaymentList";
 export default function PaymentsPage() {
   const [typed, setTyped] = useState("");
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader title="Paiements" description="L'argent reçu pour les licences. Pour en ajouter un : Licences, puis Encaisser." />
       <SearchBox value={typed} onChange={setTyped} placeholder="Client, numéro de reçu ou de chèque" />
       <PaymentList typed={typed} />

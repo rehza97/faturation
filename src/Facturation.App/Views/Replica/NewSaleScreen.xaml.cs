@@ -91,6 +91,7 @@ public partial class NewSaleScreen : UserControl
     private void LeaveOutRefused()
     {
         var (mayDiscount, seesCosts) = (Access.May(RightsCatalog.Discount), Access.May(RightsCatalog.SeeCosts));
+        SaleDate.IsEnabled = Access.May(RightsCatalog.EditSales);
         PercentOff.IsEnabled = DiscountArea.IsEnabled = mayDiscount;
         PercentMargin.IsEnabled = mayDiscount && seesCosts;
         ProfitArea.Visibility = seesCosts ? Visibility.Visible : Visibility.Collapsed;
@@ -228,7 +229,7 @@ public partial class NewSaleScreen : UserControl
             return 0m;
         }
 
-        var vat = ShopTaxes.Vat(Lines.Select(l => new TaxedAmount(Math.Abs(l.Total), l.Article.VatRate)), _isReturn ? 0m : Discount, true);
+        var vat = ShopTaxes.Vat(Lines.Select(l => new TaxedAmount(Math.Abs(l.Total), RateOf(l.Article))), _isReturn ? 0m : Discount, true);
         return _isReturn ? -vat : vat;
     }
 
@@ -267,6 +268,9 @@ public partial class NewSaleScreen : UserControl
         var price = margin > 0 ? ShopTaxes.ToCatalogue(article.Cost * (1m + margin / 100m), article.VatRate) : article.NetPrice * (1m - Math.Min(100m, ScreenAmounts.ParseOrZero(PercentOff.Text)) / 100m);
         return decimal.Round(price, 2, MidpointRounding.AwayFromZero);
     }
+
+    /// <summary>The VAT rate: in a return the one the goods were sold at, which may have changed since.</summary>
+    private decimal RateOf(ShopArticle article) => _oldNote?.Lines.FirstOrDefault(l => l.Article == article)?.VatRate ?? article.VatRate;
 
     private void OnRateTyped(object sender, TextChangedEventArgs e)
     {
@@ -340,6 +344,7 @@ public partial class NewSaleScreen : UserControl
     {
         Loaded -= OnLoaded;
         Host.PreviewKeyDown += OnShortcut;
+        ScannerKeys.Listen(Host, OnScanned);
         if (_restored.Count > 0)
         {
             Dispatcher.BeginInvoke(new Action(() => ScreenCatalog.Notify(Host, string.Join("\n", _restored.Distinct().Take(4)))));
@@ -395,11 +400,25 @@ public partial class NewSaleScreen : UserControl
 
     private void OnCodeKey(object sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Enter || CodeBox.Text.Trim().Length == 0)
+        if (e.Key == Key.Enter && CodeBox.Text.Trim().Length > 0)
         {
-            return;
+            AddByCode();
         }
+    }
 
+    /// <summary>A scan adds its article at once, wherever the cursor was.</summary>
+    private void OnScanned(string code)
+    {
+        if (CodeBox.IsEnabled)
+        {
+            CodeBox.Text = code;
+            CodeBox.Focus();
+            AddByCode();
+        }
+    }
+
+    private void AddByCode()
+    {
         var article = ShopArticle.Find(CodeBox.Text);
         var weight = 0m;
         if (article == null)
@@ -548,7 +567,7 @@ public partial class NewSaleScreen : UserControl
         };
         back.Discount = _oldNote == null ? 0m : ShopTaxes.Share(_oldNote.Discount, back.LinesTotal, _oldNote.LinesTotal);
         var refund = ScreenCatalog.Show(new RefundDialog(back, _oldNote), Host, 800, 590);
-        if (!refund.Accepted)
+        if (!refund.Accepted || (back.Refunded && !MoneyLists.MayTakeCash(Host, back.Gross, back.Mode)))
         {
             return;
         }
@@ -569,7 +588,7 @@ public partial class NewSaleScreen : UserControl
 
     private async void FinishSale()
     {
-        var missing = ShopSettings.Is("BlockStock", 1) ? Lines.FirstOrDefault(l => l.Delivered && l.Quantity > l.Article.Stock) : null;
+        var missing = ShopSettings.Is("BlockStock", 1) ? Lines.FirstOrDefault(l => l.Delivered && l.Article.IsCounted && l.Quantity > l.Article.Stock) : null;
         if (missing != null)
         {
             ScreenCatalog.Notify(Host, Texts.Format("Label.QuantiteNonDisponibleP0EnStockP1", missing.Article.Name, ScreenAmounts.Quantity(missing.Article.Stock)));
@@ -651,7 +670,7 @@ public partial class NewSaleScreen : UserControl
 
     private void OnLastTicket(object sender, RoutedEventArgs e) => GiveLastTicket();
 
-    private List<TradeLine> TradeLines() => Lines.Select(l => new TradeLine(l.Article, l.Quantity, l.UnitPrice, l.Article.ProfitCost, l.Delivered)).ToList();
+    private List<TradeLine> TradeLines() => Lines.Select(l => new TradeLine(l.Article, l.Quantity, l.UnitPrice, l.Article.ProfitCost, l.Delivered) { VatRate = RateOf(l.Article) }).ToList();
 
     /// <summary>The day typed on the screen with the time of now; today when it cannot be read.</summary>
     private DateTime SaleMoment() =>
@@ -747,17 +766,6 @@ public partial class NewSaleScreen : UserControl
         {
             ClientBox.SelectedItem = picked;
         }
-    }
-
-    private void OnTwins(object sender, RoutedEventArgs e)
-    {
-        if (Lines.Count == 0)
-        {
-            ScreenCatalog.Notify(Host, Texts.Get("Sale2.BasketEmpty"));
-            return;
-        }
-
-        ScreenCatalog.Open("Twins", Host);
     }
 
     private void OnClose(object sender, RoutedEventArgs e) => Host?.Close();

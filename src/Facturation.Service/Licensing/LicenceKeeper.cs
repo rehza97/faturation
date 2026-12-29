@@ -80,6 +80,9 @@ public sealed class LicenceKeeper
     /// <summary>The key that checks the server's signatures, or null when this PC is not activated.</summary>
     public string PublicKey => _known?.Record.PublicKey;
 
+    /// <summary>True when this PC needs a key: it is not activated, and this is no build for testers that still runs.</summary>
+    public bool NeedsKey => State().Phase is LicencePhase.Trial or LicencePhase.TrialOver;
+
     /// <summary>Where the licence stands now.</summary>
     public LicenceState State()
     {

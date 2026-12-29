@@ -18,7 +18,7 @@ export function CustomerPicker({ customerId, onPick }: { customerId: string; onP
       <Input autoFocus type="search" aria-label="Chercher un client" placeholder="Nom, ville ou téléphone" value={typed} onChange={(e) => setTyped(e.target.value)} />
       <div className="divide-y rounded-md border text-sm">
         {rows?.slice(0, SHOWN).map((c) => <button key={c.customer_id} type="button" className="block w-full px-3 py-1.5 text-left hover:bg-muted" onClick={() => onPick(c)}>{c.business_name}{c.city && ` (${c.city})`}</button>)}
-        {rows?.length === 0 && <p className="px-3 py-1.5 text-muted-foreground">Aucun client ne correspond.</p>}
+        {rows?.length === 0 && <p className="px-3 py-1.5 text-muted-foreground">Aucun client ne correspond : ajoutez-le dans Clients.</p>}
         {(query.data?.total ?? 0) > SHOWN && <p className="px-3 py-1.5 text-xs text-muted-foreground">{query.data!.total - SHOWN} de plus : tapez quelques lettres.</p>}
       </div>
     </div>

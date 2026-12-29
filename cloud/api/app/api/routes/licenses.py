@@ -199,7 +199,9 @@ def _sold(lic: License) -> dict:
 def _key_message(key: str, request: Request) -> str:
     """What the customer needs to activate the program, ready to send. The key is shown exactly once; only its hash is stored."""
     address = f"{request.url.scheme}://{request.headers.get('host', '')}"
-    return (f"Votre clé d'activation : {key}\nDans le programme : menu Aide, Licence.\nAdresse du serveur : {address}\n"
+    return (f"Votre clé d'activation : {key}\n"
+            "Le programme la demande à sa première ouverture. S'il est déjà en service : menu Aide, Licence.\n"
+            f"Adresse du serveur, si elle est demandée : {address}\n"
             "Tapez la clé, puis cliquez sur « Activer ce PC ». Il faut internet.")
 
 

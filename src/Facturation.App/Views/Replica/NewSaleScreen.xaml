@@ -99,7 +99,6 @@
                 <MenuItem Header="{res:Text Sale2.ImportScanner}" Click="OnImportScanner" />
             </MenuItem>
             <MenuItem x:Name="Arrival" Header="{res:Text Sale2.MenuArrival}" Click="OnArrival" auto:AutomationProperties.AutomationId="NewSale.Arrival" />
-            <MenuItem Header="{res:Text Sale2.MenuTwins}" Click="OnTwins" auto:AutomationProperties.AutomationId="NewSale.Twins" />
             <MenuItem Header="{res:Text Sale2.MenuPriceDisplay}" Click="OnPriceDisplay" auto:AutomationProperties.AutomationId="NewSale.PriceDisplay" />
             <MenuItem Header="عربي" IsEnabled="False" ToolTip="{res:Text Menu.NotYet}" ToolTipService.ShowOnDisabled="True" />
         </Menu>

@@ -6,6 +6,8 @@ interface Props {
   title: string;
   description?: string;
   submit: string;
+  /** The word that leaves without doing anything; another one where the action itself cancels something. */
+  leave?: string;
   /** True for an action that takes something away. */
   danger?: boolean;
   busy?: boolean;
@@ -16,7 +18,7 @@ interface Props {
 }
 
 /** One question or one small form in a window. Without children it asks for a confirmation. */
-export function FormDialog({ title, description, submit, danger, busy, disabled, onSubmit, onClose, children }: Props) {
+export function FormDialog({ title, description, submit, leave = "Annuler", danger, busy, disabled, onSubmit, onClose, children }: Props) {
   const send = (e: FormEvent) => { e.preventDefault(); onSubmit(); };
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
@@ -25,7 +27,7 @@ export function FormDialog({ title, description, submit, danger, busy, disabled,
         <form onSubmit={send} className="space-y-4">
           {children}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={busy}>Annuler</Button>
+            <Button type="button" variant="outline" onClick={onClose} disabled={busy}>{leave}</Button>
             <Button type="submit" variant={danger ? "destructive" : "default"} disabled={busy || disabled}>{busy ? "Un instant..." : submit}</Button>
           </DialogFooter>
         </form>

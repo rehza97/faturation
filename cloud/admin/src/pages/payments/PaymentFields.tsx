@@ -28,7 +28,7 @@ export function PaymentFields({ label, help, typed, onChange }: { label: string;
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Reçu le"><Input type="date" max={today()} value={typed.paidOn} onChange={(e) => set({ paidOn: e.target.value })} /></Field>
-        <Field label="Numéro du chèque ou de l'opération"><Input maxLength={120} value={typed.reference} onChange={(e) => set({ reference: e.target.value })} /></Field>
+        <Field label="N° de chèque ou d'opération"><Input maxLength={120} value={typed.reference} onChange={(e) => set({ reference: e.target.value })} /></Field>
       </div>
     </>
   );

@@ -5,6 +5,7 @@ import { Field, Select } from "@/components/shared/Field";
 import { FormDialog } from "@/components/shared/FormDialog";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { RecordTable } from "@/components/shared/RecordTable";
+import { RowActions } from "@/components/shared/RowActions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,19 +55,16 @@ export default function TeamPage() {
   const query = useQuery({ queryKey: ["accounts"], queryFn: accountsApi.list });
   const toggle = useMutation({ mutationFn: (a: Account) => accountsApi.update(a.id, { is_active: !a.is_active }), onSuccess: (a) => { toast.success(a.is_active ? "Compte débloqué." : "Compte bloqué."); void qc.invalidateQueries({ queryKey: ["accounts"] }); }, onSettled: () => setBlocked(null) });
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader title="Équipe" description="Les personnes qui utilisent ce panneau." actions={<Button onClick={() => setEdited("new")}>Ajouter une personne</Button>} />
       <RecordTable query={query} rows={query.data} rowKey={(a) => a.id} empty="Personne." columns={[
-        { title: "Personne", cell: (a) => <><div className="font-medium">{a.name || a.email}</div>{a.name && <div className="text-xs text-muted-foreground">{a.email}</div>}</> },
+        { title: "Personne", cell: (a) => <><div className="font-semibold">{a.name || a.email}</div>{a.name && <div className="text-xs text-muted-foreground">{a.email}</div>}</> },
         { title: "Rôle", cell: (a) => <span title={ROLE_HELP[a.role]}>{ROLE_NAMES[a.role]}</span> },
         { title: "Double vérification", cell: (a) => (a.totp_enabled ? "Oui" : "Non") },
         { title: "État", cell: (a) => (a.is_active ? <Badge variant="success">Actif</Badge> : <Badge variant="destructive">Bloqué</Badge>) },
-        { title: "", className: "space-x-1 text-right", cell: (a) => (a.id === user?.id ? <span className="text-muted-foreground">Vous</span> : (
-          <>
-            <Button size="sm" variant="outline" onClick={() => setEdited(a)}>Modifier</Button>
-            <Button size="sm" variant="outline" onClick={() => setLocked(a)}>Mot de passe</Button>
-            {a.is_active ? <Button size="sm" variant="destructive" onClick={() => setBlocked(a)}>Bloquer</Button> : <Button size="sm" variant="outline" disabled={toggle.isPending} onClick={() => toggle.mutate(a)}>Débloquer</Button>}
-          </>
+        { title: "", className: "text-right", cell: (a) => (a.id === user?.id ? <span className="text-muted-foreground">Vous</span> : (
+          <RowActions of={a.name || a.email} main={a.is_active ? { label: "Modifier", onClick: () => setEdited(a) } : { label: "Débloquer", disabled: toggle.isPending, onClick: () => toggle.mutate(a) }}
+            more={[!a.is_active && { label: "Modifier", onClick: () => setEdited(a) }, { label: "Nouveau mot de passe", onClick: () => setLocked(a) }, a.is_active && { label: "Bloquer", danger: true, onClick: () => setBlocked(a) }]} />
         )) },
       ]} />
       {edited && <AccountDialog account={edited === "new" ? null : edited} onClose={() => setEdited(null)} />}

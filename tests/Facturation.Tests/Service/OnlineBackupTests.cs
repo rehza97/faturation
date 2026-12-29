@@ -67,10 +67,13 @@ public sealed class OnlineBackupTests : IDisposable
     }
 
     [Fact]
-    public void A_backup_made_by_hand_stays_on_the_pc()
+    public void A_backup_made_by_hand_goes_too_but_one_made_before_a_restore_does_not()
     {
         Activate();
+        _shop.Backups.CreateNow("avant-restauration");
+        Assert.False(_shop.Online.Send());
         _shop.Backups.CreateNow("manuel");
+        Assert.True(_shop.Online.Send());
         Assert.False(_shop.Online.Send());
     }
 

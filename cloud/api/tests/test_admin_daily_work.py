@@ -7,6 +7,7 @@ from sqlmodel import select
 from app.core.security import hash_secret
 from app.models.licensing import Device, License
 from app.services import licensing as svc
+from tests.helpers import installer
 
 API = "/api/v1"
 PC = "installation-0001"
@@ -134,7 +135,7 @@ async def test_only_a_draft_version_is_deleted_and_steps_are_counted(client, adm
     where = f"{API}/admin/releases"
     for version in ("1.0.0", "1.0.1"):
         await client.post(where, json={"version": version}, headers=admin_headers)
-        await client.post(f"{where}/{version}/files", files={"file": ("setup.exe", b"MZ")}, headers=admin_headers)
+        await client.post(f"{where}/{version}/files", files={"file": ("setup.exe", installer(version))}, headers=admin_headers)
     await client.post(f"{where}/1.0.0/publish", headers=admin_headers)
     assert (await client.delete(f"{where}/1.0.0", headers=admin_headers)).status_code == 409
     assert (await client.delete(f"{where}/1.0.1", headers=admin_headers)).status_code == 204 and not (tmp_path / "1.0.1").exists()

@@ -16,6 +16,9 @@ public sealed class HelloInfo
 
     /// <summary>True on a brand-new installation: the first-run screen must be shown.</summary>
     public bool FirstRunNeeded { get; set; }
+
+    /// <summary>True when a brand-new installation must be activated before its shop can be created or restored.</summary>
+    public bool ActivationNeeded { get; set; }
 }
 
 /// <summary>Request body of <see cref="RpcOperations.FirstRun"/>.</summary>

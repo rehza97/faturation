@@ -162,6 +162,7 @@ internal sealed class ServiceHost : IDisposable
             _serverCheck = new Timer(_ => CheckWithServer(licence, updates), null, FirstServerCheck, ServerCheckEvery);
             _onlineBackup = new Timer(_ => SendBackup(online), null, FirstOnlineBackup, OnlineBackupEvery);
             licence.Activated += HurryChecks;
+            FirstRun.Created += HurryChecks;
             AnnounceRecoveryCode(keys, key);
             _log.Info("Service started.");
         }
@@ -190,7 +191,10 @@ internal sealed class ServiceHost : IDisposable
         }
     }
 
-    /// <summary>After an activation the server learns the version, and gets the first backup, without waiting for the next round.</summary>
+    /// <summary>
+    /// After an activation the server learns the version without waiting for the next round. The shop is created later, so its creation starts
+    /// the count again: the first backup needs a shop.
+    /// </summary>
     private void HurryChecks()
     {
         _serverCheck.Change(FirstServerCheck, ServerCheckEvery);

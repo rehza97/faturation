@@ -50,6 +50,26 @@ public sealed class ShopBookTests
     }
 
     [Fact]
+    public async Task A_service_is_in_no_stock_list()
+    {
+        using var shop = await OpenAsync();
+        await Saved(ShopDesk.SaveAsync(new ShopArticle("6001", "R1", "Clavier", "F", 5m, 800m, 500m)));
+        await Saved(ShopDesk.SaveAsync(new ShopArticle("6002", "R2", "Réparation", "F", 0m, 1000m, 0m) { Kind = ArticleLists.Kinds[1] }));
+        var service = ShopArticle.All.Single(a => a.Name == "Réparation");
+        await SavedDocument(ShopDesk.RecordAsync(new TradeDocument(TradeKind.Sale, null, ShopParty.Anonymous, new[] { new TradeLine(service, 1m, 1000m, 0m) }) { Paid = 1000m }));
+
+        Assert.False(service.IsCounted);
+        Assert.Equal("Clavier", Assert.Single(StockLevel.All(DateTime.Today)).Article.Name);
+        Assert.Empty(ShopBook.Movements());
+        Assert.Equal(1000m, MoneyLists.CashNow());
+    }
+
+    [Theory]
+    [InlineData("", "Appelez le support.")]
+    [InlineData("Samir, 0555", "Appelez le support : Samir, 0555.")]
+    public void A_text_says_who_to_call(string contact, string expected) => Assert.Equal(expected, Texts.WithSupport("Appelez [support].", contact));
+
+    [Fact]
     public async Task A_new_shop_is_empty_but_ready()
     {
         using var shop = await OpenAsync();

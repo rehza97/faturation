@@ -135,6 +135,18 @@ public sealed class BackupTests : IDisposable
     }
 
     [Fact]
+    public void Files_dated_in_the_days_to_come_do_not_push_the_real_backups_out()
+    {
+        for (var day = 1; day <= 14; day++)
+        {
+            File.WriteAllText(Path.Combine(_shop.Paths.BackupsFolder, $"2030-01-{day:00}_090000_auto.fcsauv"), "put here by somebody");
+        }
+
+        _shop.Backups.MakeDailyBackup();
+        Assert.Contains(_shop.Backups.Describe().Files, f => f.MadeAt.StartsWith("2026-12-21", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void There_is_one_automatic_backup_a_day_and_fourteen_are_kept()
     {
         for (var day = 1; day <= 14; day++)

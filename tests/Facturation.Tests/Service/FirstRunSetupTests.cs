@@ -26,10 +26,14 @@ public class FirstRunSetupTests
     {
         Assert.True(_h.FirstRun.IsNeeded());
 
+        var created = 0;
+        _h.FirstRun.Created += () => created++;
+
         var result = _h.FirstRun.Create("Epicerie Test", "boss", "owner-password-1");
 
         Assert.True(result.Succeeded);
         Assert.False(_h.FirstRun.IsNeeded());
+        Assert.Equal(1, created);
         Assert.Equal(1, _h.Count("shop"));
         Assert.Equal(1, _h.Count("app_user WHERE role='Owner' AND active=1"));
         Assert.Equal(1, _h.Count("audit_event WHERE action='FirstRunSetup'"));

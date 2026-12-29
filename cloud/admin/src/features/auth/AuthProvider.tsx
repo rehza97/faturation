@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { authApi } from "@/services/api/auth";
+import { isAxiosError } from "axios";
+import { Button } from "@/components/ui/button";
 import { TOKEN_KEY } from "@/lib/constants";
+import { errorText } from "@/lib/errorText";
+import { authApi } from "@/services/api/auth";
 import { isMfa, type Admin, type LoginCredentials, type TokenResponse } from "@/types/user";
 import { AuthContext } from "./AuthContext";
 
@@ -10,9 +13,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Admin | null>(null);
   const [loading, setLoading] = useState(() => !!localStorage.getItem(TOKEN_KEY));
 
+  const [problem, setProblem] = useState("");
+
   useEffect(() => {
     if (!localStorage.getItem(TOKEN_KEY)) return;
-    authApi.me().then(setUser).catch(() => localStorage.removeItem(TOKEN_KEY)).finally(() => setLoading(false));
+    authApi.me().then(setUser).catch((error: unknown) => {
+      // Only a refusal ends the session. A server that is away for a moment does not.
+      if (isAxiosError(error) && [401, 403].includes(error.response?.status ?? 0)) localStorage.removeItem(TOKEN_KEY);
+      else setProblem(errorText(error));
+    }).finally(() => setLoading(false));
   }, []);
 
   const enter = useCallback((r: TokenResponse) => {
@@ -36,6 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, [queries]);
 
+  if (problem) return <div role="alert" className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">{problem}<Button onClick={() => location.reload()}>Réessayer</Button></div>;
   return (
     <AuthContext.Provider value={{ user, loading, login, completeMfa, enter, refreshUser, logout, isAuthenticated: !!user }}>
       {children}

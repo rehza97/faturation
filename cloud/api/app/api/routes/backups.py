@@ -80,7 +80,8 @@ async def prepare_restore(backup_id: uuid.UUID, request: Request, session: Sessi
     await session.commit()
     address = f"{request.url.scheme}://{request.headers.get('host', '')}{request.app.url_path_for('download_backup', token=token)}"
     message = (f"Votre sauvegarde du {_french(backup.made_at)} : {address}\nOuvrez cette adresse sur le nouveau PC avant le {link.expires_at:%d/%m/%Y}. "
-               "Dans le programme : « Restaurer une sauvegarde », puis choisissez le fichier téléchargé. Il faut votre code de récupération.")
+               "Installez le programme et activez-le avec votre clé, cliquez sur « Restaurer une sauvegarde », puis choisissez le fichier téléchargé. "
+               "Il faut votre code de récupération.")
     return {**_link_shown(link), "message": message, "address": address}
 
 

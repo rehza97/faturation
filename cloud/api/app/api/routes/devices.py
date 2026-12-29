@@ -20,7 +20,7 @@ router = APIRouter(prefix="/admin/devices", tags=["admin"], dependencies=[Depend
 @router.get("")
 async def list_devices(session: SessionDep, page: PageDep, license_id: uuid.UUID | None = None, customer_id: uuid.UUID | None = None) -> dict:
     last = (select(ShopBackup.device_id, func.max(ShopBackup.received_at).label("at")).where(ShopBackup.damaged_at.is_(None)).group_by(ShopBackup.device_id).subquery())
-    q = (select(Device, Activation, License.plan_name, CustomerAccount.customer_id, CustomerAccount.business_name, last.c.at).join(Activation, Activation.device_id == Device.device_id)
+    q = (select(Device, Activation, License.plan_name, License.status, CustomerAccount.customer_id, CustomerAccount.business_name, last.c.at).join(Activation, Activation.device_id == Device.device_id)
          .join(License, License.license_id == Device.license_id).join(CustomerAccount, CustomerAccount.customer_id == License.customer_id)
          .outerjoin(last, last.c.device_id == Device.device_id)
          .where(matches(page.q, CustomerAccount.search_text, Device.pc_name, Device.label, Activation.installation_id)))
@@ -31,7 +31,7 @@ async def list_devices(session: SessionDep, page: PageDep, license_id: uuid.UUID
     rows, total = await read_page(session, q.order_by(Device.last_seen.desc(), Device.device_id), page)
     # credential_digest is never returned.
     return {"items": [{**d.model_dump(exclude={"credential_digest"}), "installation_id": a.installation_id, "activated_at": a.created_at, "revoked_at": a.revoked_at,
-                       "plan_name": plan, "customer_id": buyer, "customer_name": customer, "last_backup_at": last_backup} for d, a, plan, buyer, customer, last_backup in rows], "total": total}
+                       "plan_name": plan, "license_status": status, "customer_id": buyer, "customer_name": customer, "last_backup_at": last_backup} for d, a, plan, status, buyer, customer, last_backup in rows], "total": total}
 
 
 @router.patch("/{device_id}")

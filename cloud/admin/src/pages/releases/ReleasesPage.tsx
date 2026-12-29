@@ -5,6 +5,7 @@ import { Field } from "@/components/shared/Field";
 import { FormDialog } from "@/components/shared/FormDialog";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { RecordTable } from "@/components/shared/RecordTable";
+import { RowActions } from "@/components/shared/RowActions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,30 +56,28 @@ export default function ReleasesPage() {
   const refresh = () => void qc.invalidateQueries({ queryKey: ["releases"] });
   const upload = useMutation({ mutationFn: (file: File) => releasesApi.upload(target, file, setPercent), onSuccess: () => { toast.success("Fichier reçu."); refresh(); } });
   const answer = useMutation({ mutationFn: ({ step, release }: Question) => QUESTIONS[step].act(release.version), onSuccess: (_, q) => { toast.success(QUESTIONS[q.step].done); refresh(); }, onSettled: () => setQuestion(null) });
+  const pickFile = (r: Release) => { setTarget(r.version); picker.current?.click(); };
   const asked = question && QUESTIONS[question.step];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader title="Versions" description="Les mises à jour du programme pour les PC activés." actions={<Button onClick={() => setEdited("new")}>Nouvelle version</Button>} />
       <input ref={picker} type="file" accept=".exe" hidden onChange={(e) => { const file = e.target.files?.[0]; if (file) { setPercent(0); upload.mutate(file); } e.target.value = ""; }} />
       <RecordTable query={query} rows={query.data} rowKey={(r) => r.version} empty="Aucune version. Créez-en une, envoyez son fichier, puis publiez-la." columns={[
-        { title: "Version", cell: (r) => <><div className="font-medium">{r.version}</div><div className="space-x-1">{r.is_security && <Badge variant="outline">Sécurité</Badge>}{r.is_mandatory && <Badge variant="outline">Obligatoire</Badge>}</div></> },
+        { title: "Version", cell: (r) => <><div className="font-semibold">{r.version}</div><div className="space-x-1">{r.is_security && <Badge variant="outline">Sécurité</Badge>}{r.is_mandatory && <Badge variant="outline">Obligatoire</Badge>}</div></> },
         { title: "État", cell: (r) => <><Badge variant={STATUS[r.status].variant}>{STATUS[r.status].name}</Badge> {r.halted_at && <Badge variant="destructive" title={r.halt_reason}>Arrêtée : trop d'erreurs</Badge>}<div className="text-xs text-muted-foreground">{formatDate(r.released_at, "")}</div></> },
         { title: "Reçue par", cell: (r) => `${r.rollout_percent} % des PC` },
         { title: "Installations", cell: (r) => { const failed = FAILURES.reduce((n, step) => n + (r.steps[step] ?? 0), 0); return <>{plural(r.steps.installed ?? 0, "réussie")}{failed > 0 && <span className="text-destructive">, {plural(failed, "échec")}</span>}</>; } },
         { title: "Fichier", cell: (r) => (upload.isPending && target === r.version ? `Envoi ${percent} %` : r.files.map((f) => <div key={f.name} title={`SHA-256 ${f.sha256}`}>{f.name} <span className="text-muted-foreground">({formatSize(f.size)})</span></div>)) },
-        { title: "", className: "space-x-1 text-right", cell: (r) => (
-          <>
-            {r.status !== "blocked" && <Button size="sm" variant="outline" onClick={() => setEdited(r)}>Modifier</Button>}
-            {r.status === "draft" && (
-              <>
-                <Button size="sm" variant="outline" disabled={upload.isPending} onClick={() => { setTarget(r.version); picker.current?.click(); }}>{r.files.length ? "Remplacer le fichier" : "Envoyer le fichier"}</Button>
-                <Button size="sm" disabled={!r.files.length || upload.isPending} onClick={() => setQuestion({ step: "publish", release: r })}>Publier</Button>
-                <Button size="sm" variant="destructive" disabled={upload.isPending} onClick={() => setQuestion({ step: "delete", release: r })}>Supprimer</Button>
-              </>
-            )}
-            {r.status === "published" && <Button size="sm" variant="destructive" onClick={() => setQuestion({ step: "block", release: r })}>Bloquer</Button>}
-          </>
+        { title: "", className: "text-right", cell: (r) => (
+          <RowActions of={`la version ${r.version}`}
+            main={r.status === "draft" && (r.files.length ? { label: "Publier", disabled: upload.isPending, onClick: () => setQuestion({ step: "publish", release: r }) } : { label: "Envoyer le fichier", disabled: upload.isPending, onClick: () => pickFile(r) })}
+            more={[
+              r.status !== "blocked" && { label: "Modifier", onClick: () => setEdited(r) },
+              r.status === "draft" && r.files.length > 0 && { label: "Remplacer le fichier", disabled: upload.isPending, onClick: () => pickFile(r) },
+              r.status === "draft" && { label: "Supprimer", danger: true, disabled: upload.isPending, onClick: () => setQuestion({ step: "delete", release: r }) },
+              r.status === "published" && { label: "Bloquer", danger: true, onClick: () => setQuestion({ step: "block", release: r }) },
+            ]} />
         ) },
       ]} />
       {edited && <ReleaseDialog release={edited === "new" ? null : edited} onClose={() => setEdited(null)} />}

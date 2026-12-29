@@ -268,6 +268,89 @@ public sealed class ShopCommandTests : IDisposable
     }
 
     [Fact]
+    public void Cancelling_a_move_between_two_accounts_cancels_both_sides()
+    {
+        var accounts = new[] { "1", "2" }.Select(n => _shop.Do("SaveAccount", new BankAccountRow { Bank = "B", Number = n })).ToList();
+        _shop.Do("MoveBank", new MoveBankPayload { AccountId = accounts[0], AmountMinor = 700, Date = "2026-12-25" });
+        long[] Balances() => accounts.Select(a => _shop.Read().BankLines.Where(l => l.AccountId == a && !l.Cancelled).Sum(l => l.AmountMinor)).ToArray();
+        for (var side = 0; side < 2; side++)
+        {
+            _shop.Do("MoveBank", new MoveBankPayload { AccountId = accounts[0], TargetId = accounts[1], AmountMinor = -300, Date = "2026-12-25" });
+            _shop.Do("CancelBankLine", new RowPayload { Id = _shop.Read().BankLines.Single(l => l.AccountId == accounts[side] && !l.Cancelled && l.TransferId != null).Id });
+            Assert.Equal(new long[] { 700, 0 }, Balances());
+        }
+    }
+
+    [Fact]
+    public void A_return_takes_the_vat_rate_of_the_sale_even_when_the_rate_changed()
+    {
+        var (article, client) = (_shop.AddArticle(), _shop.AddParty());
+        var sold = ShopHarness.Doc("Sale", client, article, 1_000);
+        sold.Document.VatMinor = 152_000;
+        var sale = _shop.Document(_shop.Do("RecordDocument", sold));
+        var changed = _shop.Article(article);
+        changed.TaxRateScaled = 900;
+        _shop.Do("SaveArticles", new SaveArticlesPayload { Items = { changed } });
+
+        var back = ShopHarness.Doc("CustomerReturn", client, article, 1_000, source: sale.Number);
+        back.Document.VatMinor = 72_000;
+        Assert.Equal(ShopErrors.AmountsDiffer, _shop.Refuse("RecordDocument", back));
+        back.Document.VatMinor = 152_000;
+        Assert.Equal(1900, _shop.Document(_shop.Do("RecordDocument", back)).Lines[0].TaxRateScaled);
+        Assert.Equal(0, _shop.Party(client).BalanceMinor);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_stamp_duty_of_an_invoice_does_not_follow_the_order_of_its_notes(bool cashFirst)
+    {
+        var (article, client) = (_shop.AddArticle(), _shop.AddParty());
+        var byCheque = ShopHarness.Doc("Sale", client, article, 1_000);
+        byCheque.Document.Mode = 2;
+        var notes = new List<string> { _shop.Do("RecordDocument", ShopHarness.Doc("Sale", client, article, 1_000)), _shop.Do("RecordDocument", byCheque) };
+        if (!cashFirst)
+        {
+            notes.Reverse();
+        }
+
+        _shop.Do("MakeInvoice", new RowsPayload { Ids = notes });
+        Assert.Equal(9_500, Assert.Single(_shop.Read().Invoices).StampMinor);
+    }
+
+    [Fact]
+    public void Dates_to_come_and_dates_that_break_the_order_of_the_invoices_are_refused()
+    {
+        var (article, client) = (_shop.AddArticle(), _shop.AddParty());
+        RecordDocumentPayload On(string day, bool isInvoice = false)
+        {
+            var payload = ShopHarness.Doc("Sale", client, article, 1_000);
+            payload.Document.Date = day + "T10:00:00.000";
+            payload.WantsInvoice = isInvoice;
+            (payload.Document.VatMinor, payload.Document.StampMinor) = isInvoice ? (152_000, 9_500) : (0, 0);
+            return payload;
+        }
+
+        Assert.Equal(ShopErrors.DateRefused, _shop.Refuse("RecordDocument", On("2026-12-26")));
+        Assert.Equal(ShopErrors.DateRefused, _shop.Refuse("RecordDocument", On("2026-12-23"), role: Role.Cashier));
+        _shop.Do("RecordDocument", On("2026-12-24"), role: Role.Cashier);
+        _shop.Do("RecordDocument", On("2025-06-01"));
+        Assert.Equal(ShopErrors.InvoiceDateRefused, _shop.Refuse("RecordDocument", On("2025-06-01", true)));
+        _shop.Do("RecordDocument", On("2026-12-20", true));
+        Assert.Equal(ShopErrors.InvoiceDateRefused, _shop.Refuse("RecordDocument", On("2026-12-19", true)));
+        _shop.Do("RecordDocument", On("2026-12-20", true));
+    }
+
+    [Fact]
+    public void A_service_is_sold_without_any_stock()
+    {
+        _shop.Set("BlockStock", "1");
+        var service = _shop.AddArticle(stock: 0, kind: 1);
+        _shop.Do("RecordDocument", ShopHarness.Doc("Sale", null, service, 3_000, paid: 2_400_000));
+        Assert.Equal(0, _shop.Article(service).StockScaled);
+    }
+
+    [Fact]
     public void Articles_keep_unique_codes_and_stay_when_they_were_sold()
     {
         var article = _shop.AddArticle();

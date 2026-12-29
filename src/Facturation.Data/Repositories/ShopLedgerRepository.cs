@@ -65,6 +65,20 @@ public sealed class ShopLedgerRepository
         command.ExecuteNonQuery();
     }
 
+    /// <summary>The latest day an invoice or a credit note was dated, up to a moment, or null. A cancelled one counts: its number stays used.</summary>
+    /// <param name="unit">The transaction.</param>
+    /// <param name="shopId">The shop.</param>
+    /// <param name="kind">"Invoice" or "CreditNote".</param>
+    /// <param name="until">Later dates were typed by mistake before they were refused, so they do not count.</param>
+    public string LastInvoiceDate(UnitOfWork unit, Guid shopId, string kind, string until)
+    {
+        using var command = unit.CreateCommand("SELECT MAX(date) FROM sale_invoice WHERE shop_id=@shop AND kind=@kind AND date<=@until");
+        command.Parameters.AddWithValue("@shop", shopId.ToString());
+        command.Parameters.AddWithValue("@kind", kind);
+        command.Parameters.AddWithValue("@until", until);
+        return command.ExecuteScalar() as string;
+    }
+
     /// <summary>One whole number out of the shop's rows, for example a sum or a highest number. The query has "@shop" and may have "@value".</summary>
     public long Number(UnitOfWork unit, Guid shopId, string sql, object value = null)
     {

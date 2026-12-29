@@ -79,10 +79,15 @@ internal sealed class BackupFolder
         return isName && File.Exists(path) ? path : null;
     }
 
-    /// <summary>Removes the oldest backups of each kind beyond the number that is kept.</summary>
-    public void RemoveOld()
+    /// <summary>
+    /// Removes the oldest backups of each kind beyond the number that is kept. A file dated in the days to come does not count: whoever could add such
+    /// files, or a clock that was wrong, would otherwise make the real backups go.
+    /// </summary>
+    /// <param name="now">The time now.</param>
+    public void RemoveOld(DateTime now)
     {
-        foreach (var old in List().GroupBy(b => b.Kind).SelectMany(g => g.Skip(Kept.TryGetValue(g.Key, out var count) ? count : int.MaxValue)))
+        var tomorrow = now.AddDays(1).ToString("s", CultureInfo.InvariantCulture);
+        foreach (var old in List().Where(b => string.CompareOrdinal(b.MadeAt, tomorrow) <= 0).GroupBy(b => b.Kind).SelectMany(g => g.Skip(Kept.TryGetValue(g.Key, out var count) ? count : int.MaxValue)))
         {
             File.Delete(Path.Combine(_folder, old.FileName));
         }

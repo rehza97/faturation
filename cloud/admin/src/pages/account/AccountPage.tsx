@@ -10,7 +10,7 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import { authApi } from "@/services/api/auth";
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
-  return <section className="max-w-lg space-y-4 rounded-lg border bg-card p-5"><h2 className="font-semibold">{title}</h2>{children}</section>;
+  return <section className="space-y-4 rounded-lg border bg-card p-5"><h2 className="font-semibold">{title}</h2>{children}</section>;
 }
 
 function PasswordBlock() {
@@ -55,7 +55,7 @@ function SecondFactorBlock() {
     return (
       <Block title="Double vérification">
         <p className="text-sm">Active : un code du téléphone est demandé à chaque connexion.</p>
-        <Button variant="destructive" onClick={() => setIsRemoving(true)}>Enlever</Button>
+        <Button variant="outline" onClick={() => setIsRemoving(true)}>Enlever</Button>
         {isRemoving && (
           <FormDialog danger title="Enlever la double vérification ?" submit="Enlever" busy={disable.isPending} onSubmit={() => disable.mutate()} onClose={() => setIsRemoving(false)}>
             <Field label="Mot de passe"><Input autoFocus type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
@@ -83,10 +83,12 @@ function SecondFactorBlock() {
 export default function AccountPage() {
   const { user } = useAuth();
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader title="Mon compte" description={user?.email} />
-      <SecondFactorBlock />
-      {!user?.must_enroll_2fa && <PasswordBlock />}
+      <div className="grid max-w-5xl items-start gap-5 lg:grid-cols-2">
+        <SecondFactorBlock />
+        {!user?.must_enroll_2fa && <PasswordBlock />}
+      </div>
     </div>
   );
 }

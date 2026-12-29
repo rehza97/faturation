@@ -20,6 +20,7 @@
         <DataTemplate DataType="{x:Type vm:ConnectionWaitViewModel}"><shared:WaitView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:ConnectionProblemViewModel}"><shared:NoticeView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:IncompatibleViewModel}"><shared:NoticeView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ActivationViewModel}"><setup:ActivationView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:FirstRunViewModel}"><setup:FirstRunView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:RecoveryCodeViewModel}"><setup:RecoveryCodeView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:SignInViewModel}"><shared:SignInView /></DataTemplate>

@@ -79,3 +79,17 @@ async def test_the_shops_that_need_attention(client, admin_headers, session_fact
     await client.post(f"{API}/telemetry/errors", json=report, headers=good["proof"])
     assert (await _names(client, admin_headers, "shops", "business_name", attention=True))[0] == ["Good", "Silent", "Unsaved"]
     assert [(await _names(client, admin_headers, "errors", "title", customer_id=s["customer_id"]))[1] for s in (good, silent)] == [1, 0]
+
+
+async def test_a_suspended_shop_stays_in_the_lists_and_needs_no_call(client, admin_headers, session_factory):
+    shop = await activated(client, admin_headers)
+    async with session_factory() as s:
+        (await s.execute(select(Device))).scalar_one().last_seen = datetime.now(timezone.utc) - timedelta(days=20)
+        await s.commit()
+    assert (await _names(client, admin_headers, "shops", "business_name", attention=True))[1] == 1
+    license_id = (await client.get(f"{API}/admin/licenses", headers=admin_headers)).json()["items"][0]["license_id"]
+    await client.patch(f"{API}/admin/licenses/{license_id}", json={"status": "suspended"}, headers=admin_headers)
+    seen = (await client.get(f"{API}/admin/shops", headers=admin_headers)).json()["items"][0]
+    assert (seen["customer_id"], seen["is_suspended"], seen["is_silent"], seen["is_unsaved"]) == (shop["customer_id"], True, False, False) and seen["last_seen"]
+    assert (await _names(client, admin_headers, "shops", "business_name", attention=True))[1] == 0
+    assert (await client.get(f"{API}/admin/devices", headers=admin_headers)).json()["items"][0]["license_status"] == "suspended"

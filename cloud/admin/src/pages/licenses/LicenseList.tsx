@@ -4,8 +4,8 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { FormDialog } from "@/components/shared/FormDialog";
 import { RecordTable } from "@/components/shared/RecordTable";
+import { RowActions } from "@/components/shared/RowActions";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { usePages } from "@/hooks/usePages";
 import { daysUntil, formatDate } from "@/lib/format";
@@ -22,12 +22,12 @@ const TERMS = ["seat_limit:seats", "term_months:term_months", "expiry_mode:expir
 
 function State({ license }: { license: License }) {
   if (license.status !== "active") return <Badge variant="destructive">{license.status === "suspended" ? "Suspendue" : "Annulée"}</Badge>;
-  return license.expires_at && daysUntil(license.expires_at) <= 0 ? <Badge variant="warning">Terminée</Badge> : <Badge variant="success">Active</Badge>;
+  return license.expires_at && daysUntil(license.expires_at) <= 0 ? <Badge variant="destructive">Terminée</Badge> : <Badge variant="success">Active</Badge>;
 }
 
 function Money({ license }: { license: License }) {
   const left = owed(license);
-  if (left > 0) return <span className="font-medium whitespace-nowrap text-destructive">Reste {formatDinars(left)}</span>;
+  if (left > 0) return <Badge variant="warning">Reste {formatDinars(left)}</Badge>;
   return <span className="whitespace-nowrap">{license.billed_centimes ? `Payée (${formatDinars(license.billed_centimes)})` : "-"}</span>;
 }
 
@@ -40,6 +40,7 @@ export function LicenseList({ customerId, typed = "", state = "" }: { customerId
   const { query, rows, pager } = usePages("licenses", licensesApi.list, { q: typed, state: state || undefined, customer_id: customerId });
   const plans = useQuery({ queryKey: ["plans"], queryFn: plansApi.list });
   const close = () => setOpen(null);
+  const ask = (label: string, step: Step, license: License) => ({ label, onClick: () => setOpen({ step, license }) });
   const done = (text: string) => { toast.success(text); void qc.invalidateQueries(); };
 
   const setStatus = useMutation({ mutationFn: (l: License) => licensesApi.update(l.license_id, { status: l.status === "active" ? "suspended" : "active" }), onSuccess: (l) => done(l.status === "active" ? "Licence réactivée." : "Licence suspendue."), onSettled: close });
@@ -55,23 +56,23 @@ export function LicenseList({ customerId, typed = "", state = "" }: { customerId
   return (
     <div className="space-y-3">
       <RecordTable query={query} rows={rows} rowKey={(l) => l.license_id} empty={typed || state ? "Aucune licence ne correspond." : "Aucune licence vendue."} columns={[
-        ...(customerId ? [] : [{ title: "Client", cell: (l: License) => <Link className="font-medium underline" to={`/shops/${l.customer_id}`}>{l.customer_name}</Link> }]),
+        ...(customerId ? [] : [{ title: "Client", cell: (l: License) => <Link className="font-semibold underline" to={`/shops/${l.customer_id}`}>{l.customer_name}</Link> }]),
         { title: "Formule", cell: (l) => <>{l.plan_name || "-"}<div className="text-xs text-muted-foreground">Vendue le {formatDate(l.issued_at)}</div>{l.note && <div className="max-w-60 truncate text-xs text-muted-foreground" title={l.note}>{l.note}</div>}</> },
         { title: "PC", cell: (l) => `${l.seats_used} sur ${l.seat_limit}` },
         { title: "Fin", cell: (l) => formatDate(l.expires_at, "Sans fin") },
         { title: "Paiement", cell: (l) => <Money license={l} /> },
         { title: "État", cell: (l) => <State license={l} /> },
-        { title: "", cell: (l) => canSell(user?.role) && (
-          <div className="flex min-w-72 flex-wrap justify-end gap-1">
-            {owed(l) > 0 && <Button size="sm" onClick={() => setOpen({ step: "pay", license: l })}>Encaisser</Button>}
-            {l.expires_at && <Button size="sm" onClick={() => setOpen({ step: "renew", license: l })}>Renouveler</Button>}
-            <Button size="sm" variant="outline" onClick={() => setOpen({ step: "edit", license: l })}>Modifier</Button>
-            <Button size="sm" variant="outline" onClick={() => setOpen({ step: "key", license: l })}>Nouvelle clé</Button>
-            {isOwner(user?.role) && isBehindPlan(l) && <Button size="sm" variant="outline" onClick={() => setOpen({ step: "terms", license: l })}>Mettre à jour la formule</Button>}
-            {l.status === "active"
-              ? <Button size="sm" variant="destructive" onClick={() => setOpen({ step: "suspend", license: l })}>Suspendre</Button>
-              : <Button size="sm" variant="outline" disabled={setStatus.isPending} onClick={() => setStatus.mutate(l)}>Réactiver</Button>}
-          </div>
+        { title: "", className: "text-right", cell: (l) => canSell(user?.role) && (
+          <RowActions of={l.customer_name}
+            main={l.status !== "active" ? { label: "Réactiver", disabled: setStatus.isPending, onClick: () => setStatus.mutate(l) } : owed(l) > 0 ? ask("Encaisser", "pay", l) : !!l.expires_at && ask("Renouveler", "renew", l)}
+            more={[
+              l.status !== "active" && owed(l) > 0 && ask("Encaisser", "pay", l),
+              !!l.expires_at && (l.status !== "active" || owed(l) > 0) && ask("Renouveler", "renew", l),
+              ask("Modifier", "edit", l),
+              ask("Nouvelle clé", "key", l),
+              isOwner(user?.role) && isBehindPlan(l) && ask("Mettre à jour la formule", "terms", l),
+              l.status === "active" && { ...ask("Suspendre", "suspend", l), danger: true },
+            ]} />
         ) },
       ]} />
       {pager}

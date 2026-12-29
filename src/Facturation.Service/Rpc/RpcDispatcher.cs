@@ -144,8 +144,9 @@ public sealed class RpcDispatcher
             case RpcOperations.StartBackup: return WithRight(request, RightsCatalog.Backup, _ => Started(_backups.StartBackup()), isWritten: true);
             case RpcOperations.BackupCopied: return WithRight(request, RightsCatalog.Backup, _ => BackupCopied(), isWritten: true);
             case RpcOperations.StartRestore: return OwnerOrNewShop(request, RpcOperations.StartRestore, () => StartRestore(request));
+            case RpcOperations.GetLicence when _firstRun.IsNeeded(): return Succeeded(_licence.Describe());
             case RpcOperations.GetLicence: return SignedIn(request, _ => Succeeded(_licence.Describe()));
-            case RpcOperations.ActivateLicence: return OwnerOnly(request, RpcOperations.ActivateLicence, _ => ActivateLicence(request));
+            case RpcOperations.ActivateLicence: return OwnerOrNewShop(request, RpcOperations.ActivateLicence, () => ActivateLicence(request));
             case RpcOperations.CheckLicence: return OwnerOnly(request, RpcOperations.CheckLicence, _ => LicenceAfter(_licence.Confirm()));
             case RpcOperations.ReleaseLicence: return OwnerOnly(request, RpcOperations.ReleaseLicence, _ => LicenceAfter(_licence.Release()));
             case RpcOperations.GetUpdate: return OwnerOnly(request, RpcOperations.GetUpdate, _ => Succeeded(_updates.Describe()));
@@ -161,7 +162,11 @@ public sealed class RpcDispatcher
         MinimumClientVersion = RpcVersion.MinimumClient,
         SchemaVersion = _database.SchemaVersion(),
         FirstRunNeeded = _firstRun.IsNeeded(),
+        ActivationNeeded = IsActivationNeeded(),
     };
+
+    /// <summary>A key comes before everything else on a new installation (ADR 0031). An existing shop is never locked out of its data.</summary>
+    private bool IsActivationNeeded() => _firstRun.IsNeeded() && _licence.NeedsKey;
 
     private RpcResponse FirstRun(RpcRequest request)
     {
@@ -169,6 +174,11 @@ public sealed class RpcDispatcher
         if (body == null)
         {
             return Refused(RpcErrors.BadRequest);
+        }
+
+        if (IsActivationNeeded())
+        {
+            return Refused(LicenceErrors.NotActivated);
         }
 
         var result = _firstRun.Create(body.ShopName, body.OwnerUsername, body.OwnerPassword, body.IsSmallShop);
@@ -533,6 +543,11 @@ public sealed class RpcDispatcher
 
     private RpcResponse StartRestore(RpcRequest request)
     {
+        if (IsActivationNeeded())
+        {
+            return Refused(LicenceErrors.NotActivated);
+        }
+
         var body = ParseBody<StartRestoreBody>(request.Body);
         return body == null || (body.FileName == null) == (body.IncomingName == null) ? Refused(RpcErrors.BadRequest) : Started(_backups.StartRestore(body));
     }

@@ -20,6 +20,7 @@ public sealed class ShopHarness : IDisposable
     /// <summary>Opens a shop where photos of returns are optional; the tests about photos turn them on.</summary>
     public ShopHarness()
     {
+        _security.Clock.UtcNow = new DateTimeOffset(2026, 12, 25, 11, 0, 0, TimeSpan.Zero); // the day of the documents below
         _actors[Role.Owner] = _security.Owner;
         Set(PhotoRules.Setting, "0");
     }

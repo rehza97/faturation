@@ -57,3 +57,12 @@ async def test_context_is_only_visible_to_owner_or_support(client, admin_headers
 async def test_a_report_from_any_part_of_the_program_is_kept(client):
     for kind in ("backup", "command", "server-check", "user_report"):
         assert (await client.post("/api/v1/telemetry/errors", json=body(kind=kind))).status_code == 202
+
+
+async def test_the_title_says_where_in_the_program(client, admin_headers):
+    stacks = {"b" * 32: "   at System.Linq.First()\n   at Facturation.App.Views.Replica.PurchaseScreen.<OnFinish>d__12.MoveNext()",
+              "c" * 32: "   at Facturation.Service.Shop.MoneyCommands.MoveBank(ShopWriter shop)", "d" * 32: ""}
+    for fingerprint, stack in stacks.items():
+        await client.post("/api/v1/telemetry/errors", json=body(fingerprint=fingerprint, message="Object reference", stack=stack))
+    titles = {i["fingerprint"][0]: i["title"] for i in (await client.get("/api/v1/admin/errors", headers=admin_headers)).json()["items"]}
+    assert titles == {"b": "Object reference (PurchaseScreen.OnFinish)", "c": "Object reference (MoneyCommands.MoveBank)", "d": "Object reference"}

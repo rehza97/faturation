@@ -63,6 +63,7 @@ public partial class PurchaseScreen : UserControl
         {
             ShopBook.Changed += OnShopChanged;
             Host.Closing += OnClosing;
+            ScannerKeys.Listen(Host, OnScanned);
         };
         Unloaded += (_, _) => ShopBook.Changed -= OnShopChanged;
     }
@@ -292,6 +293,27 @@ public partial class PurchaseScreen : UserControl
         OpenEntry(article, null);
     }
 
+    /// <summary>A scan opens the entry of its article, to type the quantity and the price. While an entry is open it does nothing, not even fill a box.</summary>
+    private void OnScanned(string code)
+    {
+        if (Entry.Visibility == Visibility.Visible)
+        {
+            return;
+        }
+
+        if (ShopArticle.Find(code) is { } article)
+        {
+            Barcode.Clear();
+            OpenEntry(article, null);
+        }
+        else
+        {
+            Barcode.Text = code;
+            Barcode.Focus();
+            Barcode.SelectAll();
+        }
+    }
+
     private void EditSelected()
     {
         if (Lines.SelectedItem is PurchaseLine line)
@@ -403,6 +425,11 @@ public partial class PurchaseScreen : UserControl
             DueDate = dueDate,
         };
         payment.CopyTo(purchase);
+        if (!MoneyLists.MayTakeCash(Host, purchase.Paid, purchase.Mode, _old?.Mode == purchase.Mode ? _old.Paid : 0m))
+        {
+            return false;
+        }
+
         var saved = await ShopDesk.RunAsync(Host, () => ShopDesk.RecordAsync(purchase));
         if (saved == null)
         {

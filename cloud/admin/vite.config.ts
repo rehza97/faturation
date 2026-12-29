@@ -6,5 +6,5 @@ import { defineConfig } from "vite"
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { "@": path.resolve(__dirname, "./src") } },
-  server: { host: true, port: 5173, strictPort: true, proxy: { "/api": "http://localhost:8000" } },
+  server: { host: true, port: 5173, strictPort: true, proxy: { "/api": process.env.API_SERVER ?? "http://localhost:8000" } },
 })

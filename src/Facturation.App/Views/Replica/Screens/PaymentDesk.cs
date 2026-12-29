@@ -78,6 +78,12 @@ internal static class PaymentDesk
 
     private static async Task RecordAsync(Window owner, MoneyEntry payment, BankAccount account = null, IReadOnlyDictionary<TradeDocument, decimal> notes = null)
     {
+        var replaced = ShopBook.MoneyWith(payment.Id);
+        if (ShopParty.Suppliers.Contains(payment.Party) && !MoneyLists.MayTakeCash(owner, payment.Amount, payment.Mode, replaced?.Mode == MoneyLists.Modes[0] ? -replaced.Amount : 0m))
+        {
+            return;
+        }
+
         var saved = await ShopDesk.RunAsync(owner, () => ShopDesk.PayAsync(payment, account, notes));
         if (saved != null && ScreenCatalog.Ask(owner, Texts.Get("Label.ImprimerLeBonDeVersement")))
         {

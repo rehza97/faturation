@@ -30,10 +30,11 @@ internal static class DocumentCommands
         ShopRefusal.Unless((document.Id == null || canChange) && (!payload.WantsInvoice || document.Kind is "Sale" or "CustomerReturn"), ShopErrors.InvalidField);
         ShopRefusal.Unless(document.Kind == "CustomerReturn" || payload.PhotoIds is null or { Count: 0 }, ShopErrors.InvalidField);
         CheckFields(document);
+        CheckDate(shop, document, payload.WantsInvoice);
         var party = PartyOf(shop, document);
         var old = document.Kind == "Purchase" && document.Id != null ? shop.Document(document.Id) : null;
         ShopRefusal.Unless(old == null || old.Kind == document.Kind, ShopErrors.InvalidField);
-        PrepareLines(shop, document, old);
+        PrepareLines(shop, document, old ?? SourceOf(shop, document));
         CheckSeller(shop, document);
         CheckAmounts(shop, document, payload.WantsInvoice);
         document.Cancelled = false;
@@ -151,9 +152,14 @@ internal static class DocumentCommands
             note.VatMinor = VatOf(note);
         }
 
-        var isCash = notes[0].Mode == PayModes.Cash;
-        ShopRefusal.Unless(!isCash || !TradeMath.IsTooMuchCash(notes.Sum(Gross), shop.Setting), ShopErrors.TooMuchCash);
-        notes[0].StampMinor = isCash ? (long)TradeMath.Stamp(notes.Sum(Gross), shop.Setting) : 0;
+        // The stamp duty is on what is paid in cash, so the notes paid another way do not count, whatever their order.
+        var inCash = notes.Where(n => n.Mode == PayModes.Cash).ToList();
+        if (inCash.Count > 0)
+        {
+            ShopRefusal.Unless(!TradeMath.IsTooMuchCash(inCash.Sum(Gross), shop.Setting), ShopErrors.TooMuchCash);
+            inCash[0].StampMinor = (long)TradeMath.Stamp(inCash.Sum(Gross), shop.Setting);
+        }
+
         var invoice = AddInvoice(shop, notes, client, shop.Now);
         notes.ForEach(n => shop.Save(ShopTables.Documents, n));
         shop.MoveBalance(client, before - notes.Sum(Gross), "Invoice");
@@ -311,6 +317,25 @@ internal static class DocumentCommands
         ShopRefusal.Unless(PayModes.IsPaid(document.Mode) || (document.Mode == PayModes.Later && document.PaidMinor == 0), ShopErrors.InvalidField);
     }
 
+    /// <summary>
+    /// Nothing is dated in the days to come. Somebody who may not correct sales records them as they happen; a day of delay is for a sale that went
+    /// past midnight. Invoices follow each other in time as their numbers do.
+    /// </summary>
+    private static void CheckDate(ShopWriter shop, DocumentRow document, bool wantsInvoice)
+    {
+        ShopRefusal.Unless(IsBefore(document.Date, shop.DaysAgo(-1)), ShopErrors.DateRefused);
+        ShopRefusal.Unless(document.Kind != "Sale" || shop.May(RightsCatalog.EditSales) || !IsBefore(document.Date, shop.DaysAgo(1)), ShopErrors.DateRefused);
+        if (wantsInvoice)
+        {
+            var last = shop.Ledger.LastInvoiceDate(shop.Unit, shop.ShopId, document.Kind == "Sale" ? "Invoice" : "CreditNote", shop.Now);
+            var isThisYear = string.CompareOrdinal(document.Date, 0, shop.Now, 0, 4) == 0;
+            ShopRefusal.Unless(isThisYear && (last == null || !IsBefore(document.Date, last)), ShopErrors.InvoiceDateRefused);
+        }
+    }
+
+    /// <summary>True when a day comes before another one. The hour does not count.</summary>
+    private static bool IsBefore(string moment, string other) => string.CompareOrdinal(moment, 0, other, 0, "yyyy-MM-dd".Length) < 0;
+
     private static PartyRow PartyOf(ShopWriter shop, DocumentRow document)
     {
         if (document.PartyId == null)
@@ -324,7 +349,8 @@ internal static class DocumentCommands
         return party;
     }
 
-    /// <summary>Checks the lines and freezes the name, the VAT rate and the cost of each article as they are now, or as they were on the purchase being changed.</summary>
+    /// <summary>Checks the lines and freezes the name, the VAT rate and the cost of each article as they are now, or as they were on the
+    /// purchase being changed or on the note the goods come back from: a rate changed since then does not count.</summary>
     private static void PrepareLines(ShopWriter shop, DocumentRow document, DocumentRow old)
     {
         ShopRefusal.Unless(document.Lines is { Count: > 0 and <= MostLines }, ShopErrors.InvalidLines);
@@ -444,6 +470,10 @@ internal static class DocumentCommands
             line.CostMinor = source.Lines.First(l => l.ArticleId == line.ArticleId).CostMinor;
         }
     }
+
+    /// <summary>The old document a return comes from, with its lines; null for a document that comes from none.</summary>
+    private static DocumentRow SourceOf(ShopWriter shop, DocumentRow document) =>
+        document.SourceNumber == null ? null : SourceOf(shop, document, document.Kind == "CustomerReturn" ? "Sale" : "Purchase");
 
     /// <summary>The old document a return comes from, with its lines, or a refusal.</summary>
     private static DocumentRow SourceOf(ShopWriter shop, DocumentRow back, string sourceKind)

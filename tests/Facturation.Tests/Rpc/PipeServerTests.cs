@@ -43,6 +43,33 @@ public class PipeServerTests : IDisposable
     }
 
     [Fact]
+    public void A_new_installation_does_nothing_before_it_is_activated()
+    {
+        using var fresh = new RpcHarness(setUp: false, activate: false);
+        var firstRun = new FirstRunBody { ShopName = "Epicerie", OwnerUsername = "boss", OwnerPassword = "a-good-password" };
+        Assert.True(WireJson.Read<HelloInfo>(fresh.Raw(RpcOperations.Hello).Body).ActivationNeeded);
+        Assert.Equal(LicenceErrors.NotActivated, fresh.Raw(RpcOperations.FirstRun, firstRun).ErrorCode);
+        Assert.Equal(LicenceErrors.NotActivated, fresh.Raw(RpcOperations.StartRestore, new StartRestoreBody { FileName = "x" }).ErrorCode);
+        Assert.Null(WireJson.Read<LicenceInfo>(fresh.Raw(RpcOperations.GetLicence).Body).ServerAddress);
+
+        var wrong = fresh.Raw(RpcOperations.ActivateLicence, new ActivateLicenceBody { Key = "wrong", ServerAddress = FakeCloud.Address });
+        Assert.Equal(LicenceErrors.KeyInvalid, wrong.ErrorCode);
+        Assert.True(WireJson.Read<HelloInfo>(fresh.Raw(RpcOperations.Hello).Body).ActivationNeeded);
+
+        Assert.True(fresh.Raw(RpcOperations.ActivateLicence, new ActivateLicenceBody { Key = FakeCloud.Key, ServerAddress = FakeCloud.Address }).Ok);
+        Assert.False(WireJson.Read<HelloInfo>(fresh.Raw(RpcOperations.Hello).Body).ActivationNeeded);
+        Assert.True(fresh.Raw(RpcOperations.FirstRun, firstRun).Ok);
+
+        // From here on the licence belongs to the owner.
+        Assert.Equal(RpcErrors.SessionInvalid, fresh.Raw(RpcOperations.GetLicence).ErrorCode);
+        Assert.Equal(RpcErrors.SessionInvalid, fresh.Raw(RpcOperations.ActivateLicence, new ActivateLicenceBody { Key = FakeCloud.Key }).ErrorCode);
+    }
+
+    [Fact]
+    public void A_shop_that_exists_is_not_locked_when_it_has_no_licence() =>
+        Assert.False(WireJson.Read<HelloInfo>(_h.Raw(RpcOperations.Hello).Body).ActivationNeeded);
+
+    [Fact]
     public void E111_a_fresh_installation_asks_for_first_run_then_signs_in_and_works()
     {
         using var fresh = new RpcHarness(setUp: false);

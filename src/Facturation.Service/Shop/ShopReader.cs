@@ -14,7 +14,7 @@ namespace Facturation.Service.Shop;
 /// <summary>
 /// Reads what changed in the shop since a screen last asked. One answer holds at most about half a megabyte, far under the message limit;
 /// "HasMore" says to ask again. Each answer starts with the tables other tables point at, so nothing points at a row that was not sent.
-/// Somebody who may not see costs never receives them: they are blanked here, not hidden on the screen.
+/// What a person may not see is never sent: it is blanked or left out here, not hidden on the screen.
 /// </summary>
 internal sealed class ShopReader
 {
@@ -44,8 +44,8 @@ internal sealed class ShopReader
         var reader = new ShopReader(unit, shopId, query.Cursors ?? new Dictionary<string, ShopCursor>());
         var changes = new ShopChanges();
         reader.Take("Names", ShopTables.Names, changes.Names);
-        reader.Take("Accounts", ShopTables.Accounts, changes.Accounts);
-        reader.Take("Parties", ShopTables.Parties, changes.Parties);
+        reader.Take("Accounts", ShopTables.Accounts, changes.Accounts); // the names are needed to choose where a cheque goes
+        reader.Take("Parties", ShopTables.Parties, changes.Parties, parties => Blank(parties, actor.May(RightsCatalog.Suppliers), HideDebt));
         reader.Take("Articles", ShopTables.Articles, changes.Articles, articles => Blank(articles, seesCosts, HideCosts));
         reader.Take("Documents", ShopTables.Documents, changes.Documents, documents =>
         {
@@ -53,12 +53,20 @@ internal sealed class ShopReader
             Blank(documents, seesCosts, HideCosts);
         });
         reader.Take("Invoices", ShopTables.Invoices, changes.Invoices);
-        reader.Take("Expenses", ShopTables.Expenses, changes.Expenses);
-        reader.Take("Money", ShopTables.Money, changes.Money);
+        if (actor.May(RightsCatalog.Expenses))
+        {
+            reader.Take("Expenses", ShopTables.Expenses, changes.Expenses);
+        }
+
+        reader.Take("Money", ShopTables.Money, changes.Money, money => HideMoney(money, actor));
         reader.Take("Shares", ShopTables.Shares, changes.Shares);
         reader.Take("Floats", ShopTables.Floats, changes.Floats);
         reader.Take("Closings", ShopTables.Closings, changes.Closings);
-        reader.Take("BankLines", ShopTables.BankLines, changes.BankLines);
+        if (actor.May(RightsCatalog.Bank))
+        {
+            reader.Take("BankLines", ShopTables.BankLines, changes.BankLines);
+        }
+
         reader.Take("Counts", ShopTables.Counts, changes.Counts, counts => Blank(counts, seesCosts, c => c.CostMinor = 0));
         reader.Take("Photos", ShopTables.Photos, changes.Photos);
         if (actor.May(RightsCatalog.ActivityLog))
@@ -77,6 +85,39 @@ internal sealed class ShopReader
         if (!seesCosts)
         {
             rows.ForEach(hide);
+        }
+    }
+
+    private static void HideDebt(PartyRow party)
+    {
+        if (party.IsSupplier)
+        {
+            party.BalanceMinor = party.OpeningBalanceMinor = 0;
+        }
+    }
+
+    /// <summary>
+    /// The money of clients is for everybody who sells. Whoever counts the till needs every amount that went through it, but learns who was paid
+    /// and what for only with the right to; for anybody else those amounts are zero.
+    /// </summary>
+    private static void HideMoney(List<MoneyRow> money, ActorContext actor)
+    {
+        var countsTill = actor.May(RightsCatalog.Till);
+        foreach (var entry in money.Where(m => m.Kind is not ("Sale" or "ClientPayment" or "ClientRefund")))
+        {
+            var isKnown = entry.Kind switch
+            {
+                "Expense" => actor.May(RightsCatalog.Expenses),
+                "SupplierPayment" or "SupplierRefund" => actor.May(RightsCatalog.Suppliers) || actor.May(RightsCatalog.PurchaseHistory),
+                _ => countsTill,
+            };
+            if (!isKnown)
+            {
+                entry.Name = entry.Remark = entry.PartyBank = entry.PieceNumber = string.Empty;
+                entry.PartyId = entry.DocumentId = entry.ExpenseId = null;
+                entry.BalanceBeforeMinor = 0;
+                entry.AmountMinor = countsTill ? entry.AmountMinor : 0;
+            }
         }
     }
 

@@ -19,7 +19,7 @@ using Facturation.Service.Licensing;
 namespace Facturation.Service.Backup;
 
 /// <summary>
-/// Sends the backup of the day to the server, so a stolen or burnt PC does not take the shop with it (ADR 0030). The file is locked with the
+/// Sends the backup of the day, and one the owner makes in between, to the server, so a stolen or burnt PC does not take the shop with it (ADR 0030). The file is locked with the
 /// shop's own key: the server keeps it but cannot open it. Being offline is normal; the newest backup goes as soon as there is a connection.
 /// </summary>
 public sealed class OnlineBackup
@@ -83,7 +83,7 @@ public sealed class OnlineBackup
         return _shops.FindShopId(unit) is not { } shop || !_settings.All(unit, shop).TryGetValue(SettingsCatalog.OnlineBackup, out var value) || value != "0";
     }
 
-    /// <summary>Sends the newest backup of the day when it is not on the server yet. Called now and then; does nothing while an earlier call still sends.</summary>
+    /// <summary>Sends the newest backup when it is not on the server yet. Called now and then; does nothing while an earlier call still sends.</summary>
     /// <returns>True when a backup arrived.</returns>
     public bool Send()
     {
@@ -102,7 +102,7 @@ public sealed class OnlineBackup
         }
     }
 
-    private static string Newest(BackupsInfo info) => info.Files.FirstOrDefault(f => f.Kind == BackupKinds.Daily)?.FileName;
+    private static string Newest(BackupsInfo info) => info.Files.FirstOrDefault(f => f.Kind is BackupKinds.Daily or BackupKinds.Manual)?.FileName;
 
     private bool SendNewest()
     {

@@ -24,6 +24,7 @@ internal sealed class LiveShop : IDisposable
     internal static async Task<LiveShop> OpenAsync()
     {
         var shop = new LiveShop();
+        shop.Service.Clock.UtcNow = DateTimeOffset.UtcNow; // the screens date what they send with the clock of this PC
         await shop.SignInAsync(SecurityHarness.OwnerName, SecurityHarness.OwnerPassword);
         Assert.Null(await SettingsStore.Current.SaveAsync(new Dictionary<string, string> { [PhotoRules.Setting] = "0" }));
         return shop;

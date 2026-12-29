@@ -99,6 +99,29 @@ public sealed class UserRightsTests : IDisposable
     }
 
     [Fact]
+    public void Money_that_is_not_for_a_person_is_not_sent_to_them()
+    {
+        var (article, client, supplier) = (_shop.AddArticle(), _shop.AddParty(), _shop.AddParty("Grossiste", true, opening: 9_000));
+        var account = _shop.Do("SaveAccount", new BankAccountRow { Bank = "B", Number = "1" });
+        _shop.Do("MoveBank", new MoveBankPayload { AccountId = account, AmountMinor = 700, Date = "2026-12-25" });
+        _shop.Do("RecordDocument", ShopHarness.Doc("Sale", client, article, 1000, paid: 800_000));
+        _shop.Do("SaveExpense", new ExpenseRow { Date = "2026-12-25", Type = "Salaire", Recipient = "Nadia", AmountMinor = 4_000 });
+        _shop.Do("RecordPayment", new RecordPaymentPayload { PartyId = supplier, AmountMinor = 2_000, Date = "2026-12-25" });
+
+        var counts = ReadAs(Cashier(new[] { RightsCatalog.Sell, RightsCatalog.Till }));
+        Assert.Empty(counts.BankLines);
+        Assert.Empty(counts.Expenses);
+        Assert.Single(counts.Accounts);
+        Assert.Equal(0, counts.Parties.Single(p => p.IsSupplier).BalanceMinor);
+        Assert.Equal(800_000 - 4_000 - 2_000, counts.Money.Sum(m => m.AmountMinor));
+        Assert.All(counts.Money.Where(m => m.Kind != "Sale"), m => Assert.Equal((string.Empty, null), (m.Name, m.PartyId)));
+
+        var sells = ReadAs(new ActorContext(Guid.NewGuid(), Role.Cashier, new[] { RightsCatalog.Sell }));
+        Assert.Equal(800_000, sells.Money.Sum(m => m.AmountMinor));
+        Assert.Equal(4, _shop.Read().Money.Count + _shop.Read().Expenses.Count);
+    }
+
+    [Fact]
     public void Somebody_who_cannot_see_costs_does_not_wipe_them_by_saving_an_article()
     {
         var id = _shop.AddArticle();

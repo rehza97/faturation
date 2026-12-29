@@ -42,6 +42,7 @@ public partial class IntentScreen : UserControl
         Articles.SelectedIndex = 0;
         _lines.AddRange((old?.Lines ?? Array.Empty<TradeLine>()).Select(l => new IntentLine(l.Article, l.Quantity, IsOrder ? l.Cost : l.Price)));
         ShowLines(null);
+        Loaded += OnLoaded;
     }
 
     /// <summary>The document saved, or null when the window was closed without saving.</summary>
@@ -116,9 +117,25 @@ public partial class IntentScreen : UserControl
     {
         if (e.Key == Key.Enter)
         {
-            Add(ShopArticle.Find(CodeBox.Text));
-            CodeBox.SelectAll();
+            AddByCode();
         }
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        Loaded -= OnLoaded;
+        ScannerKeys.Listen(Host, code =>
+        {
+            CodeBox.Text = code;
+            CodeBox.Focus();
+            AddByCode();
+        });
+    }
+
+    private void AddByCode()
+    {
+        Add(ShopArticle.Find(CodeBox.Text));
+        CodeBox.SelectAll();
     }
 
     private void OnEdit(object sender, RoutedEventArgs e) => EditLine(Lines.SelectedItem as IntentLine);

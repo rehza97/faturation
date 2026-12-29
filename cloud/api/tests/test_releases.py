@@ -4,6 +4,7 @@ import json
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from app.core.entitlement import public_key_b64
+from tests.helpers import installer
 
 
 async def _activate(session_factory, expires=None):
@@ -29,8 +30,8 @@ async def test_release_lifecycle_and_signed_manifest(client, admin_headers, sess
     h = admin_headers
     assert (await client.post("/api/v1/admin/releases", json={"version": "1.1.0"}, headers=h)).status_code == 201
     assert (await client.post("/api/v1/admin/releases/1.1.0/publish", headers=h)).status_code == 409  # no installer yet
-    up = await client.post("/api/v1/admin/releases/1.1.0/files", files={"file": ("FacturationSetup.exe", b"binary-bytes")}, headers=h)
-    assert up.json()["files"][0]["size"] == len(b"binary-bytes")
+    up = await client.post("/api/v1/admin/releases/1.1.0/files", files={"file": ("FacturationSetup.exe", installer("1.1.0"))}, headers=h)
+    assert up.json()["files"][0]["size"] == len(installer("1.1.0"))
     assert (await client.post("/api/v1/admin/releases/1.1.0/publish", headers=h)).status_code == 200
     r = await client.get("/api/v1/updates/check", params={"version": "1.0.0"}, headers={"X-Installation-Id": "inst-1"})
     data = r.json()
@@ -59,9 +60,9 @@ async def _shop_pc(client, h, **plan):
     return {"X-Installation-Id": "inst-download", "X-Device-Credential": given["device_credential"]}
 
 
-async def _publish(client, h, version, content=b"installer"):
+async def _publish(client, h, version, content=None):
     await client.post("/api/v1/admin/releases", json={"version": version, "notes": "Corrig\u00e9"}, headers=h)
-    await client.post(f"/api/v1/admin/releases/{version}/files", files={"file": ("Setup.exe", content)}, headers=h)
+    await client.post(f"/api/v1/admin/releases/{version}/files", files={"file": ("Setup.exe", content or installer(version))}, headers=h)
     await client.post(f"/api/v1/admin/releases/{version}/publish", headers=h)
 
 
@@ -73,7 +74,7 @@ async def test_only_an_activated_pc_downloads_a_published_installer(client, admi
     (tmp_path / "2.0.0" / "other.txt").write_text("not in the list")
     where = "/api/v1/updates/download/2.0.0/"
     got = await client.get(where + "Setup.exe", headers=pc)
-    assert (got.status_code, got.content) == (200, b"installer")
+    assert (got.status_code, got.content) == (200, installer("2.0.0"))
     assert (await client.get(where + "Setup.exe", headers={**pc, "X-Device-Credential": "wrong"})).status_code == 403
     assert (await client.get(where + "Setup.exe")).status_code == 422
     assert (await client.get(where + "other.txt", headers=pc)).status_code == 404
@@ -110,3 +111,20 @@ async def test_updates_after_the_end_follow_the_licence(client, admin_headers, s
             await s.commit()
         offer = (await client.get("/api/v1/updates/check", params={"version": "1.0.0"}, headers=pc)).json()["update"]
         assert (offer and offer["version"]) == expected
+
+
+async def test_only_the_installer_of_that_version_is_taken(client, admin_headers, tmp_path, monkeypatch):
+    monkeypatch.setattr("app.core.config.settings.RELEASES_DIR", str(tmp_path))
+    where = "/api/v1/admin/releases"
+    await client.post(where, json={"version": "3.1.0"}, headers=admin_headers)
+    for name, content, code in [
+        ("photo.exe", b"MZ something else", "file_not_installer"),
+        ("Setup.exe", b"PK" + installer("3.1.0")[2:], "file_not_installer"),
+        ("Setup.exe", installer("3.1.0", "Another program"), "file_not_installer"),
+        ("Setup.exe", installer("3.0.9"), "installer_other_version"),
+        ("FacturationSetup-3.1.0-testeurs.exe", installer("3.1.0"), "installer_for_testers"),
+    ]:
+        refused = await client.post(f"{where}/3.1.0/files", files={"file": (name, content)}, headers=admin_headers)
+        assert (refused.status_code, refused.json()["detail"]["code"]) == (422, code)
+    assert not any((tmp_path / "3.1.0").iterdir()) and (await client.post(f"{where}/3.1.0/publish", headers=admin_headers)).status_code == 409
+    assert (await client.post(f"{where}/3.1.0/files", files={"file": ("Setup.exe", installer("3.1.0"))}, headers=admin_headers)).status_code == 200

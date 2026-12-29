@@ -1,6 +1,6 @@
 import { useState } from "react";
+import { Choices } from "@/components/shared/Choices";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { Button } from "@/components/ui/button";
 import { ISSUE_PLACES, type IssueStatus } from "@/services/api/admin";
 import { ErrorList } from "./ErrorList";
 
@@ -8,9 +8,9 @@ import { ErrorList } from "./ErrorList";
 export default function ErrorsPage() {
   const [status, setStatus] = useState<IssueStatus>("open");
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader title="Erreurs" description="Les problèmes signalés par les PC. Une erreur corrigée qui revient s'affiche de nouveau ici." />
-      <div className="flex gap-2">{(Object.keys(ISSUE_PLACES) as IssueStatus[]).map((s) => <Button key={s} size="sm" aria-pressed={s === status} variant={s === status ? "default" : "outline"} onClick={() => setStatus(s)}>{ISSUE_PLACES[s]}</Button>)}</div>
+      <div className="flex"><Choices label="Quelles erreurs" names={ISSUE_PLACES} value={status} onChange={setStatus} /></div>
       <ErrorList status={status} />
     </div>
   );

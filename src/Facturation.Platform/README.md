@@ -43,6 +43,7 @@ Set by `installer/facturation.iss` and described on `AppPaths`:
 |---|---|---|
 | root, `settings.json`, `installation.id` | read | full (the installer writes the two files) |
 | `logs/`, `error-queue/` | **write** (the App runs as the cashier) | full |
+| `backups/` | read | full |
 | `data/` (the database) | **no access** | full |
 
 Why: a cashier must not be able to open the database, nor point error reports (which contain customer values) at another server.

@@ -515,6 +515,9 @@ public sealed class BankLineRow : ShopRow
     /// <summary>The money entry it comes from, or null when typed in the bank book.</summary>
     public string MoneyId { get; set; }
 
+    /// <summary>The same on both lines of a move between two accounts; null on any other line.</summary>
+    public string TransferId { get; set; }
+
     /// <summary>True once cancelled.</summary>
     public bool Cancelled { get; set; }
 }

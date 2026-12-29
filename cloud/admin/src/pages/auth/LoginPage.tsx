@@ -41,9 +41,9 @@ export default function LoginPage() {
     } catch (problem) { setError(errorText(problem)); } finally { setBusy(false); }
   }
 
-  const title = isFirst ? "Créer le premier compte" : mfaToken ? "Double vérification" : "Facturation & Caisse";
+  const title = isFirst ? "Créer le premier compte" : mfaToken ? "Double vérification" : "Entrer dans le panneau";
   return (
-    <Card className="w-full max-w-sm">
+    <Card className="w-full max-w-sm border-0 shadow-none">
       <CardHeader><CardTitle><h1>{title}</h1></CardTitle></CardHeader>
       <CardContent>
         <form onSubmit={submit} className="space-y-4">
@@ -60,7 +60,7 @@ export default function LoginPage() {
             </>
           )}
           {(error || status.isError) && <p role="alert" className="text-sm text-destructive">{error || errorText(status.error)}</p>}
-          <Button type="submit" className="w-full" disabled={busy}>{isFirst ? "Créer le compte" : mfaToken ? "Vérifier" : "Entrer"}</Button>
+          <Button type="submit" size="lg" className="w-full" disabled={busy}>{busy ? "Un instant..." : isFirst ? "Créer le compte" : mfaToken ? "Vérifier" : "Entrer"}</Button>
           {mfaToken && <Button type="button" variant="ghost" className="w-full" onClick={() => { setMfaToken(null); setCode(""); setError(""); }}>Retour</Button>}
         </form>
       </CardContent>

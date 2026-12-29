@@ -2,10 +2,17 @@
 import hashlib
 import io
 import json
+import struct
 import zipfile
 
 API = "/api/v1"
 PC = "installation-0001"
+
+
+def installer(version: str, name: str = "Facturation & Caisse") -> bytes:
+    """The parts of an installer that the server looks at."""
+    major, minor, patch = (int(part) for part in version.split("."))
+    return b"MZ" + b"\0" * 100 + struct.pack("<4I", 0xFEEF04BD, 0x10000, major << 16 | minor, patch << 16) + name.encode("utf-16-le")
 
 
 async def sell(client, headers, name="Epicerie", contact="0550", **sale) -> dict:

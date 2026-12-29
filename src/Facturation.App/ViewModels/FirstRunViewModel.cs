@@ -7,7 +7,7 @@ using Facturation.Contracts.Rpc;
 namespace Facturation.App.ViewModels;
 
 /// <summary>
-/// The very first screen of a new installation: the shop's name and the owner's account. When it works the owner is signed in at once,
+/// The first screen after the activation of a new installation: the shop's name and the owner's account. When it works the owner is signed in at once,
 /// so the next thing they see is the recovery code. The service checks the names and the password rules; this screen only checks that
 /// the two typed passwords match.
 /// </summary>

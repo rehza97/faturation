@@ -4,8 +4,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Field } from "@/components/shared/Field";
 import { FormDialog } from "@/components/shared/FormDialog";
+import { Contact } from "@/components/shared/Contact";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { RecordTable } from "@/components/shared/RecordTable";
+import { RowActions } from "@/components/shared/RowActions";
 import { SearchBox } from "@/components/shared/SearchBox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,22 +51,19 @@ export default function CustomersPage() {
   const sells = canSell(user?.role);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader title="Clients" description="Les magasins qui achètent une licence." actions={sells && <Button onClick={() => setEdited("new")}>Nouveau client</Button>} />
       <SearchBox value={typed} onChange={setTyped} placeholder="Nom, ville ou téléphone" />
       <RecordTable query={query} rows={rows} rowKey={(c) => c.customer_id}
         empty={typed ? "Aucun client ne correspond." : "Aucun client. Commencez par en ajouter un."} columns={[
-          { title: "Magasin", cell: (c) => <><Link className="font-medium underline" to={`/shops/${c.customer_id}`}>{c.business_name}</Link>{c.note && <div className="max-w-72 truncate text-xs text-muted-foreground" title={c.note}>{c.note}</div>}</> },
-          { title: "Contact", cell: (c) => c.contact || "-" },
+          { title: "Magasin", cell: (c) => <><Link className="font-semibold underline" to={`/shops/${c.customer_id}`}>{c.business_name}</Link>{c.note && <div className="max-w-72 truncate text-xs text-muted-foreground" title={c.note}>{c.note}</div>}</> },
+          { title: "Contact", cell: (c) => <Contact value={c.contact} /> },
           { title: "Ville", cell: (c) => c.city || "-" },
           { title: "Depuis", cell: (c) => formatDate(c.created_at) },
           { title: "Licences", cell: (c) => c.licenses },
-          { title: "", className: "space-x-1 text-right", cell: (c) => sells && (
-            <>
-              <Button size="sm" variant="outline" onClick={() => nav(`/licenses?sell=${c.customer_id}`)}>Vendre une licence</Button>
-              <Button size="sm" variant="outline" onClick={() => setEdited(c)}>Modifier</Button>
-              {!c.licenses && <Button size="sm" variant="destructive" onClick={() => setRemoved(c)}>Supprimer</Button>}
-            </>
+          { title: "", className: "text-right", cell: (c) => sells && (
+            <RowActions of={c.business_name} main={{ label: "Vendre une licence", onClick: () => nav(`/licenses?sell=${c.customer_id}`) }}
+              more={[{ label: "Modifier", onClick: () => setEdited(c) }, !c.licenses && { label: "Supprimer", danger: true, onClick: () => setRemoved(c) }]} />
           ) },
         ]} />
       {pager}

@@ -5,7 +5,10 @@ using System.Threading.Tasks;
 
 namespace Facturation.App.Services.Phone;
 
-/// <summary>Everything one phone needs to send photos: a network to join and the page to open. When this PC cannot make a network, the shop's own is used.</summary>
+/// <summary>
+/// Everything one phone needs to send photos. On the shop's own network that is the address of the page: one code to scan. Where the PC is on no
+/// network, or the phone is not on it, the PC makes a small Wi-Fi that must be joined first: two codes.
+/// </summary>
 internal sealed class PhoneLink : IDisposable
 {
     private readonly PhoneHotspot _hotspot;
@@ -38,17 +41,19 @@ internal sealed class PhoneLink : IDisposable
     /// <summary>What the first QR code says: phones understand it as "join this network".</summary>
     public string JoinCode => _hotspot == null ? null : JoinCodeFor(_hotspot.Name, _hotspot.Password);
 
-    /// <summary>The address of the page, which the second QR code holds.</summary>
+    /// <summary>The address of the page, which the only or the second QR code holds.</summary>
     public string Url => _server.Url;
 
-    /// <summary>Opens the network and the page.</summary>
+    /// <summary>Opens the page, and a network for the phone when one is needed.</summary>
     /// <param name="articles">The names of the articles.</param>
     /// <param name="take">Takes in a photo; called on any thread.</param>
+    /// <param name="withOwnWiFi">True when the phone is not on the shop's network.</param>
     /// <returns>The link, or null when this PC has no Wi-Fi and is on no network.</returns>
-    public static async Task<PhoneLink> OpenAsync(IReadOnlyList<string> articles, Func<int, byte[], PhotoAnswer> take)
+    public static async Task<PhoneLink> OpenAsync(IReadOnlyList<string> articles, Func<int, byte[], PhotoAnswer> take, bool withOwnWiFi)
     {
-        var hotspot = await PhoneHotspot.OpenAsync();
-        var address = hotspot?.Address ?? PhoneAddresses.OnShopNetwork();
+        var shop = PhoneAddresses.OnShopNetwork();
+        var hotspot = withOwnWiFi || shop == null ? await PhoneHotspot.OpenAsync() : null;
+        var address = hotspot?.Address ?? shop;
         try
         {
             return address == null ? null : new PhoneLink(hotspot, new PhonePhotoServer(address, articles, take));

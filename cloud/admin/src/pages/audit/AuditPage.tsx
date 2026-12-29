@@ -25,14 +25,14 @@ export default function AuditPage() {
   const [action, setAction] = useState("");
   const { query, rows, pager } = usePages("audit", auditApi.list, { action: action || undefined });
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader title="Journal" description="Qui a fait quoi dans ce panneau, et quand." />
-      <Select aria-label="Sujet" className="max-w-48 bg-card" value={action} onChange={(e) => setAction(e.target.value)}>{Object.entries(SUBJECTS).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</Select>
+      <Select aria-label="Sujet" className="sm:max-w-56" value={action} onChange={(e) => setAction(e.target.value)}>{Object.entries(SUBJECTS).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</Select>
       <RecordTable query={query} rows={rows} rowKey={(r) => r.id} empty="Rien pour ce sujet." columns={[
         { title: "Quand", cell: (r) => formatMoment(r.at) },
         { title: "Qui", cell: (r) => (r.actor === "system" ? "Le serveur" : r.actor) },
         { title: "Action", cell: (r) => ACTIONS[r.action] ?? r.action },
-        { title: "Sur quoi", cell: (r) => <div className="max-w-xl truncate text-muted-foreground" title={`${r.target_id} ${auditDetails(r.action, r.detail)}`}>{[subject(r), auditDetails(r.action, r.detail)].filter(Boolean).join(", ")}</div> },
+        { title: "Sur quoi", cell: (r) => <div className="whitespace-normal md:min-w-64 text-muted-foreground" title={`${r.target_id} ${auditDetails(r.action, r.detail)}`}>{[subject(r), auditDetails(r.action, r.detail)].filter(Boolean).join(", ")}</div> },
       ]} />
       {pager}
     </div>

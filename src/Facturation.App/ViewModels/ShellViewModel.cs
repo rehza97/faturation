@@ -11,7 +11,7 @@ using Facturation.Contracts.Security;
 namespace Facturation.App.ViewModels;
 
 /// <summary>
-/// The main window's brain. It decides which screen is showing: waiting for the service, a version problem, first-run, sign-in, the
+/// The main window's brain. It decides which screen is showing: waiting for the service, a version problem, activation, first-run, sign-in, the
 /// recovery code, home or the users list. It keeps no business rules: it asks the service and shows the answer.
 /// </summary>
 public sealed class ShellViewModel : ViewModelBase
@@ -172,7 +172,11 @@ public sealed class ShellViewModel : ViewModelBase
             var hello = await _client.HelloAsync();
             if (hello.Ok)
             {
-                if (hello.Value.FirstRunNeeded)
+                if (hello.Value.ActivationNeeded)
+                {
+                    await ShowActivationAsync();
+                }
+                else if (hello.Value.FirstRunNeeded)
                 {
                     Content = new FirstRunViewModel(_client, OnSignedInAsync, StartAsync);
                 }
@@ -208,6 +212,13 @@ public sealed class ShellViewModel : ViewModelBase
 
     /// <summary>Stops the retry loop (when the window closes).</summary>
     public void Stop() => _stopped = true;
+
+    private async Task ShowActivationAsync()
+    {
+        var activation = new ActivationViewModel(_client, StartAsync);
+        Content = activation;
+        await activation.LoadAsync();
+    }
 
     private void ShowSignIn(string message) => ShowSignIn(message, null);
 

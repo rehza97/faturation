@@ -57,6 +57,9 @@ public sealed class ShopArticle
     /// <summary>The kind: article, service, production or kit.</summary>
     public string Kind { get; set; } = "Article";
 
+    /// <summary>False for a service: nothing of it lies on a shelf, so it is in no stock list and never runs out.</summary>
+    public bool IsCounted => Kind != Screens.ArticleLists.Kinds[1];
+
     /// <summary>The unit the article is sold in.</summary>
     public string Unit { get; set; } = "U";
 

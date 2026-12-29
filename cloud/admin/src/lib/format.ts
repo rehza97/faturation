@@ -5,6 +5,8 @@ export const formatNumber = (n: number) => n.toLocaleString(LOCALE);
 export const formatDate = (iso: string | null | undefined, none = "-") => (iso ? new Date(iso).toLocaleDateString(LOCALE) : none);
 export const formatMoment = (iso: string | null | undefined, none = "-") =>
   iso ? new Date(iso).toLocaleString(LOCALE, { dateStyle: "short", timeStyle: "short" }) : none;
+/** "Mardi 29 décembre". */
+export const formatToday = () => { const day = new Date().toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long" }); return day[0].toUpperCase() + day.slice(1); };
 /** A date for a date field, in the time of this PC: the same day as the one shown elsewhere. */
 export const dayOf = (iso: string) => new Date(iso).toLocaleDateString("sv-SE");
 /** The last second of a day typed in a date field. */

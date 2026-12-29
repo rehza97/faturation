@@ -65,5 +65,8 @@ internal static class HelpScreens
 
     /// <summary>The name and version of the program.</summary>
     internal static void ShowAbout(Window owner) =>
-        ScreenCatalog.Notify(owner, Texts.Format("Label.FacturationCaisseVersionP0FonctionneSurCePCSansI", Assembly.GetExecutingAssembly().GetName().Version.ToString(3)));
+        ScreenCatalog.Notify(
+            owner,
+            Texts.Format("Label.FacturationCaisseVersionP0FonctionneSurCePCSansI", Assembly.GetExecutingAssembly().GetName().Version.ToString(3))
+            + (Texts.SupportContact.Length > 0 ? Environment.NewLine + Texts.Format("About.Support", Texts.SupportContact) : string.Empty));
 }

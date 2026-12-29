@@ -42,6 +42,27 @@ public class ShellViewModelTests
     }
 
     [Fact]
+    public async Task A_new_installation_is_activated_before_anything_else()
+    {
+        _client.Hellos.Enqueue(ClientResult<HelloInfo>.Success(new HelloInfo { RpcVersion = 1, MinimumClientVersion = 1, FirstRunNeeded = true, ActivationNeeded = true }));
+        _client.DefaultHello = Hello(firstRun: true);
+        _client.LicenceResult = ClientResult<LicenceInfo>.Success(new LicenceInfo { Phase = "Trial", Block = "None", ServerAddress = "https://cloud.test" });
+        _client.LicenceActionResult = ClientResult<LicenceInfo>.Failure(LicenceErrors.KeyInvalid);
+        var shell = NewShell();
+        await shell.StartAsync();
+
+        var screen = Assert.IsType<ActivationViewModel>(shell.Content);
+        screen.Licence.Key = "a key";
+        await screen.Licence.ActivateCommand.ExecuteAsync();
+        Assert.Same(screen, shell.Content);
+        Assert.NotNull(screen.Licence.Message);
+
+        _client.LicenceActionResult = ClientResult<LicenceInfo>.Success(new LicenceInfo { Phase = "Active", Block = "None", IsActivated = true, ServerAddress = "https://cloud.test" });
+        await screen.Licence.ActivateCommand.ExecuteAsync();
+        Assert.IsType<FirstRunViewModel>(shell.Content);
+    }
+
+    [Fact]
     public async Task While_the_service_is_not_there_the_shell_waits_and_retries_by_itself_then_continues()
     {
         _client.Hellos.Enqueue(ClientResult<HelloInfo>.Failure(ClientErrors.ServiceUnreachable));

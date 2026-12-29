@@ -32,11 +32,11 @@ internal sealed class StockLevel
     /// <summary>What the stock was worth at the end of a day, at the purchase prices of now.</summary>
     internal static decimal ValueAt(DateTime day) => All(day).Sum(l => l.Quantity * l.Article.Cost);
 
-    /// <summary>Every article at the end of a day. The movements are read once for all of them.</summary>
+    /// <summary>Every article of the stock at the end of a day. The movements are read once for all of them.</summary>
     internal static IEnumerable<StockLevel> All(DateTime day)
     {
         var moves = ShopBook.Movements().Where(m => m.Date.Date <= day.Date).ToLookup(m => m.Article);
-        return ShopArticle.All.Select(a => new StockLevel(a, moves[a])).ToList();
+        return ShopArticle.All.Where(a => a.IsCounted).Select(a => new StockLevel(a, moves[a])).ToList();
     }
 }
 
@@ -61,10 +61,10 @@ internal sealed class StockCardLine
     /// <summary>What left.</summary>
     public decimal Out { get; }
 
-    /// <summary>Every article over a period. The movements are read once for all of them.</summary>
+    /// <summary>Every article of the stock over a period. The movements are read once for all of them.</summary>
     internal static IEnumerable<StockCardLine> All(ScreenPeriod period)
     {
         var moves = ShopBook.Movements().Where(m => period.Contains(m.Date)).ToLookup(m => m.Article);
-        return ShopArticle.All.Select(a => new StockCardLine(a, moves[a])).ToList();
+        return ShopArticle.All.Where(a => a.IsCounted).Select(a => new StockCardLine(a, moves[a])).ToList();
     }
 }

@@ -5,8 +5,8 @@ import { toast } from "sonner";
 import { Field } from "@/components/shared/Field";
 import { FormDialog } from "@/components/shared/FormDialog";
 import { RecordTable } from "@/components/shared/RecordTable";
+import { RowActions } from "@/components/shared/RowActions";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { usePages } from "@/hooks/usePages";
@@ -25,6 +25,12 @@ function RenameDialog({ device, onClose }: { device: Device; onClose: () => void
   );
 }
 
+function State({ device: d }: { device: Device }) {
+  if (d.status !== "active") return <Badge variant="secondary">Libéré {formatDate(d.revoked_at, "")}</Badge>;
+  if (d.license_status !== "active") return <Badge variant="destructive">{d.license_status === "suspended" ? "Suspendue" : "Annulée"}</Badge>;
+  return <Badge variant="success">Actif</Badge>;
+}
+
 /** The PCs of one customer, or of everybody. */
 export function DeviceList({ customerId, typed = "" }: { customerId?: string; typed?: string }) {
   const { user } = useAuth();
@@ -36,14 +42,14 @@ export function DeviceList({ customerId, typed = "" }: { customerId?: string; ty
   return (
     <div className="space-y-3">
       <RecordTable query={query} rows={rows} rowKey={(d) => d.device_id} empty={typed ? "Aucun PC ne correspond." : "Aucun PC activé."} columns={[
-        ...(customerId ? [] : [{ title: "Client", cell: (d: Device) => <Link className="font-medium underline" to={`/shops/${d.customer_id}`}>{d.customer_name}</Link> }]),
+        ...(customerId ? [] : [{ title: "Client", cell: (d: Device) => <Link className="font-semibold underline" to={`/shops/${d.customer_id}`}>{d.customer_name}</Link> }]),
         { title: "PC", cell: (d) => <><div className="font-medium">{pcName(d)}</div><div className="font-mono text-xs text-muted-foreground" title={d.installation_id}>{shortInstallation(d.installation_id)}</div></> },
         { title: "Version", cell: (d) => d.app_version || "-" },
         { title: "Activé", cell: (d) => formatDate(d.activated_at) },
         { title: "Vu", cell: (d) => formatMoment(d.last_seen, "jamais") },
         { title: "Sauvegarde en ligne", cell: (d) => (d.backup_is_off ? "Éteinte par le magasin" : formatMoment(d.last_backup_at, "Aucune")) },
-        { title: "État", cell: (d) => (d.status === "active" ? <Badge variant="success">Actif</Badge> : <Badge variant="secondary">Libéré {formatDate(d.revoked_at, "")}</Badge>) },
-        { title: "", className: "space-x-1 text-right", cell: (d) => canSupport(user?.role) && <><Button size="sm" variant="outline" onClick={() => setNamed(d)}>Nommer</Button>{d.status === "active" && <Button size="sm" variant="destructive" onClick={() => setFreed(d)}>Libérer</Button>}</> },
+        { title: "État", cell: (d) => <State device={d} /> },
+        { title: "", className: "text-right", cell: (d) => canSupport(user?.role) && <RowActions of={pcName(d)} more={[{ label: "Nommer ce PC", onClick: () => setNamed(d) }, d.status === "active" && { label: "Libérer la place", danger: true, onClick: () => setFreed(d) }]} /> },
       ]} />
       {pager}
       {named && <RenameDialog device={named} onClose={() => setNamed(null)} />}

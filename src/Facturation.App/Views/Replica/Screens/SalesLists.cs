@@ -209,7 +209,7 @@ internal static class SalesLists
         var notes = withOthers
             ? ShopBook.Of(TradeKind.Sale).Where(d => d.Party == note.Party && !d.Cancelled && d.InvoiceNumber == null && d.IsTaxIncluded == note.IsTaxIncluded).ToList()
             : new List<TradeDocument> { note };
-        if (notes[0].Mode == MoneyLists.Modes[0] && ShopTaxes.IsTooMuchCash(notes.Sum(n => n.Vat > 0 ? n.Gross : n.Net + ShopTaxes.Vat(n.TaxedLines, n.Discount))))
+        if (ShopTaxes.IsTooMuchCash(notes.Where(n => n.Mode == MoneyLists.Modes[0]).Sum(n => n.Vat > 0 ? n.Gross : n.Net + ShopTaxes.Vat(n.TaxedLines, n.Discount))))
         {
             ScreenCatalog.Notify(owner, Texts.Format("Pay2.TooMuchCash", ShopDocuments.Dinars(ShopSettings.Number("CashInvoiceMax"))));
             return;

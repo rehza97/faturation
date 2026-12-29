@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,8 @@ export default function ReceiptPage() {
   const { id = "" } = useParams();
   const options = useQuery({ queryKey: ["options"], queryFn: systemApi.options });
   const payment = useQuery({ queryKey: ["payments", id], queryFn: () => paymentsApi.get(id) });
+  const number = payment.data?.receipt_number;
+  useEffect(() => { if (number) document.title = `Reçu ${number}`; }, [number]); // the name of the PDF file
   const failed = payment.error ?? options.error;
   if (failed) return <p role="alert" className="p-6">{errorText(failed)}</p>;
   if (!payment.data || !options.data) return <p className="p-6 text-muted-foreground">Chargement...</p>;

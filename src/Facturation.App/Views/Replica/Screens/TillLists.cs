@@ -21,8 +21,6 @@ internal static class TillLists
 
     private static string Cash => MoneyLists.Modes[0];
 
-    private static decimal CashNow() => ShopBook.Money.Where(m => m.Mode == Cash).Sum(m => m.Amount);
-
     // ---- Movements ----
 
     private static RecordListDefinition Entries() => new RecordListDefinition<MoneyEntry>("Till", Texts.Get("Label.Caisse"), () => ShopBook.Money)
@@ -48,7 +46,7 @@ internal static class TillLists
         .Sum(Texts.Get("Label.Depenses"), m => Math.Min(0m, m.Amount), ListTools.Red)
         .Sum(Texts.Get("Label.TotalCheques"), m => m.Mode == MoneyLists.Modes[2] ? m.Amount : 0m)
         .Sum(Texts.Get("Label.BalanceDeLaPeriode"), m => m.Amount)
-        .Total(Texts.Get("Label.FondDeCaisseEspecesAujourdHui"), _ => ShopDocuments.Dinars(CashNow()), ListTools.Navy, true);
+        .Total(Texts.Get("Label.FondDeCaisseEspecesAujourdHui"), _ => ShopDocuments.Dinars(MoneyLists.CashNow()), ListTools.Navy, true);
 
     private static RecordListDefinition Days() => new RecordListDefinition<TillDay>("TillDays", Texts.Get("Till2.Days"), TillDay.All)
         .OnTab(Texts.Get("Till2.Days"))
@@ -133,7 +131,7 @@ internal static class TillLists
             520,
             360,
             v => v.Number("Amount") <= 0 ? Texts.Get("Label.LeMontantDoitEtrePlusGrandQueZero")
-                : !isIn && v.Number("Amount") > CashNow() ? Texts.Get("Label.IlNYAPasAssezDEspecesDansLaCaisse")
+                : !isIn && v.Number("Amount") > MoneyLists.CashNow() ? Texts.Get("Label.IlNYAPasAssezDEspecesDansLaCaisse")
                 : null,
             f => f.SetInfo("Balance", f.Values.Text("Account") == noAccount ? "-" : ShopDocuments.Dinars(MoneyLists.BalanceNow(f.Values.Text("Account")))),
             isIn ? ListTools.Green : ListTools.Red);

@@ -55,7 +55,7 @@ internal static class StockLists
         MovementList("Trace", Texts.Format("Label.TraceP0", article.Name), () => ShopBook.Movements().Where(m => m.Article == article));
 
     /// <summary>The stock count.</summary>
-    internal static RecordListDefinition Count() => new RecordListDefinition<ShopArticle>("Count", Texts.Get("Label.Inventaire"), () => ShopArticle.All)
+    internal static RecordListDefinition Count() => new RecordListDefinition<ShopArticle>("Count", Texts.Get("Label.Inventaire"), () => ShopArticle.All.Where(a => a.IsCounted))
         .RowButton("Edit", Texts.Get("Label.ModifierQte"), ListTools.EditGlyph, "#2C7BB6", CountArticle, true)
         .Button("Journal", Texts.Get("Label.Journal"), ListTools.HistoryGlyph, "#44546A", w => ListTools.Open(w, Journal()))
         .Button("Reset", Texts.Get("Label.MiseAZero"), "\uE894", ListTools.Red, ResetAll)

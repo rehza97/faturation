@@ -32,20 +32,22 @@ Left over from users and sign-in (ADR 0012). Nothing here is broken today; each 
 - [ ] **IMPORTANT** Real Windows service test (`service-test.ps1`, run as administrator) not re-run after the sign-in step.
 - [ ] **IMPORTANT** Hash speed measured on the development PC only; a cheap shop PC may be 2 to 4 times slower. The owner chose to KEEP 100 000 rounds (about 0.27 s here) on 2026-12-23: do not change it unless a real shop PC makes sign-in feel slow.
 
-**Found by the full review of 2026-12-25 (nothing of this is fixed yet)**
+**Found by the full review of 2026-12-25 (fixed 2026-12-29, except what is still open below)**
 Proven with a test written for the review, not kept in the repository:
-- [ ] **v1** Return after a change of VAT rate: the return and its credit note take the rate of today, not the rate of the sale (sold with 1 520,00 of VAT, credited 720,00; the right amount is refused). `DocumentCommands.PrepareLines`, and `TradeLine` in the App
-- [ ] **v1** Cancelling a transfer between two bank accounts cancels one side only, so the total of the bank is wrong. `MoneyCommands.MoveBank` and `CancelBankLine`
-- [ ] **v1** A sale or invoice may carry any date from 2000 to 2100: a cashier could make invoice 001/26 dated 05/01/2001. `ShopWriter.ReadMoment`, `DocumentCommands.Record`
-- [ ] **v1** Stamp duty of an invoice made from several notes follows the payment mode of the first note only: the same two notes give 190,00 or 0,00 by their order. `DocumentCommands.MakeInvoice` (ask the accountant for the rule)
-- [ ] **v1** Bank accounts, bank lines, expenses and all money movements are sent to every signed-in person, also without the right; only the screens hide them. `ShopReader.Read`
-- [ ] **v1** Any Windows user of the PC can add files to `backups` (seen in the folder rights of the installed program). Fourteen files with a future date in their name make the service delete the real daily backups. `installer/facturation.iss`, `BackupFolder.RemoveOld`
+- [x] **v1** Return after a change of VAT rate: the return and its credit note take the rate of today, not the rate of the sale (sold with 1 520,00 of VAT, credited 720,00; the right amount is refused). `DocumentCommands.PrepareLines`, and `TradeLine` in the App - done 2026-12-29 (ADR 0033)
+- [x] **v1** Cancelling a transfer between two bank accounts cancels one side only, so the total of the bank is wrong. `MoneyCommands.MoveBank` and `CancelBankLine` - done 2026-12-29 (ADR 0033)
+- [x] **v1** A sale or invoice may carry any date from 2000 to 2100: a cashier could make invoice 001/26 dated 05/01/2001. `ShopWriter.ReadMoment`, `DocumentCommands.Record` - done 2026-12-29 (ADR 0033)
+- [x] **v1** Stamp duty of an invoice made from several notes follows the payment mode of the first note only: the same two notes give 190,00 or 0,00 by their order. `DocumentCommands.MakeInvoice` (ask the accountant for the rule) - done 2026-12-29 (ADR 0033): counted on the notes paid in cash
+- [ ] **IMPORTANT** Ask the accountant: stamp duty of an invoice made from several notes, of which some are paid in cash (ADR 0033 counts the cash ones only)
+- [x] **v1** Bank accounts, bank lines, expenses and all money movements are sent to every signed-in person, also without the right; only the screens hide them. `ShopReader.Read` - done 2026-12-29 (ADR 0033)
+- [x] **v1** Any Windows user of the PC can add files to `backups` (seen in the folder rights of the installed program). Fourteen files with a future date in their name make the service delete the real daily backups. `installer/facturation.iss`, `BackupFolder.RemoveOld` - done 2026-12-29 (ADR 0033)
+- [ ] **verify** The new folder rights and the quoted service path were compiled and tried on a test folder, not installed (needs an administrator). Look at both after installing 0.1.4
 Read in the code, not tried:
 - [x] `REQUIRE_ADMIN_2FA` really blocks an administrator without a second factor - done 2026-12-29 (ADR 0029)
 - [x] Only the address of the installers takes big files (700 MB); every other one takes 2 MB - done 2026-12-29
 - [ ] Error reports need no proof of the PC, so invented ones can pause a release (`autohalt`)
-- [ ] The service is registered with a path without quotation marks (seen on the installed program); add them in the installer
-- [ ] Before activation, turning the PC clock back gives more trial days; the latest moment seen is kept only once activated
+- [x] The service is registered with a path without quotation marks (seen on the installed program); add them in the installer - done 2026-12-29 (ADR 0033)
+- [ ] Turning the PC clock back still gives more days to a shop without a key. Since ADR 0031 this is only a shop made before 0.1.4, or a PC that was released
 
 **Left over from the App-to-Service link and screens (ADR 0013), marked by the owner on 2026-12-23**
 - [ ] **IMPORTANT** No real person has used the screens yet, and no small or touch screen was tried (only driven by UI Automation on the development PC).
@@ -102,7 +104,8 @@ records are **kept forever**; **existing licences keep their sold terms** when a
 - [ ] Screens, left over from step 4 (ADR 0013): tap-to-pick user tiles at sign-in; keyboard shortcuts; check layout on a small or touch screen; a "Signaler un problème" link on the error and wait screens; show the connection state with a colour; an auto-update prompt when the service says `client_incompatible`; pipe ownership check (the first pipe instance flag is not set, so a program started earlier by an administrator account could squat the name; low risk, closed by installer ACLs)
 - [x] Licence client: activation in the program, licence file locked for the PC, signature checked offline, 30 days without activation, days offline counted, blocking by plan, release of a PC (E47 E73 E76-E79) - built 2026-12-25, ADR 0026, tried with the real program against the server in Docker
 - [ ] Licence, left out of ADR 0026:
-  - [ ] **IMPORTANT** Owner to confirm: 30 days without activation, then no new sales (`LicenceState.TrialDays`)
+  - [x] The key is asked at the first opening, before the shop exists; a trial is a free licence of 1 month - decided by the owner and done 2026-12-29 (ADR 0031)
+  - [ ] A PC released less than 30 days after its shop was created can still sell until those days are over
   - [x] A month is a calendar month: 12 months end on the same date next year - done 2026-12-29 (ADR 0029). **Owner to confirm**; licences sold before keep their date
   - [x] Build for testers without activation, 90 days (`installer/build.ps1 -TesterDays 90`) - done 2026-12-25
   - [ ] Error reports of testers stay on their PC until a real server exists
@@ -123,7 +126,7 @@ records are **kept forever**; **existing licences keep their sold terms** when a
   - [x] Old and new price of an article, who changed it and when - done 2026-12-25, ADR 0027
   - [x] Unfinished baskets come back after a closed window, a crash or a power cut - done 2026-12-25, ADR 0027
   - [ ] An unfinished client return is not kept
-  - [ ] Activation of a PC that never has Internet (a file or a code by telephone)
+  - [ ] **IMPORTANT** Activation of a PC that never has Internet (a file or a code by telephone): since ADR 0031 it cannot even be opened without
   - [ ] A PC with a dead disk keeps its place until the helpdesk releases it in the admin panel
 - [x] Updater: search every few hours and by hand, owner's approval, signature, size and SHA-256 checked, backup first, start of the installer, result told to the server (E63 E129) - built 2026-12-25, ADR 0026
 - [ ] Updater, left out of ADR 0026:
@@ -146,17 +149,29 @@ records are **kept forever**; **existing licences keep their sold terms** when a
   - [x] A shop activated today was shown as "Sauvegarde en retard"; it now has 7 days, like the others
   - [x] Panel: an end date typed as the 28th was shown as the 29th; the journal showed English words and wrote a note that nobody had changed
   - [x] A suspended licence told the owner to renew it
+- [x] Every page of the panel opened and used in a real Chrome (2026-12-29, after ADR 0031). Found and corrected:
+  - [x] The panel signed its user out when the server was away for a moment; it now says so and offers to try again
+  - [x] A suspended shop was missing from "Magasins en service", and its PC was shown as "Actif"
+  - [x] The menu went out of sight on long lists; long lines of the journal were cut
+  - [x] The messages with the key and with a backup did not say that the key comes first
+  - [x] "Annuler ce paiement" stood beside a button "Annuler" that did nothing
+- [x] New look and simpler use of the panel (ADR 0032, 2026-12-29): home page by who to call, one button per line, search from every page, telephone and tablet. Every page and action clicked again on the built image, as owner, support and sales
+- [ ] Panel, left over from ADR 0032:
+  - [x] The parts of the first template that nothing uses (`DataTable`, `StatsCard`, `EmptyState`, `theme-provider`) are still in `cloud/admin/src/components` - done 2026-12-29 (ADR 0033)
+  - [ ] Dark colours
 - [ ] Full test of 2026-12-29, still open:
-  - [ ] **IMPORTANT** A supplier paid in cash takes the till below zero without a word (seen: -1 670 DA), then the closing shows a gap. "Coffre" does refuse when there is not enough cash
-  - [ ] **IMPORTANT** "Contactez le support" gives no name and no telephone: the program does not know the seller's
-  - [ ] **IMPORTANT** The server publishes any file as a new version: nothing checks that it is the installer, or that its number is the one typed
+  - [x] **IMPORTANT** A supplier paid in cash takes the till below zero without a word (seen: -1 670 DA), then the closing shows a gap. "Coffre" does refuse when there is not enough cash - done 2026-12-29 (ADR 0033): the person is warned and decides (also purchases, expenses, refunds)
+  - [x] **IMPORTANT** "Contactez le support" gives no name and no telephone: the program does not know the seller's - done 2026-12-29 (ADR 0033)
+  - [ ] **IMPORTANT** Owner: give the name and telephone to show, then build with `build.ps1 -SupportContact "..."`. Without it the program still says "le support" only
+  - [x] **IMPORTANT** The server publishes any file as a new version: nothing checks that it is the installer, or that its number is the one typed - done 2026-12-29 (ADR 0033)
   - [ ] A purchase is saved with the red cross "Fermer", which looks like giving it up (the way of the reference program)
   - [ ] A list opened with "..." to choose from does not say that a double-click or Enter chooses; a client or supplier just added there is not chosen
-  - [ ] "Sauvegarder maintenant" is not sent online: only the backup of the day is
-  - [ ] Two different errors of the same kind have the same title in the panel: the title does not say which window
-  - [ ] An expense needs a "Destinataire", even for a small shop buying bags
+  - [x] "Sauvegarder maintenant" is not sent online: only the backup of the day is - done 2026-12-29 (ADR 0033)
+  - [x] Two different errors of the same kind have the same title in the panel: the title does not say which window - done 2026-12-29 (ADR 0033): class and method after the message. Errors received before keep their title
+  - [x] An expense needs a "Destinataire", even for a small shop buying bags - done 2026-12-29 (ADR 0033)
   - [ ] Small shop: the purchase screens still speak of HT and invoices; a return note opens in A4, not as a ticket
-  - [ ] The stock an article starts with has no line in "Mouvements"
+  - [ ] The stock an article starts with has no line in "Mouvements": the day it was typed is not kept, so it needs a date first
+  - [ ] **verify** The warning "Il n'y a que ... en caisse" was not clicked in the windows; only the amount it uses is tested
   - [ ] After a restart of the service the cashier must sign in again (the basket is kept)
 - [ ] Support bundle export; health screen; support session (E130)
 - [ ] Shop business date + clock-rollback detection (E22); date/number formatting; "Signaler un problème" button
@@ -204,6 +219,8 @@ records are **kept forever**; **existing licences keep their sold terms** when a
   - [ ] Cashier "request" and manager "approve" for receipts and corrections
   - [ ] Purchase cost and margin; product categories and units; CSV import of a catalogue
   - [ ] Barcode scanner input test with a real scanner; label printing
+  - [x] A scan adds its article at once, wherever the cursor is, with or without Enter after the code (sale, return, order, quote; a purchase opens the entry of the article) - done 2026-12-29
+  - [ ] **verify** A scanner set for an English keyboard on a PC with a French one types "&é" in place of "12": the code is then unknown. Try with a real scanner, then translate it or explain the setting
   - [ ] Screen to change the negative-stock policy (`StockSettings` is code-only today)
   - [ ] Real tax rates and the rounding rule (6a, 6b) with the accountant; the 19 % default is only a proposal
   - [x] Paging and server-side search for products and customers (ADR 0016), found and fixed by the load test on 2026-12-23
@@ -241,13 +258,15 @@ records are **kept forever**; **existing licences keep their sold terms** when a
 - [x] Rights for each person, unlock, new password, forgotten password, new recovery code (ADR 0024, migration 013) - built 2026-12-25. Driven in the real program as owner and as cashier.
 - [ ] Rights and passwords, left out of ADR 0024:
   - [ ] Change the role of a person (a cashier has a PIN, a manager a password: the secret must change with it)
-  - [ ] "Scanner only" (no choosing from the list) as in the reference; the date of a sale is not greyed for somebody without the right to change sales
+  - [ ] "Scanner only" (no choosing from the list) as in the reference
   - [ ] The older `IssueInvoice` command, which no screen of the new home menu uses, checks the right to invoice but not the refused families or discounts
-  - [ ] Balances of suppliers and money paid to them are still sent to a PC whose user cannot see costs; no screen shows them there
+  - [x] Balances of suppliers and money paid to them are still sent to a PC whose user cannot see costs; no screen shows them there - done 2026-12-29 (ADR 0033)
   - [ ] An open session of the owner is not ended when the password is replaced with the recovery code
   - [ ] **verify** Only the rights of a cashier were seen on the screens; a manager was checked by tests only. The "too many tries on this PC" message was tested, not seen on the screen
-- [ ] **v1** A service (or kit) is counted in the stock: each sale takes it below zero, it shows under "Sous le seuil", and "Bloquer la vente si la quantité manque" should refuse it (not tried). Seen 2026-12-25 in a demo shop while writing the guide; the guide says so until it is fixed.
-- [ ] **v1** Sale screen, menu Jumeaux: the window only shows sample texts ("Article exemple A"). Finish it or hide the menu.
+- [x] **v1** A service (or kit) is counted in the stock: each sale takes it below zero, it shows under "Sous le seuil", and "Bloquer la vente si la quantité manque" should refuse it (not tried). Seen 2026-12-25 in a demo shop while writing the guide; the guide says so until it is fixed - done 2026-12-29 (ADR 0033): a service is out of every stock list; a kit still counts as one article, see below
+- [ ] A kit is counted as one article: the list of what it contains is not built, so its parts do not leave the stock
+- [ ] Twin articles (one code, several articles), as in the reference: removed from the menu until it is built
+- [x] **v1** Sale screen, menu Jumeaux: the window only shows sample texts ("Article exemple A"). Finish it or hide the menu - done 2026-12-29 (ADR 0033): the menu is removed
 - [x] The user guide covers every screen, button and setting (2026-12-25): steps tried in a demo shop. Written from the program's texts and not tried by hand: moving the licence to another PC, uninstalling, ticket printer, logo, the terminal file import and most of the settings.
 - [ ] Still greyed: Aide à distance, XML import, Arabic. Not drawn: barcode labels, document layout designer, article pictures, expiry dates and lots, serial numbers, scale, customer display and cash drawer hardware.
 - [ ] Sale and purchase parts still without effect: photo, hover tip, "Trace", "Prix" and "Fiche technique" in the line editor, price categories; the drawer password is not checked.
@@ -272,6 +291,9 @@ records are **kept forever**; **existing licences keep their sold terms** when a
   - [ ] Closing does not block later sales of that day; the cash that moved after the count is shown in red
   - [ ] A till can be closed for a person only when that name already appears on something recorded, or is the person signed in
 - [x] Photos of returned and damaged goods with the phone, and the new ticket (ADR 0023, migration 012) - built 2026-12-25: photo compulsory by setting, hotspot and QR codes, page for the phone, photos seen again from the returns and from the stock journal; ticket with received cash, change, message and barcode, printed again as DUPLICATA.
+- [x] Photos by phone: one code to scan instead of two when the phone is on the shop's Wi-Fi, shown as soon as the window opens - done 2026-12-29 (ADR 0023)
+  - [ ] **verify** The single code was not scanned with a real phone. Some boxes keep Wi-Fi and cable devices apart (a guest Wi-Fi does): then only the two codes work
+  - [ ] The guide has no picture of the new photo window
 - [ ] Photos and ticket, left out of ADR 0023:
   - [ ] Damaged goods that a client brings back go into the stock like good ones; they must be taken out with a stock correction afterwards
   - [ ] No photos on returns to a supplier; photos are not printed on the return note and cannot be added to a return made earlier

@@ -41,6 +41,9 @@ public sealed class FirstRunSetup
         _credentials = new CredentialPolicy(settings);
     }
 
+    /// <summary>Raised when the shop was just created.</summary>
+    public event Action Created;
+
     /// <summary>True while the installation has no shop yet, which is when the first-run screen must be shown.</summary>
     public bool IsNeeded()
     {
@@ -91,6 +94,7 @@ public sealed class FirstRunSetup
 
         _audit.Append(unit, new AuditEntry(shopId, ownerId, "FirstRunSetup", "shop", shopId.ToString(), "succeeded", null, Guid.NewGuid()), now);
         unit.Commit();
+        Created?.Invoke();
         return FirstRunResult.Success(shopId, ownerId);
     }
 }

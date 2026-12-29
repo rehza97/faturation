@@ -18,9 +18,11 @@
   <data name="Nav.SignOut" xml:space="preserve"><value>Se déconnecter</value></data>
   <data name="Connect.Waiting" xml:space="preserve"><value>Connexion au service Facturation…</value></data>
   <data name="Connect.Unreachable.Title" xml:space="preserve"><value>Le service ne répond pas</value></data>
-  <data name="Connect.Unreachable.Body" xml:space="preserve"><value>Le service Facturation n'est pas démarré ou ne répond pas. Une nouvelle tentative a lieu automatiquement. Si cela dure, redémarrez l'ordinateur ou appelez le support.</value></data>
+  <data name="Connect.Unreachable.Body" xml:space="preserve"><value>Le service Facturation n'est pas démarré ou ne répond pas. Une nouvelle tentative a lieu automatiquement. Si cela dure, redémarrez l'ordinateur ou appelez [support].</value></data>
   <data name="Incompatible.Title" xml:space="preserve"><value>Mise à jour nécessaire</value></data>
   <data name="Incompatible.Body" xml:space="preserve"><value>Cette version de l'application n'est pas compatible avec le service installé (application : version {0}, le service demande au moins la version {1}). Installez la dernière version de Facturation &amp; Caisse.</value></data>
+  <data name="Activation.Title" xml:space="preserve"><value>Activer le programme</value></data>
+  <data name="Activation.Intro" xml:space="preserve"><value>Tapez ou collez la clé que vous avez reçue. Ce PC doit être connecté à Internet, seulement pour cette étape. Ensuite, vous créez votre commerce ou vous restaurez une sauvegarde.</value></data>
   <data name="FirstRun.Title" xml:space="preserve"><value>Bienvenue</value></data>
   <data name="FirstRun.Intro" xml:space="preserve"><value>Créons votre commerce et le compte du propriétaire.</value></data>
   <data name="FirstRun.ShopName" xml:space="preserve"><value>Nom du commerce</value></data>
@@ -78,7 +80,7 @@
   <data name="Err.invalid_role" xml:space="preserve"><value>Ce rôle n'est pas valide.</value></data>
   <data name="Err.user_not_found" xml:space="preserve"><value>Cet utilisateur n'existe pas.</value></data>
   <data name="Err.last_owner" xml:space="preserve"><value>Impossible : c'est le dernier propriétaire actif.</value></data>
-  <data name="Err.Unknown" xml:space="preserve"><value>Une erreur est survenue. Si elle se répète, utilisez « Signaler un problème » ou appelez le support.</value></data>
+  <data name="Err.Unknown" xml:space="preserve"><value>Une erreur est survenue. Si elle se répète, utilisez « Signaler un problème » ou appelez [support].</value></data>
   <data name="Nav.Products" xml:space="preserve"><value>Produits</value></data>
   <data name="Products.Title" xml:space="preserve"><value>Produits et stock</value></data>
   <data name="Products.Search" xml:space="preserve"><value>Rechercher (nom, code, code-barres)</value></data>
@@ -300,7 +302,6 @@
   <data name="Sale2.MenuCalculator" xml:space="preserve"><value>Calculatrice</value></data>
   <data name="Sale2.MenuImport" xml:space="preserve"><value>Importer</value></data>
   <data name="Sale2.MenuArrival" xml:space="preserve"><value>Arrivage</value></data>
-  <data name="Sale2.MenuTwins" xml:space="preserve"><value>Jumeaux</value></data>
   <data name="Sale2.MenuPriceDisplay" xml:space="preserve"><value>Afficheur prix</value></data>
   <data name="Sale2.New" xml:space="preserve"><value>Nouveaux</value></data>
   <data name="Sale2.Title" xml:space="preserve"><value>Nouvelle vente</value></data>
@@ -348,10 +349,6 @@
   <data name="Purchase2.Supplier" xml:space="preserve"><value>Fournisseur</value></data>
   <data name="Purchase2.Next" xml:space="preserve"><value>Suivant ></value></data>
   <data name="Purchase2.Cancel" xml:space="preserve"><value>Annuler</value></data>
-  <data name="Twins2.Title" xml:space="preserve"><value>Article exemple A</value></data>
-  <data name="Twins2.Add" xml:space="preserve"><value>Ajouter jumeaux</value></data>
-  <data name="Twins2.Total" xml:space="preserve"><value>Total : 0</value></data>
-  <data name="Twins2.Close" xml:space="preserve"><value>Fermer</value></data>
   <data name="Sale2.Yes" xml:space="preserve"><value>Oui</value></data>
   <data name="Price2.WindowTitle" xml:space="preserve"><value>AFFICHEUR DE PRIX / FACTURATION &amp; CAISSE</value></data>
   <data name="Return2.Title" xml:space="preserve"><value>Retour client</value></data>
@@ -1520,16 +1517,14 @@ Tout ce qui a été saisi depuis disparaît de l'écran. Une sauvegarde de l'ét
   <data name="Photo.Needed" xml:space="preserve"><value>Prenez au moins une photo de « {0} » avant de valider le retour.</value></data>
   <data name="Photo.NeededNotSaved" xml:space="preserve"><value>Il faut au moins une photo de « {0} ». La quantité n'a pas été modifiée.</value></data>
   <data name="Phone.Offer" xml:space="preserve"><value>Avec un téléphone</value></data>
-  <data name="Phone.OfferWords" xml:space="preserve"><value>Ce PC ouvre un petit Wi-Fi pour le téléphone. Internet n'est pas nécessaire.</value></data>
-  <data name="Phone.Open" xml:space="preserve"><value>Prendre avec le téléphone</value></data>
-  <data name="Phone.Opening" xml:space="preserve"><value>Ouverture du Wi-Fi...</value></data>
-  <data name="Phone.NoNetwork" xml:space="preserve"><value>Ce PC n'a pas de Wi-Fi allumé et n'est sur aucun réseau. Allumez le Wi-Fi, ou choisissez une photo depuis ce PC.</value></data>
+  <data name="Phone.Opening" xml:space="preserve"><value>Préparation du code...</value></data>
+  <data name="Phone.NoNetwork" xml:space="preserve"><value>Ce PC n'est sur aucun réseau et son Wi-Fi est éteint. Branchez-le à la box ou allumez le Wi-Fi, puis réessayez.</value></data>
   <data name="Phone.JoinStep" xml:space="preserve"><value>1. Rejoindre le Wi-Fi</value></data>
   <data name="Phone.JoinWords" xml:space="preserve"><value>Scannez ce code avec l'appareil photo du téléphone. Wi-Fi : {0}  Mot de passe : {1}</value></data>
   <data name="Phone.Next" xml:space="preserve"><value>Le téléphone est connecté : suite</value></data>
   <data name="Phone.PageStep" xml:space="preserve"><value>2. Ouvrir la page</value></data>
   <data name="Phone.PageWords" xml:space="preserve"><value>Scannez ce code. Si le téléphone dit que ce Wi-Fi n'a pas internet, restez connecté. Adresse : {0}</value></data>
-  <data name="Phone.SameNetwork" xml:space="preserve"><value>Mettez le téléphone sur le même Wi-Fi que ce PC, puis scannez ce code. Adresse : {0}</value></data>
+  <data name="Phone.SameNetwork" xml:space="preserve"><value>Avec l'appareil photo du téléphone, puis prenez les photos. Le téléphone doit être sur le Wi-Fi du magasin. Adresse : {0}</value></data>
   <data name="Phone.Back" xml:space="preserve"><value>Revoir le code du Wi-Fi</value></data>
   <data name="Phone.Joined" xml:space="preserve"><value>Téléphone prêt</value></data>
   <data name="Phone.JoinedWords" xml:space="preserve"><value>Prenez les photos : elles arrivent ici toutes seules.</value></data>
@@ -1540,7 +1535,7 @@ Tout ce qui a été saisi depuis disparaît de l'écran. Une sauvegarde de l'ét
   <data name="Phone.Take" xml:space="preserve"><value>Prendre une photo</value></data>
   <data name="Phone.Sending" xml:space="preserve"><value>Envoi...</value></data>
   <data name="Phone.Sent" xml:space="preserve"><value>Photo envoyée.</value></data>
-  <data name="Phone.Failed" xml:space="preserve"><value>Pas envoyée. Vérifiez que le téléphone est sur le Wi-Fi du PC, puis réessayez.</value></data>
+  <data name="Phone.Failed" xml:space="preserve"><value>Pas envoyée. Vérifiez que le téléphone est sur le même Wi-Fi que le PC, puis réessayez.</value></data>
   <data name="Phone.Full" xml:space="preserve"><value>Il y a déjà assez de photos de cet article.</value></data>
   <data name="Phone.Unreadable" xml:space="preserve"><value>Cette photo ne peut pas être lue. Prenez-en une autre.</value></data>
   <data name="Menu.ChangeSecret" xml:space="preserve"><value>Changer mon mot de passe</value></data>
@@ -1671,14 +1666,14 @@ Tout ce qui a été saisi depuis disparaît de l'écran. Une sauvegarde de l'ét
   <data name="Err.server_address_missing" xml:space="preserve"><value>Tapez l'adresse du serveur.</value></data>
   <data name="Err.server_address_invalid" xml:space="preserve"><value>L'adresse du serveur doit commencer par https://.</value></data>
   <data name="Err.server_unreachable" xml:space="preserve"><value>Le serveur ne répond pas. Vérifiez la connexion Internet et réessayez.</value></data>
-  <data name="Err.server_refused" xml:space="preserve"><value>Le serveur a refusé la demande. Contactez le support.</value></data>
-  <data name="Err.server_answer_invalid" xml:space="preserve"><value>La réponse du serveur n'est pas authentique. Rien n'a été changé. Contactez le support.</value></data>
+  <data name="Err.server_refused" xml:space="preserve"><value>Le serveur a refusé la demande. Contactez [support].</value></data>
+  <data name="Err.server_answer_invalid" xml:space="preserve"><value>La réponse du serveur n'est pas authentique. Rien n'a été changé. Contactez [support].</value></data>
   <data name="Err.not_activated" xml:space="preserve"><value>Ce PC n'est pas activé.</value></data>
   <data name="Err.invalid_activation" xml:space="preserve"><value>Cette clé d'activation n'est pas correcte. Vérifiez-la.</value></data>
   <data name="Err.seat_limit_reached" xml:space="preserve"><value>Cette licence est déjà utilisée sur le nombre de PC permis. Libérez d'abord un autre PC.</value></data>
-  <data name="Err.installation_active_elsewhere" xml:space="preserve"><value>Ce PC est déjà activé avec une autre licence. Contactez le support.</value></data>
-  <data name="Err.license_suspended" xml:space="preserve"><value>La licence est suspendue. Contactez le support.</value></data>
-  <data name="Err.license_revoked" xml:space="preserve"><value>La licence est annulée. Contactez le support.</value></data>
+  <data name="Err.installation_active_elsewhere" xml:space="preserve"><value>Ce PC est déjà activé avec une autre licence. Contactez [support].</value></data>
+  <data name="Err.license_suspended" xml:space="preserve"><value>La licence est suspendue. Contactez [support].</value></data>
+  <data name="Err.license_revoked" xml:space="preserve"><value>La licence est annulée. Contactez [support].</value></data>
   <data name="Err.invalid_device" xml:space="preserve"><value>Le serveur ne reconnaît pas ce PC. Activez-le de nouveau avec la clé.</value></data>
   <data name="Err.device_revoked" xml:space="preserve"><value>Ce PC a été libéré de la licence. Activez-le de nouveau avec la clé.</value></data>
   <data name="Err.update_none" xml:space="preserve"><value>Il n'y a pas de mise à jour à installer.</value></data>
@@ -1724,4 +1719,13 @@ Tout ce qui a été saisi depuis disparaît de l'écran. Une sauvegarde de l'ét
   <data name="Label.PrixUHT.Ttc" xml:space="preserve"><value>Prix U. TTC</value></data>
   <data name="Sale2.LastTicket" xml:space="preserve"><value>Dernier ticket (F11)</value></data>
   <data name="Sale2.LastTicketTip" xml:space="preserve"><value>Donne le ticket de la vente que vous venez de faire</value></data>
+  <data name="Till2.NotEnough" xml:space="preserve"><value>Il n'y a que {0} en caisse, et {1} doivent en sortir. Continuer quand même ?</value></data>
+  <data name="Err.date_refused" xml:space="preserve"><value>Cette date n'est pas permise : elle est dans l'avenir, ou trop ancienne pour vos droits.</value></data>
+  <data name="Err.invoice_date_refused" xml:space="preserve"><value>Une facture ne peut pas porter une date plus ancienne que la facture précédente, ni une autre année que celle de son numéro.</value></data>
+  <data name="About.Support" xml:space="preserve"><value>Support : {0}</value></data>
+  <data name="Phone.OneStep" xml:space="preserve"><value>Scannez ce code</value></data>
+  <data name="Phone.Retry" xml:space="preserve"><value>Réessayer</value></data>
+  <data name="Phone.OwnWiFi" xml:space="preserve"><value>Le téléphone n'est pas sur ce Wi-Fi</value></data>
+  <data name="Phone.ShopWiFi" xml:space="preserve"><value>Revenir au code unique</value></data>
+  <data name="Phone.NoOwnWiFi" xml:space="preserve"><value>Ce PC ne peut pas ouvrir son propre Wi-Fi. Mettez le téléphone sur le Wi-Fi du magasin, puis scannez ce code.</value></data>
 </root>

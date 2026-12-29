@@ -46,6 +46,21 @@ public class PhonePhotoTests
     }
 
     [Fact]
+    public async Task On_the_shop_network_one_code_is_enough()
+    {
+        if (PhoneAddresses.OnShopNetwork() is not { } address)
+        {
+            return; // this PC is on no network: the small Wi-Fi is used, which a test cannot open
+        }
+
+        using var link = await PhoneLink.OpenAsync(new[] { "Clavier" }, (_, _) => PhotoAnswer.Taken, false);
+        Assert.Null(link.JoinCode);
+        Assert.StartsWith("http://" + address + ":", link.Url);
+        using var phone = new HttpClient();
+        Assert.Contains("Clavier", await phone.GetStringAsync(link.Url));
+    }
+
+    [Fact]
     public async Task Anything_else_is_not_found_and_reaches_nobody()
     {
         using var server = Open((_, _) => throw new InvalidOperationException("must not be called"));

@@ -23,6 +23,9 @@ const TEXTS: Record<string, string> = {
   "a plan with this name already exists": "Une formule porte déjà ce nom.",
   "version already exists": "Cette version existe déjà.",
   "upload an installer first": "Envoyez d'abord le fichier d'installation.",
+  file_not_installer: "Ce fichier n'est pas l'installateur de Facturation & Caisse.",
+  installer_other_version: "Cet installateur porte un autre numéro que cette version.",
+  installer_for_testers: "Cet installateur est pour les testeurs : il marche sans clé. N'en donnez pas aux magasins.",
   "unsafe file name": "Nom de fichier refusé : lettres, chiffres, points et tirets seulement.",
   "invalid email or password": "E-mail ou mot de passe incorrect.",
   "account disabled": "Ce compte est bloqué.",
@@ -39,6 +42,9 @@ const BY_STATUS: Record<number, string> = {
   413: "Le fichier est trop gros.",
   422: "Une valeur est vide ou n'est pas valable.",
   429: "Trop d'essais. Attendez une minute.",
+  502: "Le serveur ne répond pas pour le moment. Réessayez dans un instant.",
+  503: "Le serveur ne répond pas pour le moment. Réessayez dans un instant.",
+  504: "Le serveur ne répond pas pour le moment. Réessayez dans un instant.",
 };
 
 /** The sentence to show for anything that went wrong while talking to the server. */

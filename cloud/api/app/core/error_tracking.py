@@ -1,5 +1,6 @@
 import hashlib
 import logging
+import re
 import traceback
 from datetime import datetime, timezone
 
@@ -17,8 +18,15 @@ from app.schemas.telemetry import ErrorEventIn
 logger = logging.getLogger("facturation.errors")
 
 
-def _title(message: str) -> str:
-    return (message.strip().splitlines()[0] if message.strip() else "(no message)")[:200]
+# "at Facturation.App.Views.PurchaseScreen.<OnFinish>d__12.MoveNext()" or "at Facturation.App.Views.PurchaseScreen.OnFinish(...)"
+_PLACE = re.compile(r"\bFacturation(?:\.\w+)*?\.(\w+)\.(?:<(\w+)>|(\w+)\()")
+
+
+def _title(message: str, stack: str = "") -> str:
+    """The first line of the message and the place in the program, so two errors that say the same can be told apart."""
+    first = message.strip().splitlines()[0] if message.strip() else "(no message)"
+    place = _PLACE.search(stack or "")
+    return first[:200] if place is None else f"{first[:120]} ({place[1]}.{place[2] or place[3]})"[:200]
 
 
 def _bump(issue: ErrorIssue, payload: ErrorEventIn, now: datetime) -> bool:
@@ -37,7 +45,7 @@ async def record_error(session: AsyncSession, payload: ErrorEventIn, is_proven: 
     new_issue = regressed = False
     issue = await session.get(ErrorIssue, payload.fingerprint)
     if issue is None:
-        issue = ErrorIssue(fingerprint=payload.fingerprint, kind=payload.kind, title=_title(payload.message),
+        issue = ErrorIssue(fingerprint=payload.fingerprint, kind=payload.kind, title=_title(payload.message, payload.stack),
                            first_seen=now, last_seen=now, first_version=payload.app_version, last_version=payload.app_version)
         session.add(issue)
         try:

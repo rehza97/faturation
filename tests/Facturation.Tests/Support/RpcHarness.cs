@@ -19,7 +19,7 @@ namespace Facturation.Tests.Support;
 /// </summary>
 public sealed class RpcHarness : IDisposable
 {
-    public RpcHarness(bool setUp = true)
+    public RpcHarness(bool setUp = true, bool activate = true)
     {
         Service = new SecurityHarness(setUp);
         PipeName = "Facturation.Test." + Guid.NewGuid().ToString("N");
@@ -35,6 +35,11 @@ public sealed class RpcHarness : IDisposable
         var address = new ServerAddress(Paths.SettingsFile);
         var server = new ServerLink(new HttpClient(Cloud), address);
         Licence = new LicenceKeeper(new LicenceFile(Paths.LicenceFile), Service.Database, server, address, Service.Clock, FakeCloud.InstallationId);
+        if (!setUp && activate)
+        {
+            Activate(); // a new installation refuses to go on without a key
+        }
+
         Updates = new UpdateService(Paths.UpdatesFolder, FakeCloud.InstallationId, Licence, server, () => Backups.CreateNow(BackupKinds.BeforeUpgrade), Runner, null, new Version(1, 0, 0));
         Online = new OnlineBackup(Paths, Backups, Service.Database, Licence, server, Service.Clock);
         Dispatcher = new RpcDispatcher(Service.Pipeline, Service.SignIn, Service.Sessions, Service.FirstRun, Keys, Service.Database,
@@ -68,6 +73,15 @@ public sealed class RpcHarness : IDisposable
     public UpdateService Updates { get; }
 
     public PipeServer Server { get; }
+
+    /// <summary>Activates this PC at the test server.</summary>
+    public void Activate()
+    {
+        if (Licence.Activate(new ActivateLicenceBody { Key = FakeCloud.Key, ServerAddress = FakeCloud.Address }) is { } error)
+        {
+            throw new InvalidOperationException(error);
+        }
+    }
 
     /// <summary>Opens a new connection to the server.</summary>
     public NamedPipeClientStream Connect()

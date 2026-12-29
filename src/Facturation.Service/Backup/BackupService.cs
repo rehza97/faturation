@@ -204,7 +204,7 @@ public sealed class BackupService
             MadeAt = Now.ToString("s", CultureInfo.InvariantCulture),
             SchemaVersion = _database.SchemaVersion(),
         });
-        _folder.RemoveOld();
+        _folder.RemoveOld(Now);
         return Path.GetFileName(target);
     }
 

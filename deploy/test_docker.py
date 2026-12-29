@@ -11,6 +11,7 @@ import io
 import json
 import re
 import ssl
+import struct
 import subprocess
 import sys
 import tempfile
@@ -181,8 +182,15 @@ def test_errors(web: httpx.Client) -> None:
     check("very-secret-1" not in seen.text, "a password inside a report was blanked")
 
 
+def make_installer(version: str) -> bytes:
+    """A 3 MB file with the parts of an installer that the server looks at."""
+    major, minor, patch = (int(part) for part in version.split("."))
+    block = struct.pack("<4I", 0xFEEF04BD, 0x10000, major << 16 | minor, patch << 16)
+    return b"MZ" + block + "Facturation & Caisse".encode("utf-16-le") + b"test installer" * 250_000
+
+
 def test_update(web: httpx.Client, device: dict) -> None:
-    where, installer = f"{API}/admin/releases", b"MZ test installer" * 200_000
+    where, installer = f"{API}/admin/releases", make_installer("9.9.9")
     web.post(where, json={"version": "9.9.9", "notes": "test"})
     sent = web.post(f"{where}/9.9.9/files", files={"file": ("setup-9.9.9.exe", installer)})
     check(sent.status_code == 200, f"an installer is uploaded ({len(installer) // 1_000_000} MB)")

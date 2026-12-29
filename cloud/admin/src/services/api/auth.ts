@@ -9,7 +9,7 @@ export const authApi = {
     post<TokenResponse>("/bootstrap", body, installCode ? { "X-Bootstrap-Token": installCode } : {}),
   login: (c: LoginCredentials) => post<LoginResult>("/login", c),
   loginMfa: (mfa_token: string, code: string) => post<TokenResponse>("/login/mfa", { mfa_token, code }),
-  me: async () => (await apiClient.get<Admin>("/auth/admin/me")).data,
+  me: async () => (await apiClient.get<Admin>("/auth/admin/me", { timeout: 15_000 })).data,
   changePassword: (current: string, next: string) => post<TokenResponse>("/password", { current, new: next }),
   mfaSetup: () => post<{ secret: string; otpauth_uri: string }>("/mfa/setup"),
   mfaEnable: (code: string) => post<{ recovery_codes: string[] }>("/mfa/enable", { code }),

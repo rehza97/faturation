@@ -16,6 +16,7 @@ from app.api.deps import SessionDep, require_roles
 from app.core.audit import audit
 from app.core.config import settings
 from app.core.entitlement import public_key_b64, sign_message
+from app.core.installer import installer_version
 from app.core.ratelimit import update_limiter
 from app.core.security import hash_secret, keys_match
 from app.core.updates import Policy, ReleaseInfo, choose_release, parse_version
@@ -120,6 +121,11 @@ async def upload_file(version: str, session: SessionDep, file: UploadFile = File
                 raise HTTPException(413, "file too large")
             sha.update(chunk)
             out.write(chunk)
+    found = installer_version(tmp)
+    if found != rel.version or "testeurs" in file.filename.lower():
+        tmp.unlink(missing_ok=True)
+        code = "file_not_installer" if found is None else "installer_other_version" if found != rel.version else "installer_for_testers"
+        raise HTTPException(422, {"code": code, "found": found})
     tmp.replace(target / file.filename)  # atomic
     rel.files = [f for f in rel.files if f["name"] != file.filename] + [{"name": file.filename, "sha256": sha.hexdigest(), "size": size, "kind": "installer"}]
     session.add(rel)

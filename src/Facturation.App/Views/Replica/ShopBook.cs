@@ -140,7 +140,7 @@ internal static partial class ShopBook
     {
         var fromDocuments = Documents
             .Where(d => !d.Cancelled && d.Kind is not (TradeKind.Order or TradeKind.Quote))
-            .SelectMany(d => d.Lines.Where(l => l.Delivered).Select(l => new StockMovement
+            .SelectMany(d => d.Lines.Where(l => l.Delivered && l.Article.IsCounted).Select(l => new StockMovement
             {
                 Date = d.Date,
                 User = d.User,

@@ -63,10 +63,14 @@ Name: "{#DataDir}\backups-incoming"; Permissions: users-modify;   Components: se
 Name: "{#DataDir}\data";         Components: server
 
 [Run]
+; Windows lets every user add files to a new folder of ProgramData. Remove that inherited right first; the rights given above stay.
+Filename: "{sys}\icacls.exe"; Parameters: """{#DataDir}"" /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX"; Flags: runhidden; StatusMsg: "Protection des données..."
 ; Lock the database folder: remove inherited rights, then grant SYSTEM (S-1-5-18) and Administrators (S-1-5-32-544) only.
 Filename: "{sys}\icacls.exe"; Parameters: """{#DataDir}\data"" /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F"; Flags: runhidden; Components: server; StatusMsg: "Protection de la base de données..."
 ; Register and start the service (automatic start). On upgrade "create" reports the service exists; that is fine.
-Filename: "{sys}\sc.exe"; Parameters: "create FacturationService binPath= ""{app}\service\Facturation.Service.exe"" start= auto DisplayName= ""{#AppName}"""; Flags: runhidden; Components: server
+Filename: "{sys}\sc.exe"; Parameters: "create FacturationService binPath= ""\""{app}\service\Facturation.Service.exe\"""" start= auto DisplayName= ""{#AppName}"""; Flags: runhidden; Components: server
+; The quotation marks around the path were missing up to 0.1.3, so an upgrade corrects them.
+Filename: "{sys}\sc.exe"; Parameters: "config FacturationService binPath= ""\""{app}\service\Facturation.Service.exe\"""""; Flags: runhidden; Components: server
 Filename: "{sys}\sc.exe"; Parameters: "description FacturationService ""Base de données et synchronisation de Facturation & Caisse"""; Flags: runhidden; Components: server
 Filename: "{sys}\sc.exe"; Parameters: "start FacturationService"; Flags: runhidden; Components: server
 
@@ -124,8 +128,8 @@ end;
 procedure InitializeWizard;
 begin
   CloudPage := CreateInputQueryPage(wpSelectComponents, 'Serveur cloud',
-    'Adresse du serveur cloud (facultatif)',
-    'Les rapports d''erreurs et les sauvegardes sont envoyés à ce serveur. Laissez vide pour l''instant si vous ne la connaissez pas : elle pourra être ajoutée plus tard.');
+    'Adresse du serveur cloud',
+    'Ce serveur active le programme et reçoit les rapports d''erreurs et les sauvegardes. Si vous ne connaissez pas l''adresse, laissez vide : elle sera demandée avec la clé d''activation.');
   CloudPage.Add('Adresse (doit commencer par https://) :', False);
   CloudPage.Values[0] := '{#ServerAddress}';
 end;

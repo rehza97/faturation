@@ -159,7 +159,7 @@ internal static class MoneyCommands
         }
 
         shop.AddMoney(
-            new MoneyRow { Kind = "Expense", Date = expense.Date, Mode = expense.Mode, Name = expense.Recipient, AmountMinor = -expense.AmountMinor, Remark = expense.Remark, ExpenseId = expense.Id },
+            new MoneyRow { Kind = "Expense", Date = expense.Date, Mode = expense.Mode, Name = expense.Recipient.Length > 0 ? expense.Recipient : expense.Type, AmountMinor = -expense.AmountMinor, Remark = expense.Remark, ExpenseId = expense.Id },
             null,
             string.Empty);
         shop.Log("Expense", expense.Type);
@@ -187,8 +187,9 @@ internal static class MoneyCommands
         ShopRefusal.Unless(shop.Get(ShopTables.Accounts, payload.AccountId).Active, ShopErrors.NotFound);
         CheckBank(shop, payload.AccountId, payload.AmountMinor);
 
+        var transfer = payload.TargetId == null ? null : Guid.NewGuid().ToString();
         BankLineRow Line(string account, long amount) =>
-            new() { Date = ShopWriter.ReadMoment(payload.Date), AccountId = account, Mode = payload.Mode, Name = ShopWriter.Clean(payload.Name), AmountMinor = amount };
+            new() { Date = ShopWriter.ReadMoment(payload.Date), AccountId = account, Mode = payload.Mode, Name = ShopWriter.Clean(payload.Name), AmountMinor = amount, TransferId = transfer };
         var line = Line(payload.AccountId, payload.AmountMinor);
         shop.AddBankLine(line);
         if (payload.TargetId != null)
@@ -201,14 +202,23 @@ internal static class MoneyCommands
         return line.Id;
     }
 
-    /// <summary>Cancels a line typed in the bank book. A line that comes from a payment is cancelled with that payment.</summary>
+    /// <summary>
+    /// Cancels a line typed in the bank book, and the other line of a move between two accounts. A line that comes from a payment is cancelled with
+    /// that payment.
+    /// </summary>
     internal static string CancelBankLine(ShopWriter shop, RowPayload payload)
     {
         var line = shop.Get(ShopTables.BankLines, payload.Id);
         ShopRefusal.Unless(!line.Cancelled, ShopErrors.AlreadyDone);
         ShopRefusal.Unless(line.MoneyId == null, ShopErrors.InUse);
-        line.Cancelled = true;
-        shop.Save(ShopTables.BankLines, line);
+        var both = line.TransferId == null ? new List<BankLineRow> { line } : shop.Where(ShopTables.BankLines, "transfer_id=@p0 AND cancelled=0", line.TransferId);
+        both.ForEach(l => CheckBank(shop, l.AccountId, -l.AmountMinor));
+        foreach (var one in both)
+        {
+            one.Cancelled = true;
+            shop.Save(ShopTables.BankLines, one);
+        }
+
         shop.Log("BankCancelled", line.Number.ToString(CultureInfo.InvariantCulture));
         return line.Id;
     }

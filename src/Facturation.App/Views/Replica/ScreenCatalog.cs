@@ -98,7 +98,6 @@ public static class ScreenCatalog
         "Settings" => (new SettingsScreen(), 900, 680, false),
         "NewSale" => (new NewSaleScreen(), 1280, 800, true),
         "NewPurchase" => (new NewPurchaseDialog(), 592, 440, false),
-        "Twins" => (new TwinsDialog(), 420, 360, false),
         "PriceDisplay" => (new PriceDisplayScreen(), 1280, 800, true),
         "ReturnChoice" => (new ReturnChoiceDialog(), 358, 250, false),
         "ReturnSale" => (new NewSaleScreen(true), 1280, 800, true),

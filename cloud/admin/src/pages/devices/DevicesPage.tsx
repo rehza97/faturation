@@ -7,7 +7,7 @@ import { DeviceList } from "./DeviceList";
 export default function DevicesPage() {
   const [typed, setTyped] = useState("");
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader title="PC activés" description="Les ordinateurs qui utilisent une licence." />
       <SearchBox value={typed} onChange={setTyped} placeholder="Client, nom du PC ou numéro" />
       <DeviceList typed={typed} />

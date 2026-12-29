@@ -5,6 +5,7 @@ import { Field, Select } from "@/components/shared/Field";
 import { FormDialog } from "@/components/shared/FormDialog";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { RecordTable } from "@/components/shared/RecordTable";
+import { RowActions } from "@/components/shared/RowActions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -57,21 +58,18 @@ export default function PlansPage() {
   const query = useQuery({ queryKey: ["plans"], queryFn: plansApi.list });
   const toggle = useMutation({ mutationFn: (p: Plan) => plansApi.update(p.plan_id, { is_active: !p.is_active }), onSuccess: (p) => { toast.success(p.is_active ? "De nouveau en vente." : "Retirée de la vente."); void qc.invalidateQueries({ queryKey: ["plans"] }); } });
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader title="Formules" description="Ce que vous vendez : combien de PC, pour combien de temps, et ce qui se passe à la fin." actions={isOwner(user?.role) && <Button onClick={() => setEdited("new")}>Nouvelle formule</Button>} />
       <RecordTable query={query} rows={query.data} rowKey={(p) => p.plan_id} empty="Aucune formule. Créez-en une pour pouvoir vendre une licence." columns={[
-        { title: "Formule", cell: (p) => <span className="font-medium">{p.name}</span> },
+        { title: "Formule", cell: (p) => <span className="font-semibold">{p.name}</span> },
         { title: "PC", cell: (p) => p.seats },
-        { title: "Prix", cell: (p) => (p.price_centimes ? formatDinars(p.price_centimes) : "-") },
+        { title: "Prix", cell: (p) => (p.price_centimes ? formatDinars(p.price_centimes) : "Gratuite") },
         { title: "Durée", cell: (p) => termName(p.term_months) },
         { title: "À la fin", cell: (p) => `${EXPIRY_MODES[p.expiry_mode].name}, après ${p.post_expiry_grace_days} j` },
         { title: "Sans internet", cell: (p) => `${p.offline_grace_days} j` },
         { title: "État", cell: (p) => (p.is_active ? <Badge variant="success">En vente</Badge> : <Badge variant="secondary">Retirée</Badge>) },
-        { title: "", className: "space-x-1 text-right", cell: (p) => isOwner(user?.role) && (
-          <>
-            <Button size="sm" variant="outline" onClick={() => setEdited(p)}>Modifier</Button>
-            <Button size="sm" variant="outline" disabled={toggle.isPending} onClick={() => toggle.mutate(p)}>{p.is_active ? "Retirer de la vente" : "Remettre en vente"}</Button>
-          </>
+        { title: "", className: "text-right", cell: (p) => isOwner(user?.role) && (
+          <RowActions of={p.name} main={{ label: "Modifier", onClick: () => setEdited(p) }} more={[{ label: p.is_active ? "Retirer de la vente" : "Remettre en vente", disabled: toggle.isPending, onClick: () => toggle.mutate(p) }]} />
         ) },
       ]} />
       {edited && <PlanDialog plan={edited === "new" ? null : edited} onClose={() => setEdited(null)} />}

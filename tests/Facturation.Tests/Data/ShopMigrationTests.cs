@@ -54,6 +54,24 @@ INSERT INTO customer_account_entry(id, shop_id, customer_id, kind, signed_amount
     }
 
     [Fact]
+    public void Moves_between_accounts_made_before_are_joined_and_other_bank_lines_are_not()
+    {
+        BringTo(14);
+        Run($@"
+INSERT INTO shop(id, legal_name) VALUES('{Shop}', 'Ancien');
+INSERT INTO bank_account(id, shop_id, change_no, bank, number, active) VALUES('b1', '{Shop}', 1, 'B', '1', 1), ('b2', '{Shop}', 1, 'B', '2', 1);
+INSERT INTO bank_line(id, shop_id, change_no, number, date, account_id, amount_minor) VALUES
+  ('in', '{Shop}', 2, 1, '2026-12-01', 'b1', 700), ('from', '{Shop}', 3, 2, '2026-12-01', 'b1', -300), ('to', '{Shop}', 3, 3, '2026-12-01', 'b2', 300),
+  ('out', '{Shop}', 4, 4, '2026-12-01', 'b1', -50), ('other', '{Shop}', 5, 5, '2026-12-01', 'b2', 50);");
+
+        _database.Migrate();
+
+        using var unit = new UnitOfWork(_database, forReadingOnly: true);
+        var lines = ShopTables.BankLines.Where(unit, Shop, "1=1").ToDictionary(l => l.Id, l => l.TransferId);
+        Assert.Equal((null, "from", "from", null, null), (lines["in"], lines["from"], lines["to"], lines["out"], lines["other"]));
+    }
+
+    [Fact]
     public void An_older_shop_without_anything_in_it_can_be_brought_up_to_date()
     {
         BringTo008();
@@ -97,11 +115,14 @@ INSERT INTO customer_account_entry(id, shop_id, customer_id, kind, signed_amount
     }
 
     /// <summary>The database as it was before this migration.</summary>
-    private void BringTo008()
+    private void BringTo008() => BringTo(8);
+
+    /// <summary>Runs the scripts of an older program, up to a number.</summary>
+    private void BringTo(int last)
     {
         Run("CREATE TABLE schema_version(name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)");
         var assembly = typeof(ShopDatabase).Assembly;
-        foreach (var script in assembly.GetManifestResourceNames().Where(n => n.EndsWith(".sql", StringComparison.Ordinal)).OrderBy(n => n).Where(n => !n.Contains("009_") && !n.Contains("010_") && !n.Contains("011_") && !n.Contains("012_")))
+        foreach (var script in assembly.GetManifestResourceNames().Where(n => n.EndsWith(".sql", StringComparison.Ordinal)).OrderBy(n => n).Take(last))
         {
             using var reader = new StreamReader(assembly.GetManifestResourceStream(script));
             Run(reader.ReadToEnd() + $"; INSERT INTO schema_version VALUES('{script}', 'x')");
