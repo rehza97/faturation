@@ -123,7 +123,7 @@ records are **kept forever**; **existing licences keep their sold terms** when a
   - [x] Account for a tax inspector: sees everything, changes nothing; "Vue d'ensemble" day by day - done 2026-12-29 (ADR 0034), tried in the program on a separate demo shop
   - [ ] Account of the inspector, left out of ADR 0034:
     - [ ] **IMPORTANT** One password for each shop in place of the fixed one, before many shops use the program. A new build does not change the password of an account that exists
-    - [ ] **IMPORTANT** No release was made with the password yet (`installer/build.ps1 -InspectorPassword`). Without it the account is closed
+    - [x] First build with the password: 0.1.4 for testers - done 2026-12-29. The installer was built but not run on a PC yet
     - [ ] **IMPORTANT** Ask the accountant or the tax office if a file in an official form or a certified program is needed
     - [ ] Online access for the government to many shops: the server never receives sales or purchases; needs the agreement of the shops and legal advice
     - [ ] An end date for the account, and a limit to some years
