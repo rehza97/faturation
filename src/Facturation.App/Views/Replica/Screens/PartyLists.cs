@@ -28,7 +28,7 @@ internal static class PartyLists
         .Button("Add", Texts.Get("Label.Ajouter"), ListTools.AddGlyph, "#12A4E0", w => EditClient(w, null))
         .RowButton("Delete", Texts.Get("Label.Supprimer"), ListTools.RemoveGlyph, "#12A4E0", Remove).Needs(RightsCatalog.ClientTerms)
         .RowButton("Edit", Texts.Get("Label.Modifier"), ListTools.EditGlyph, "#2C7BB6", EditClient, true)
-        .RowButton("Account", Texts.Get("Label.Situation"), ListTools.MoneyGlyph, ListTools.Green, (w, c) => ListTools.Open(w, AccountLists.Statement(c, true)))
+        .RowButton("Account", Texts.Get("Label.Situation"), ListTools.MoneyGlyph, ListTools.Green, (w, c) => ListTools.Open(w, AccountLists.Statement(c, true))).ForReading()
         .Sort(Texts.Get("Label.ClasserPar"), Texts.Get("Label.OrdreAlphabetiqueCodeVilleMeilleurCA"), 0, (o, all) => o switch
         {
             0 => all.OrderBy(c => c.Name),
@@ -51,7 +51,7 @@ internal static class PartyLists
         .Button("Add", Texts.Get("Label.Ajouter"), ListTools.AddGlyph, "#12A4E0", w => EditSupplier(w, null))
         .RowButton("Delete", Texts.Get("Label.Supprimer"), ListTools.RemoveGlyph, "#12A4E0", Remove)
         .RowButton("Edit", Texts.Get("Label.Modifier"), ListTools.EditGlyph, "#2C7BB6", EditSupplier, true)
-        .RowButton("Account", Texts.Get("Label.Situation"), ListTools.MoneyGlyph, ListTools.Green, (w, s) => ListTools.Open(w, AccountLists.Statement(s, false)))
+        .RowButton("Account", Texts.Get("Label.Situation"), ListTools.MoneyGlyph, ListTools.Green, (w, s) => ListTools.Open(w, AccountLists.Statement(s, false))).ForReading()
         .Sort(Texts.Get("Label.ClasserPar"), Texts.Get("Label.OrdreAlphabetiqueVille"), 0, (o, all) => o == 0 ? all.OrderBy(s => s.Name) : all.OrderBy(s => s.City))
         .Column(Texts.Get("Label.Code"), 70, s => s.Code)
         .Column(Texts.Get("Label.Fournisseur"), 280, s => s.Name)

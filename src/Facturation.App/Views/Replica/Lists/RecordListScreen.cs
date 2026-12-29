@@ -140,7 +140,7 @@ internal sealed class RecordListScreen : UserControl
     private StackPanel BuildActions()
     {
         var panel = new StackPanel { Orientation = Orientation.Horizontal };
-        foreach (var action in _list.Actions)
+        foreach (var action in _list.OfferedActions)
         {
             panel.Children.Add(ToolButton(action.Key, action.Caption, action.Glyph, action.Colour, () => Run(action)));
         }
@@ -375,7 +375,7 @@ internal sealed class RecordListScreen : UserControl
             return;
         }
 
-        var action = _list.Actions.FirstOrDefault(a => a.IsDefault);
+        var action = _list.DefaultAction;
         if (action != null && Selected != null)
         {
             Run(action);

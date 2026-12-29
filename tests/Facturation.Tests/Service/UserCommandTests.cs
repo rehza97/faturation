@@ -61,7 +61,7 @@ public class UserCommandTests
         var outcome = _h.Run(_h.Owner, "CreateUser", "{\"username\":\"" + username + "\",\"role\":\"" + role + "\"}", secret);
 
         Assert.Equal(expected, outcome.ErrorCode);
-        Assert.Equal(1, _h.Count("app_user")); // only the owner
+        Assert.Equal(2, _h.Count("app_user")); // only the owner and the inspector
     }
 
     [Theory]
@@ -86,7 +86,7 @@ public class UserCommandTests
 
         Assert.True(retry.IsReplay);
         Assert.Equal(first.ResultRef, retry.ResultRef);
-        Assert.Equal(2, _h.Count("app_user"));
+        Assert.Equal(3, _h.Count("app_user"));
     }
 
     [Fact]

@@ -28,12 +28,15 @@ public sealed class CommandPermissions
         return this;
     }
 
-    /// <summary>True when a person with this role and these rights may run <paramref name="command"/>.</summary>
+    /// <summary>
+    /// True when a person with this role and these rights may run <paramref name="command"/>. The rights of an inspector are only for seeing:
+    /// some of them let other people change things, so for this role they open no command.
+    /// </summary>
     /// <param name="role">The role.</param>
     /// <param name="command">The command.</param>
     /// <param name="hasRight">Tells whether the person has a right.</param>
     public bool IsAllowed(Role role, string command, Func<string, bool> hasRight) =>
-        _rights.TryGetValue(command, out var rights) ? rights.Any(hasRight) : IsAllowed(role, command);
+        role != Role.Inspector && _rights.TryGetValue(command, out var rights) ? rights.Any(hasRight) : IsAllowed(role, command);
 
     /// <summary>True when a person with <paramref name="role"/> may run <paramref name="command"/>.</summary>
     public bool IsAllowed(Role role, string command) =>

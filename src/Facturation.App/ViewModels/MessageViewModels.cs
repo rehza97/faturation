@@ -31,7 +31,7 @@ public sealed class IncompatibleViewModel : ViewModelBase
 /// <summary>The French word for a role.</summary>
 public static class RoleNames
 {
-    /// <summary>The word for <c>Owner</c>, <c>Manager</c> or <c>Cashier</c>; any other value is returned as it is.</summary>
+    /// <summary>The word for <c>Owner</c>, <c>Manager</c>, <c>Cashier</c> or <c>Inspector</c>; any other value is returned as it is.</summary>
     public static string For(string role)
     {
         var text = Texts.Get("Role." + role);

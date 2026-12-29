@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Windows;
 using Facturation.App.Resources;
+using Facturation.App.Services;
 using Facturation.App.Views.Replica.Documents;
 using Facturation.App.Views.Replica.Forms;
 using Facturation.App.Views.Replica.Lists;
@@ -18,9 +19,9 @@ internal static class PurchaseLists
         .Dated(d => d.Date, PeriodKind.Month)
         .RowButton("Edit", Texts.Get("Label.Modifier"), ListTools.EditGlyph, "#2C7BB6", Edit).Needs(RightsCatalog.Buy)
         .RowButton("Delete", Texts.Get("Label.Supprimer"), ListTools.RemoveGlyph, ListTools.Blue, Cancel).Needs(RightsCatalog.CancelPurchases)
-        .RowButton("Items", Texts.Get("Label.ArticlesAchetes"), ListTools.DetailsGlyph, "#333B47", (w, d) => ListTools.Open(w, SalesLists.LinesOf(d)), true)
-        .RowButton("Document", Texts.Get("Label.VoirLeBon"), "\uE7C3", "#44546A", PrintReceipt)
-        .Button("Received", Texts.Get("Label.ArticlesEntres"), "\uE8FD", "#44546A", w => ListTools.Open(w, ReceivedLists.All()))
+        .RowButton("Items", Texts.Get("Label.ArticlesAchetes"), ListTools.DetailsGlyph, "#333B47", (w, d) => ListTools.Open(w, SalesLists.LinesOf(d)), true).ForReading()
+        .RowButton("Document", Texts.Get("Label.VoirLeBon"), "\uE7C3", "#44546A", PrintReceipt).ForReading()
+        .Button("Received", Texts.Get("Label.ArticlesEntres"), "\uE8FD", "#44546A", w => ListTools.Open(w, ReceivedLists.All())).ForReading()
         .PrintsLine(PrintReceipt)
         .Filter(Texts.Get("Label.Filtre"), Texts.Get("Label.TousBRFactures"), 0, (o, d) => o == 0 || string.IsNullOrEmpty(d.InvoiceNumber) == (o == 1))
         .Filter(Texts.Get("Label.Supprimes"), Texts.Get("Label.NonOui"), 0, (o, d) => d.Cancelled == (o == 1))
@@ -47,6 +48,12 @@ internal static class PurchaseLists
     /// <summary>Asks for a new return or the history, then opens it.</summary>
     internal static void OpenReturns(Window owner)
     {
+        if (Access.IsReadOnly)
+        {
+            ListTools.Open(owner, ReturnHistory());
+            return;
+        }
+
         var chosen = ChoiceDialog.Ask(owner, Texts.Get("Label.RetourFournisseur"), Texts.Get("Label.NouveauRetour"), Texts.Get("Label.Historique"));
         if (chosen >= 0)
         {
@@ -93,7 +100,7 @@ internal static class PurchaseLists
         .Dated(l => l.Document.Date, PeriodKind.Year)
         .Button("Add", Texts.Get("Label.NouveauRetour"), ListTools.AddGlyph, ListTools.Blue, w => ListTools.Open(w, ReceivedItems()))
         .RowButton("Cancel", Texts.Get("Label.Annuler"), ListTools.RemoveGlyph, ListTools.Red, CancelReturn)
-        .RowButton("Document", Texts.Get("Label.VoirLeBon"), "\uE7C3", "#44546A", (w, l) => ShowSlip(w, l.Document), true)
+        .RowButton("Document", Texts.Get("Label.VoirLeBon"), "\uE7C3", "#44546A", (w, l) => ShowSlip(w, l.Document), true).ForReading()
         .PrintsLine((w, l) => ShowSlip(w, l.Document))
         .Filter(Texts.Get("Label.Annules"), Texts.Get("Label.NonOui"), 0, (o, l) => l.Document.Cancelled == (o == 1))
         .Column(Texts.Get("Label.N"), 50, l => l.Document.Number)

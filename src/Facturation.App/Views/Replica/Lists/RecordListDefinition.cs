@@ -52,6 +52,9 @@ internal sealed class RecordAction
     /// <summary>True when a double-click or Enter on a line does the same.</summary>
     public bool IsDefault { get; set; }
 
+    /// <summary>True when it only shows something. An inspector gets no other button, so one that nobody marked stays away.</summary>
+    public bool IsForReading { get; set; }
+
     /// <summary>What it does, with the window to open over and the selected record.</summary>
     public Action<Window, object> Run { get; set; }
 }
@@ -127,6 +130,12 @@ internal class RecordListDefinition
     /// <summary>The buttons on the left.</summary>
     public List<RecordAction> Actions { get; } = new();
 
+    /// <summary>The buttons this person gets.</summary>
+    public IEnumerable<RecordAction> OfferedActions => Actions.Where(a => a.IsForReading || !Access.IsReadOnly);
+
+    /// <summary>What a double-click or Enter does, or null. When that would change something, an inspector gets the first button about the line.</summary>
+    public RecordAction DefaultAction => OfferedActions.FirstOrDefault(a => a.IsDefault) ?? (Access.IsReadOnly ? OfferedActions.FirstOrDefault(a => a.NeedsRecord) : null);
+
     /// <summary>The filter and sort groups.</summary>
     public List<RecordFilter> Filters { get; } = new();
 
@@ -146,6 +155,7 @@ internal sealed class RecordListDefinition<T> : RecordListDefinition
     where T : class
 {
     private IList _last;
+    private RecordAction _lastAction;
 
     /// <summary>Starts a description.</summary>
     public RecordListDefinition(string key, string title, Func<IEnumerable<T>> records = null)
@@ -164,6 +174,13 @@ internal sealed class RecordListDefinition<T> : RecordListDefinition
             _last.RemoveAt(_last.Count - 1);
         }
 
+        return this;
+    }
+
+    /// <summary>Says that the button just added only shows something.</summary>
+    public RecordListDefinition<T> ForReading()
+    {
+        _lastAction.IsForReading = true;
         return this;
     }
 
@@ -220,18 +237,18 @@ internal sealed class RecordListDefinition<T> : RecordListDefinition
         Column(Texts.Get("Label.Date"), 84, r => ScreenDates.Day(date(r)), HorizontalAlignment.Center).Column(Texts.Get("Label.Heure"), 52, r => ScreenDates.Hour(date(r)), HorizontalAlignment.Center);
 
     /// <summary>Adds a button that works without a selected line.</summary>
-    public RecordListDefinition<T> Button(string key, string caption, string glyph, string colour, Action<Window> run)
-    {
-        _last = Actions;
-        Actions.Add(new RecordAction { Key = key, Caption = caption, Glyph = glyph, Colour = colour, Run = (w, _) => run(w) });
-        return this;
-    }
+    public RecordListDefinition<T> Button(string key, string caption, string glyph, string colour, Action<Window> run) =>
+        Add(new RecordAction { Key = key, Caption = caption, Glyph = glyph, Colour = colour, Run = (w, _) => run(w) });
 
     /// <summary>Adds a button that works on the selected line.</summary>
-    public RecordListDefinition<T> RowButton(string key, string caption, string glyph, string colour, Action<Window, T> run, bool isDefault = false)
+    public RecordListDefinition<T> RowButton(string key, string caption, string glyph, string colour, Action<Window, T> run, bool isDefault = false) =>
+        Add(new RecordAction { Key = key, Caption = caption, Glyph = glyph, Colour = colour, NeedsRecord = true, IsDefault = isDefault, Run = (w, r) => run(w, (T)r) });
+
+    private RecordListDefinition<T> Add(RecordAction action)
     {
         _last = Actions;
-        Actions.Add(new RecordAction { Key = key, Caption = caption, Glyph = glyph, Colour = colour, NeedsRecord = true, IsDefault = isDefault, Run = (w, r) => run(w, (T)r) });
+        _lastAction = action;
+        Actions.Add(action);
         return this;
     }
 

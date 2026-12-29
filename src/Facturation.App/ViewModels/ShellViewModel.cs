@@ -131,6 +131,14 @@ public sealed class ShellViewModel : ViewModelBase
     /// <summary>True for somebody who may read and write Excel files.</summary>
     public bool CanUseExcel => May(RightsCatalog.Excel);
 
+    /// <summary>True for somebody who may bring data in from Excel: not an inspector, who only takes copies.</summary>
+    public bool CanImportExcel => CanUseExcel && !IsInspector;
+
+    /// <summary>True for somebody who has something to do in the settings window.</summary>
+    public bool CanSeeSettings => !IsInspector;
+
+    private bool IsInspector => _user?.Role == RightsCatalog.InspectorRole;
+
     /// <summary>The "Accueil" menu button.</summary>
     public AsyncRelayCommand ShowHomeCommand { get; }
 
@@ -242,7 +250,11 @@ public sealed class ShellViewModel : ViewModelBase
 
         _user = info;
         _rights = Access.Of(info);
-        _lastUser?.Keep(info.Username);
+        if (!IsInspector)
+        {
+            _lastUser?.Keep(info.Username); // the inspector is a guest: the next sign-in is somebody of the shop
+        }
+
         RaiseUserChanged();
         await _prepare(info);
         await RefreshBackupReminderAsync();
@@ -353,6 +365,7 @@ public sealed class ShellViewModel : ViewModelBase
             new NavEntry("Menu.Orders", "Nav.Orders", null, "Orders", RightsCatalog.Orders),
             new NavEntry("Menu.Quotes", "Nav.Quotes", null, "Quotes", RightsCatalog.Quotes),
             new NavEntry("Menu.Bank", "Nav.Bank", null, "Bank", RightsCatalog.Bank),
+            new NavEntry("Menu.Overview", "Nav.Overview", null, "Overview", RightsCatalog.Overview),
             new NavEntry("Nav.Users", "Nav.Users", ShowUsersCommand),
         }),
         new NavGroup("Menu.Exit", "#E5484D", new[]
@@ -453,6 +466,8 @@ public sealed class ShellViewModel : ViewModelBase
         Raise(nameof(CanBackUp));
         Raise(nameof(CanSeeActivity));
         Raise(nameof(CanUseExcel));
+        Raise(nameof(CanImportExcel));
+        Raise(nameof(CanSeeSettings));
         Raise(nameof(IsScreenOpen));
         ShowHomeCommand.Refresh();
         ShowUsersCommand.Refresh();

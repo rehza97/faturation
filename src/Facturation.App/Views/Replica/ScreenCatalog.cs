@@ -94,6 +94,7 @@ public static class ScreenCatalog
         "Orders" => ListOf(IntentLists.For(TradeKind.Order)),
         "Quotes" => ListOf(IntentLists.For(TradeKind.Quote)),
         "ActivityLog" => ListOf(HelpScreens.ActivityLog()),
+        "Overview" => ListOf(OverviewLists.Days()),
         "Rights" => (new RightsScreen(), 620, 720, false),
         "Settings" => (new SettingsScreen(), 900, 680, false),
         "NewSale" => (new NewSaleScreen(), 1280, 800, true),

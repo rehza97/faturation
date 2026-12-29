@@ -19,9 +19,9 @@ internal static class StockLists
     {
         var day = DateTime.Today;
         return new RecordListDefinition<StockLevel>("Stock", Texts.Get("Label.Stocks"), () => StockLevel.All(day))
-            .Button("Date", Texts.Get("Label.AuDateDu"), "\uE787", ListTools.Blue, w => day = FormDialog.Ask(w, Texts.Get("Label.StockALaDateDu"), new[] { FormField.Date("Day", Texts.Get("Label.Date"), day) }, 1, 360, 220)?.Date("Day").Date ?? day)
+            .Button("Date", Texts.Get("Label.AuDateDu"), "\uE787", ListTools.Blue, w => day = FormDialog.Ask(w, Texts.Get("Label.StockALaDateDu"), new[] { FormField.Date("Day", Texts.Get("Label.Date"), day) }, 1, 360, 220)?.Date("Day").Date ?? day).ForReading()
             .RowButton("Alert", Texts.Get("Label.ModifierSeuil"), "\uE7BA", "#FF9900", (w, s) => EditAlert(w, s.Article)).Needs(RightsCatalog.EditArticles)
-            .RowButton("Trace", Texts.Get("Label.Trace"), ListTools.HistoryGlyph, "#44546A", (w, s) => ListTools.Open(w, Trace(s.Article)), true).Needs(RightsCatalog.StockMovements)
+            .RowButton("Trace", Texts.Get("Label.Trace"), ListTools.HistoryGlyph, "#44546A", (w, s) => ListTools.Open(w, Trace(s.Article)), true).ForReading().Needs(RightsCatalog.StockMovements)
             .Filter(Texts.Get("Label.Stock"), Texts.Get("Label.TousDisponibleSousLeSeuil"), 0, (o, s) => o == 0 || (o == 1 ? s.Quantity > 0 : s.Quantity <= s.Article.ActiveAlertLevel))
             .Sort(Texts.Get("Label.ClasserPar"), Texts.Get("Label.OrdreAlphabetiquePlusVendusQuantiteRef"), 0, (o, all) => o switch
             {
@@ -57,7 +57,7 @@ internal static class StockLists
     /// <summary>The stock count.</summary>
     internal static RecordListDefinition Count() => new RecordListDefinition<ShopArticle>("Count", Texts.Get("Label.Inventaire"), () => ShopArticle.All.Where(a => a.IsCounted))
         .RowButton("Edit", Texts.Get("Label.ModifierQte"), ListTools.EditGlyph, "#2C7BB6", CountArticle, true)
-        .Button("Journal", Texts.Get("Label.Journal"), ListTools.HistoryGlyph, "#44546A", w => ListTools.Open(w, Journal()))
+        .Button("Journal", Texts.Get("Label.Journal"), ListTools.HistoryGlyph, "#44546A", w => ListTools.Open(w, Journal())).ForReading()
         .Button("Reset", Texts.Get("Label.MiseAZero"), "\uE894", ListTools.Red, ResetAll)
         .Filter(Texts.Get("Label.Articles"), Texts.Get("Label.TousExistantsManquants"), 0, (o, a) => o == 0 || (o == 1 ? a.Stock > 0 : a.Stock <= 0))
         .Sort(Texts.Get("Label.ClasserPar"), Texts.Get("Label.OrdreAlphabetiqueFamilleQuantite"), 0, (o, all) => o == 0 ? all.OrderBy(a => a.Name) : o == 1 ? all.OrderBy(a => a.Family) : all.OrderByDescending(a => a.Stock))
@@ -84,7 +84,7 @@ internal static class StockLists
         .Quantity(Texts.Get("Label.Diff"), 60, a => a.Difference, a => ListTools.SignInk(a.Difference) ?? ListTools.Green)
         .Amount(Texts.Get("Label.PrixDAchat"), 90, a => a.Cost).Needs(RightsCatalog.SeeCosts)
         .Amount(Texts.Get("Label.Montant"), 100, a => a.Difference * a.Cost, a => ListTools.SignInk(a.Difference)).Needs(RightsCatalog.SeeCosts)
-        .RowButton("Photos", Texts.Get("Photo.See"), "\uE722", "#C06000", (w, a) => PhotoViewer.Show(w, Texts.Format("Photo.OfArticle", a.Article.Name), ShopBook.PhotosOf(a.Id)), true)
+        .RowButton("Photos", Texts.Get("Photo.See"), "\uE722", "#C06000", (w, a) => PhotoViewer.Show(w, Texts.Format("Photo.OfArticle", a.Article.Name), ShopBook.PhotosOf(a.Id)), true).ForReading()
         .Column(Texts.Get("Label.Motif"), 80, a => a.Reason)
         .Column(Texts.Get("Photo.See"), 60, a => ReturnLists.PhotoCount(ShopBook.PhotosOf(a.Id)), HorizontalAlignment.Center)
         .Column(Texts.Get("Label.Observation"), 160, a => a.Remark)

@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Facturation.App.Services.Client;
 using Facturation.App.ViewModels;
 using Facturation.Contracts.Rpc;
+using Facturation.Contracts.Security;
 using Facturation.Platform.Ipc;
 
 namespace Facturation.App.Services;
@@ -24,13 +25,13 @@ internal sealed class RightsDesk
     /// <summary>The desk of the person signed in now, or null before the first sign-in.</summary>
     internal static RightsDesk Current { get; set; }
 
-    /// <summary>The active people whose rights can be changed: everybody but the owners.</summary>
+    /// <summary>The active people whose rights can be changed: everybody but the owners and the inspector.</summary>
     /// <returns>The people, and the sentence to show when they cannot be read.</returns>
     internal async Task<(IReadOnlyList<UserSummary> People, string Problem)> ReadAsync()
     {
         var result = await _client.ListUsersAsync();
         return result.Ok
-            ? (result.Value.Users.Where(u => u.Active && u.Role != "Owner").ToList(), null)
+            ? (result.Value.Users.Where(u => u.Active && u.Role is not ("Owner" or RightsCatalog.InspectorRole)).ToList(), null)
             : (new List<UserSummary>(), ErrorTexts.For(result));
     }
 

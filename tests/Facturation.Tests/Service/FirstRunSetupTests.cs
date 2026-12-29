@@ -18,7 +18,7 @@ public class FirstRunSetupTests
     public void A_small_shop_starts_with_its_own_settings()
     {
         Assert.True(_h.FirstRun.Create("Epicerie Test", "boss", "owner-password-1", isSmallShop: true).Succeeded);
-        Assert.Equal("NoteAfterSale=0,NotePrice=2,PrintTicket=0,SmallShop=1,TicketPreview=0", _h.Scalar("SELECT group_concat(name||'='||value) FROM (SELECT name, value FROM shop_setting ORDER BY name)"));
+        Assert.Equal("NoteAfterSale=0,NotePrice=2,PrintTicket=0,ProofPhotos=0,SmallShop=1,TicketPreview=0", _h.Scalar("SELECT group_concat(name||'='||value) FROM (SELECT name, value FROM shop_setting ORDER BY name)"));
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public class FirstRunSetupTests
 
         Assert.Equal(FirstRunSetup.AlreadySetUp, again.ErrorCode);
         Assert.Equal(1, _h.Count("shop"));
-        Assert.Equal(1, _h.Count("app_user"));
+        Assert.Equal(2, _h.Count("app_user")); // the owner and the inspector
         Assert.False(_h.SignIn.SignIn("intruder", "intruder-password-1").Succeeded);
     }
 

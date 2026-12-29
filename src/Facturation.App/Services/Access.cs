@@ -14,6 +14,9 @@ internal static class Access
     /// <summary>The rights of the person signed in; every right before the first sign-in.</summary>
     internal static HashSet<string> Current { get; set; } = RightsCatalog.Of("Owner");
 
+    /// <summary>True for a tax inspector, who sees everything and changes nothing.</summary>
+    internal static bool IsReadOnly { get; set; }
+
     /// <summary>Why the licence allows no new sale, or null when it does.</summary>
     internal static string SaleRefusal { get; set; }
 

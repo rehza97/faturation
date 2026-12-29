@@ -213,7 +213,7 @@ public class CatalogStockDatabaseTests
     {
         // The harness already ran every migration over a database that held a shop and a user; the new tables exist and the old data survived.
         Assert.Equal(1, _h.Count("shop"));
-        Assert.Equal(1, _h.Count("app_user"));
+        Assert.Equal(1, _h.Count("app_user WHERE role='Owner'"));
         Assert.True(_h.Database.SchemaVersion() >= 4);
     }
 

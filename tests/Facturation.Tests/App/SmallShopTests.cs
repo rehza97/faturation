@@ -43,6 +43,17 @@ public sealed class SmallShopTests : IDisposable
     }
 
     [Fact]
+    public void A_small_shop_takes_goods_back_without_a_photo()
+    {
+        var basket = new Facturation.App.Views.Replica.Photos.PhotoBasket(new[] { new ShopArticle("9001", "R9001", "Article", "F", 10m, 119m, 80m) });
+        Assert.NotNull(basket.Missing);
+
+        ShopSettings.Save(SmallShop.Values);
+
+        Assert.Null(basket.Missing);
+    }
+
+    [Fact]
     public void A_price_that_holds_the_vat_never_gets_it_twice()
     {
         var article = new ShopArticle("9001", "R9001", "Article", "F", 10m, 119m, 80m) { VatRate = 19m };

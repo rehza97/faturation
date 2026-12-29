@@ -63,10 +63,10 @@
                         <MenuItem Header="{res:Text Menu.Data}">
                             <MenuItem Header="{res:Text Menu.Backup}" IsEnabled="{Binding CanBackUp}" ToolTip="{res:Text Menu.OwnerOnly}" ToolTipService.ShowOnDisabled="True" Click="OnBackup" auto:AutomationProperties.AutomationId="Menu.Backup" />
                             <MenuItem Header="{res:Text Menu.Restore}" IsEnabled="{Binding CanManageUsers}" ToolTip="{res:Text Menu.OwnerOnly}" ToolTipService.ShowOnDisabled="True" Click="OnRestore" auto:AutomationProperties.AutomationId="Menu.Restore" />
-                            <MenuItem Header="{res:Text Menu.ExcelImport}" Tag="ExcelImport" Visibility="{Binding CanUseExcel, Converter={StaticResource BoolToVisibility}}" Click="OnScreen" auto:AutomationProperties.AutomationId="Menu.ExcelImport" />
+                            <MenuItem Header="{res:Text Menu.ExcelImport}" Tag="ExcelImport" Visibility="{Binding CanImportExcel, Converter={StaticResource BoolToVisibility}}" Click="OnScreen" auto:AutomationProperties.AutomationId="Menu.ExcelImport" />
                             <MenuItem Header="{res:Text Menu.ExcelExport}" Tag="ExcelExport" Visibility="{Binding CanUseExcel, Converter={StaticResource BoolToVisibility}}" Click="OnScreen" auto:AutomationProperties.AutomationId="Menu.ExcelExport" />
                         </MenuItem>
-                        <MenuItem Header="{res:Text Menu.Settings}" Tag="Settings" Click="OnScreen" auto:AutomationProperties.AutomationId="Menu.Settings" />
+                        <MenuItem Header="{res:Text Menu.Settings}" Tag="Settings" Visibility="{Binding CanSeeSettings, Converter={StaticResource BoolToVisibility}}" Click="OnScreen" auto:AutomationProperties.AutomationId="Menu.Settings" />
                     </MenuItem>
                     <MenuItem Header="{res:Text Menu.Help}">
                         <MenuItem Header="{res:Text Menu.Documentation}" Tag="Documentation" Click="OnScreen" auto:AutomationProperties.AutomationId="Menu.Documentation" />

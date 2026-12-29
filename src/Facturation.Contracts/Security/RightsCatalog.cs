@@ -137,11 +137,27 @@ public static class RightsCatalog
     /// <summary>See purchase prices, costs and profits.</summary>
     public const string SeeCosts = "SeeCosts";
 
+    /// <summary>See the figures of each day on one page.</summary>
+    public const string Overview = "Overview";
+
     /// <summary>Before the name of a family that a person may not sell.</summary>
     public const string RefusedFamily = "NoFamily:";
 
+    /// <summary>The role of a tax inspector, who sees everything and changes nothing.</summary>
+    public const string InspectorRole = "Inspector";
+
     private const string OwnerRole = "Owner";
     private const string CashierRole = "Cashier";
+
+    /// <summary>
+    /// What an inspector has: every right that shows something, and no right that only changes. Where a right does both, the service still
+    /// refuses the change to this role.
+    /// </summary>
+    private static readonly HashSet<string> ForInspectors = new(StringComparer.Ordinal)
+    {
+        SalesHistory, PurchaseHistory, SupplierReturns, Stock, StockMovements, StockCount, Articles, PriceList, Suppliers, Clients, Payments, Till, Expenses, Orders, Quotes, Bank,
+        ActivityLog, Excel, SeeCosts, Overview,
+    };
 
     /// <summary>The rights, in the order they are listed.</summary>
     public static IReadOnlyList<RightInfo> All { get; } = new[]
@@ -173,6 +189,7 @@ public static class RightsCatalog
         new RightInfo(Orders, "Records", needs: SeeCosts),
         new RightInfo(Quotes, "Records", true),
         new RightInfo(Bank, "Records"),
+        new RightInfo(Overview, "Tools", needs: SeeCosts),
         new RightInfo(ActivityLog, "Tools"),
         new RightInfo(Excel, "Tools", needs: SeeCosts),
         new RightInfo(Backup, "Tools", isForOwner: true),
@@ -188,15 +205,16 @@ public static class RightsCatalog
     /// <param name="key">The right.</param>
     public static bool IsGivenTo(string role, string key) =>
         role == OwnerRole ? !key.StartsWith(RefusedFamily, StringComparison.Ordinal)
+        : role == InspectorRole ? ForInspectors.Contains(key)
         : All.FirstOrDefault(r => r.Key == key) is { } right && (role == CashierRole ? right.IsForCashiers : !right.IsForOwner);
 
     /// <summary>What a person has in the end: the rights of the role, then what the owner changed, less every right whose needed right is missing.</summary>
     /// <param name="role">The role as text.</param>
-    /// <param name="changes">What the owner changed for this person; the owner's own rights cannot be reduced.</param>
+    /// <param name="changes">What the owner changed for this person; the rights of the owner and of an inspector are fixed.</param>
     public static HashSet<string> Of(string role, IReadOnlyDictionary<string, bool> changes = null)
     {
         var rights = new HashSet<string>(All.Where(r => IsGivenTo(role, r.Key)).Select(r => r.Key), StringComparer.Ordinal);
-        if (role == OwnerRole || changes == null)
+        if (role is OwnerRole or InspectorRole || changes == null)
         {
             return rights;
         }

@@ -14,6 +14,8 @@
     <AssemblyMetadata Include="ServerPublicKey" Value="$(ServerPublicKey)" Condition="'$(ServerPublicKey)' != ''" />
     <!-- The last day of a build for testers, which needs no activation (installer/build.ps1 -TesterDays). Absent in a build for shops. -->
     <AssemblyMetadata Include="TestersUntil" Value="$(TestersUntil)" Condition="'$(TestersUntil)' != ''" />
+    <!-- The hash of the tax inspector's first password (installer/build.ps1 -InspectorPassword). Without it that account is made switched off. -->
+    <AssemblyMetadata Include="InspectorHash" Value="$(InspectorHash)" Condition="'$(InspectorHash)' != ''" />
     <Reference Include="System.ServiceProcess" />
     <Reference Include="System.Net.Http" />
     <ProjectReference Include="..\Facturation.Core\Facturation.Core.csproj" />

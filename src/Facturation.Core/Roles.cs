@@ -3,6 +3,9 @@ namespace Facturation.Core;
 /// <summary>What a signed-in person is allowed to do. See the permission table in the blueprint (section 4).</summary>
 public enum Role
 {
+    /// <summary>A tax inspector: sees everything the shop did and changes nothing. The lowest role, so no command is open to it by accident.</summary>
+    Inspector,
+
     /// <summary>Sells, takes payments, opens and closes their own cash drawer.</summary>
     Cashier,
 

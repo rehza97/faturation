@@ -29,7 +29,7 @@ public static class CommandSetup
             .Allow(UnlockUserHandler.CommandName, Role.Owner)
             .Allow(ResetUserSecretHandler.CommandName, Role.Owner)
             .Allow(SaveUserRightsHandler.CommandName, Role.Owner)
-            .Allow(ChangePasswordHandler.CommandName, Role.Cashier)
+            .Allow(ChangePasswordHandler.CommandName, Role.Inspector)
             .AllowWith(SaveCatalogItemHandler.CommandName, RightsCatalog.EditArticles)
             .AllowWith(ReceiveStockHandler.CommandName, RightsCatalog.Buy)
             .AllowWith(AdjustStockHandler.CommandName, RightsCatalog.StockCount)

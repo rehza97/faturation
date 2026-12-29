@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Facturation.App.Resources;
 using Facturation.App.Services.Client;
 using Facturation.Contracts.Rpc;
+using Facturation.Contracts.Security;
 using Facturation.Platform.Ipc;
 
 namespace Facturation.App.ViewModels;
@@ -64,8 +65,8 @@ public sealed class UserRow
     /// <summary>True when the person can be switched off and given another secret here.</summary>
     public bool CanBeManaged => IsActive && IsOther;
 
-    /// <summary>True when what the person may do can be chosen: an owner always has every right.</summary>
-    public bool HasRights => IsActive && Role != "Owner";
+    /// <summary>True when what the person may do can be chosen: the rights of an owner and of an inspector are fixed.</summary>
+    public bool HasRights => IsActive && Role is not ("Owner" or RightsCatalog.InspectorRole);
 
     /// <summary>"Désactiver". One command per row, so each button knows its own user without a command parameter.</summary>
     public AsyncRelayCommand DeactivateCommand { get; internal set; }

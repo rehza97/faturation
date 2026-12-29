@@ -44,6 +44,7 @@
   <data name="Home.Placeholder" xml:space="preserve"><value>Les écrans de vente, de stock et de clients arrivent bientôt.</value></data>
   <data name="Role.Owner" xml:space="preserve"><value>Propriétaire</value></data>
   <data name="Role.Manager" xml:space="preserve"><value>Gérant</value></data>
+  <data name="Role.Inspector" xml:space="preserve"><value>Contrôleur, lecture seule</value></data>
   <data name="Role.Cashier" xml:space="preserve"><value>Caissier</value></data>
   <data name="Users.Title" xml:space="preserve"><value>Utilisateurs</value></data>
   <data name="Users.Active" xml:space="preserve"><value>Actif</value></data>
@@ -237,6 +238,16 @@
   <data name="Menu.PurchaseHistory" xml:space="preserve"><value>Historique des achats</value></data>
   <data name="Menu.SupplierReturns" xml:space="preserve"><value>Retours fournisseurs</value></data>
   <data name="Menu.Stock" xml:space="preserve"><value>Stocks</value></data>
+  <data name="Menu.Overview" xml:space="preserve"><value>Vue d'ensemble</value></data>
+  <data name="Overview.Title" xml:space="preserve"><value>Vue d'ensemble par jour</value></data>
+  <data name="Overview.SaleCount" xml:space="preserve"><value>Nb de ventes</value></data>
+  <data name="Overview.Sales" xml:space="preserve"><value>Ventes TTC</value></data>
+  <data name="Overview.ClientReturns" xml:space="preserve"><value>Retours clients TTC</value></data>
+  <data name="Overview.SalesVat" xml:space="preserve"><value>TVA (ventes - retours)</value></data>
+  <data name="Overview.Purchases" xml:space="preserve"><value>Achats TTC</value></data>
+  <data name="Overview.SupplierReturns" xml:space="preserve"><value>Retours fourn. TTC</value></data>
+  <data name="Overview.StockNow" xml:space="preserve"><value>Stock aujourd'hui (prix d'achat)</value></data>
+  <data name="Overview.CashNow" xml:space="preserve"><value>Espèces aujourd'hui</value></data>
   <data name="Menu.StockGlobal" xml:space="preserve"><value>Stock global</value></data>
   <data name="Menu.StockMovements" xml:space="preserve"><value>Mouvements</value></data>
   <data name="Menu.StockCount" xml:space="preserve"><value>Inventaire</value></data>
@@ -1570,6 +1581,7 @@ Tout ce qui a été saisi depuis disparaît de l'écran. Une sauvegarde de l'ét
   <data name="Users.RecoveryWhy" xml:space="preserve"><value>À faire si le papier est perdu ou si quelqu'un l'a vu. Les sauvegardes déjà faites gardent l'ancien code.</value></data>
   <data name="Rights.Save" xml:space="preserve"><value>Enregistrer</value></data>
   <data name="Rights.Saved" xml:space="preserve"><value>Droits de {0} enregistrés. Ses écrans changent à sa prochaine connexion.</value></data>
+  <data name="Rights.Fixed" xml:space="preserve"><value>Les droits du propriétaire et du contrôleur sont fixes.</value></data>
   <data name="Rights.Nobody" xml:space="preserve"><value>Il n'y a pas encore de gérant ni de caissier. Le propriétaire a toujours tous les droits.</value></data>
   <data name="Right.Group.Sales" xml:space="preserve"><value>Ventes</value></data>
   <data name="Right.Group.Purchases" xml:space="preserve"><value>Achats</value></data>
@@ -1605,6 +1617,7 @@ Tout ce qui a été saisi depuis disparaît de l'écran. Une sauvegarde de l'ét
   <data name="Right.Orders" xml:space="preserve"><value>Commandes</value></data>
   <data name="Right.Quotes" xml:space="preserve"><value>Proformas</value></data>
   <data name="Right.Bank" xml:space="preserve"><value>Banque</value></data>
+  <data name="Right.Overview" xml:space="preserve"><value>Vue d'ensemble</value></data>
   <data name="Right.ActivityLog" xml:space="preserve"><value>Mouchard (qui fait quoi et quand)</value></data>
   <data name="Right.Excel" xml:space="preserve"><value>Importer et exporter Excel</value></data>
   <data name="Right.Backup" xml:space="preserve"><value>Sauvegarder</value></data>

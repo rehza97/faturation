@@ -16,7 +16,7 @@ namespace Facturation.App.Views.Replica.Screens;
 
 /// <summary>
 /// What each person may do: a tree of tick boxes by menu, and the article families the person may sell. Nothing changes until "Enregistrer".
-/// The owner is not listed, because the owner always has every right.
+/// The owner, who always has every right, and the inspector, whose rights are fixed, are not listed.
 /// </summary>
 internal sealed class RightsScreen : UserControl
 {
@@ -47,6 +47,7 @@ internal sealed class RightsScreen : UserControl
             {
                 new TextBlock { Text = Texts.Get("Label.DroitsDAcces"), FontSize = 34 },
                 new StackPanel { Orientation = Orientation.Horizontal, Children = { new TextBlock { Text = Texts.Get("Label.Utilisateur2"), FontSize = 14, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) }, _user } },
+                new TextBlock { Text = Texts.Get("Rights.Fixed"), FontSize = 13, Foreground = Brushes.DimGray, Margin = new Thickness(0, 6, 0, 0) },
             },
         };
         _save = FormButtons.Create(Texts.Get("Rights.Save"), "Rights.Save", (_, _) => Save());

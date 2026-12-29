@@ -46,6 +46,9 @@ public sealed class BackupService
     private volatile Running _last;
     private volatile string _dailyError;
 
+    /// <summary>Raised when a backup has just replaced the shop's data. A backup of an older version may lack what a new shop gets.</summary>
+    public event Action Restored;
+
     /// <summary>Creates the service.</summary>
     /// <param name="paths">The folders; they must exist.</param>
     /// <param name="database">The shop's database.</param>
@@ -223,6 +226,7 @@ public sealed class BackupService
 
             restored.CopyTo(_database);
             _sessions.Clear();
+            Restored?.Invoke();
             WriteAudit(body.FileName ?? "file");
         });
     }

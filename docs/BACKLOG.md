@@ -7,7 +7,7 @@ finished, and say honestly what is built but not verified. The per-phase task li
 Tags: **v1** = needed before the first shop uses it - **v2** = multi-PC / later - **verify** = built but not proven yet - **IMPORTANT** = the owner asked to come back to this later (listed first, in section 0).
 Scope decision: v1 is local, one PC (`docs/adr/0008-v1-single-pc-scope.md`).
 
-*Last updated: 2026-12-25 (full review)*
+*Last updated: 2026-12-29 (ADR 0034)*
 
 Status report: `docs/report/status-report.pdf` (LaTeX, 6 pages: 1 plain-words page + 5 technical; rebuild steps in `docs/report/README.md`). Its hand-written tables
 (all sections) must be reviewed whenever this file changes meaningfully.
@@ -119,7 +119,16 @@ records are **kept forever**; **existing licences keep their sold terms** when a
   - [x] Space opens the till right after a scan; the sign-in screen lists the active users (it was always empty) - done 2026-12-25, version 0.1.3
   - [ ] **IMPORTANT** Small shop, still open:
     - [ ] Shops that charge no VAT: 0 % must be typed on each article, or profit is shown too low (ask the accountant, then offer it when the shop is created)
-    - [ ] A return cannot be finished without a phone for the photo, unless the setting is switched off
+    - [x] A return cannot be finished without a phone for the photo, unless the setting is switched off - done 2026-12-29 (ADR 0034): off at first in a small shop. A shop that exists keeps its setting
+  - [x] Account for a tax inspector: sees everything, changes nothing; "Vue d'ensemble" day by day - done 2026-12-29 (ADR 0034), tried in the program on a separate demo shop
+  - [ ] Account of the inspector, left out of ADR 0034:
+    - [ ] **IMPORTANT** One password for each shop in place of the fixed one, before many shops use the program. A new build does not change the password of an account that exists
+    - [ ] **IMPORTANT** No release was made with the password yet (`installer/build.ps1 -InspectorPassword`). Without it the account is closed
+    - [ ] **IMPORTANT** Ask the accountant or the tax office if a file in an official form or a certified program is needed
+    - [ ] Online access for the government to many shops: the server never receives sales or purchases; needs the agreement of the shops and legal advice
+    - [ ] An end date for the account, and a limit to some years
+    - [ ] The activity log holds the sign-ins of the inspector, not each page seen, printed or saved
+    - [ ] The guide has no picture of the overview; saving to PDF and Excel as the inspector was not clicked
     - [ ] The first settings of a small shop do not ask for the ticket printer
     - [ ] Changing the kind of shop does not convert the prices already typed
   - [ ] The "Nouvel achat" window ignores a close from its title bar while the supplier list is open (seen with an automatic close, not tried with a mouse); "Annuler" works

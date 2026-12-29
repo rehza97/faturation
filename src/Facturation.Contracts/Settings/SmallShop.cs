@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Facturation.Contracts.Shop;
 
 namespace Facturation.Contracts.Settings;
 
@@ -13,7 +14,7 @@ public static class SmallShop
     public const string Setting = "SmallShop";
 
     /// <summary>What a small shop starts with: prices that hold the VAT, a ticket only for the client who asks,
-    /// straight to the printer, and no delivery note.</summary>
+    /// straight to the printer, no delivery note, and no photo needed to take goods back or correct the stock.</summary>
     public static readonly IReadOnlyDictionary<string, string> Values = new Dictionary<string, string>
     {
         [Setting] = "1",
@@ -21,6 +22,7 @@ public static class SmallShop
         ["PrintTicket"] = "0",
         ["TicketPreview"] = "0",
         ["NoteAfterSale"] = "0",
+        [PhotoRules.Setting] = "0",
     };
 
     /// <summary>The same settings for the other kind of shop: their first values.</summary>

@@ -154,7 +154,7 @@ public sealed class SaveUserRightsHandler : UserAccountHandler
     /// <summary>The command name.</summary>
     public const string CommandName = "SaveUserRights";
 
-    /// <summary>A right is unknown, or it is about the owner, whose rights cannot be reduced.</summary>
+    /// <summary>A right is unknown, or it is about the owner or the inspector, whose rights are fixed.</summary>
     public const string InvalidRight = "invalid_right";
 
     /// <summary>Creates the handler.</summary>
@@ -176,7 +176,7 @@ public sealed class SaveUserRightsHandler : UserAccountHandler
         }
 
         var refused = payload.RefusedFamilies.Select(f => RightsCatalog.RefusedFamily + f).ToList();
-        if (user.Role == Role.Owner || !payload.Rights.All(k => RightsCatalog.All.Any(r => r.Key == k)) || !refused.All(RightsCatalog.IsKnown))
+        if (user.Role is Role.Owner or Role.Inspector || !payload.Rights.All(k => RightsCatalog.All.Any(r => r.Key == k)) || !refused.All(RightsCatalog.IsKnown))
         {
             return InvalidRight;
         }

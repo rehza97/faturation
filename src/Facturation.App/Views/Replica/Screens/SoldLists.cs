@@ -39,7 +39,7 @@ internal static class SoldLists
             .OnTab(Texts.Get(tab))
             .WithBand(ListTools.GreyBand)
             .Dated(l => l.Document.Date, PeriodKind.Month)
-            .RowButton("Note", Texts.Get("Label.VoirLeBon"), ListTools.DocumentGlyph, ListTools.Blue, (w, l) => DocumentPreview.Show(w, ShopDocuments.For(l.Document)), true)
+            .RowButton("Note", Texts.Get("Label.VoirLeBon"), ListTools.DocumentGlyph, ListTools.Blue, (w, l) => DocumentPreview.Show(w, ShopDocuments.For(l.Document)), true).ForReading()
             .FilterBy(ShopSettings.Text("ClassName1"), ShopBook.Families, l => l.Article.Family)
             .FilterBy(Texts.Get("Sold2.EnteredBy"), ShopBook.UserNames, l => l.Document.User)
             .FilterBy(Texts.Get("Label.Livreur"), ShopBook.Of(TradeKind.Sale).Select(d => d.Carrier), l => l.Document.Carrier)

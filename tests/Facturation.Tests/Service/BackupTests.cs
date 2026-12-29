@@ -9,6 +9,7 @@ using Facturation.Data.Keys;
 using Facturation.Platform.Backup;
 using Facturation.Platform.Ipc;
 using Facturation.Service.Backup;
+using Facturation.Service.Security;
 using Facturation.Tests.Support;
 using Microsoft.Data.Sqlite;
 using Xunit;
@@ -54,6 +55,19 @@ public sealed class BackupTests : IDisposable
 
         Assert.Null(Restore(_shop, Owner(_shop), new StartRestoreBody { FileName = before.FileName }));
         Assert.Equal(1, _shop.Service.Count("app_user WHERE username='later'"));
+    }
+
+    [Fact]
+    public void A_backup_from_before_the_inspector_had_an_account_gets_one()
+    {
+        var token = Owner(_shop);
+        _shop.Service.Scalar("DELETE FROM app_user WHERE role='Inspector'");
+        var name = Backup(_shop, token);
+        _shop.Backups.Restored += new InspectorAccount(_shop.Service.Database, _shop.Service.Clock, null).AddToOlderShop;
+
+        Assert.Null(Restore(_shop, token, new StartRestoreBody { FileName = name }));
+
+        Assert.Equal(1, _shop.Service.Count("app_user WHERE role='Inspector'"));
     }
 
     [Fact]

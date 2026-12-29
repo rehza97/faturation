@@ -31,14 +31,21 @@ public sealed class FirstRunSetup
     private readonly UserRepository _users = new();
     private readonly AuditRepository _audit = new();
     private readonly SettingsRepository _settings = new();
+    private readonly InspectorAccount _inspector;
 
     /// <summary>Creates the setup service.</summary>
-    public FirstRunSetup(ShopDatabase database, PasswordHasher hasher, IClock clock, SecuritySettings settings)
+    /// <param name="database">The shop's database.</param>
+    /// <param name="hasher">Makes the owner's password safe to store.</param>
+    /// <param name="clock">The clock.</param>
+    /// <param name="settings">The security settings.</param>
+    /// <param name="inspector">Makes the account of the tax inspector; without one it is made switched off.</param>
+    public FirstRunSetup(ShopDatabase database, PasswordHasher hasher, IClock clock, SecuritySettings settings, InspectorAccount inspector = null)
     {
         _database = database;
         _hasher = hasher;
         _clock = clock;
         _credentials = new CredentialPolicy(settings);
+        _inspector = inspector ?? new InspectorAccount(database, clock, null);
     }
 
     /// <summary>Raised when the shop was just created.</summary>
@@ -83,6 +90,7 @@ public sealed class FirstRunSetup
 
         _shops.Insert(unit, shopId, shopName.Trim());
         _users.Insert(unit, new UserRecord { Id = ownerId, ShopId = shopId, Username = ownerUsername, PasswordHash = hash, Role = Role.Owner, Active = true }, now);
+        _inspector.Add(unit, shopId, ownerId);
         if (isSmallShop)
         {
             var setup = Guid.NewGuid();

@@ -18,8 +18,8 @@ internal static class ArticleLists
         .Button("Add", Texts.Get("Label.Ajouter"), ListTools.AddGlyph, "#12A4E0", w => Edit(w, null)).Needs(RightsCatalog.EditArticles)
         .RowButton("Delete", Texts.Get("Label.Supprimer"), ListTools.RemoveGlyph, "#12A4E0", Remove).Needs(RightsCatalog.EditArticles)
         .RowButton("Edit", Texts.Get("Label.Modifier"), ListTools.EditGlyph, "#2C7BB6", Edit, true).Needs(RightsCatalog.EditArticles)
-        .RowButton("Trace", Texts.Get("Label.Trace"), ListTools.HistoryGlyph, "#44546A", (w, a) => ListTools.Open(w, StockLists.Trace(a))).Needs(RightsCatalog.StockMovements)
-        .RowButton("Sheet", Texts.Get("Label.FicheTechnique"), ListTools.DocumentGlyph, ListTools.Green, ShowSheet)
+        .RowButton("Trace", Texts.Get("Label.Trace"), ListTools.HistoryGlyph, "#44546A", (w, a) => ListTools.Open(w, StockLists.Trace(a))).ForReading().Needs(RightsCatalog.StockMovements)
+        .RowButton("Sheet", Texts.Get("Label.FicheTechnique"), ListTools.DocumentGlyph, ListTools.Green, ShowSheet).ForReading()
         .Button("Families", Texts.Get("Label.Familles"), "\uE8B7", "#C000B0", w => ListTools.Open(w, Families())).Needs(RightsCatalog.EditArticles)
         .Sort(Texts.Get("Label.ClasserPar"), Texts.Get("Label.OrdreAlphabetiqueCompteurFamille"), 1, (o, all) => o == 0 ? all.OrderBy(a => a.Name) : o == 2 ? all.OrderBy(a => a.Family) : all)
         .Filter(Texts.Get("Label.Type"), Texts.Get("Label.ArticlesServicesKitsTous"), 3, (o, a) => o == 3 || a.Kind == Kinds[o == 0 ? 0 : o == 1 ? 1 : 3])
@@ -35,9 +35,9 @@ internal static class ArticleLists
     /// <summary>The price list.</summary>
     internal static RecordListDefinition Prices() => new RecordListDefinition<ShopArticle>("Prices", Texts.Get("Label.ListeDesPrix"), () => ShopArticle.All)
         .RowButton("Edit", Texts.Get("Label.Modifier"), ListTools.EditGlyph, "#2C7BB6", EditPrice, true).Needs(RightsCatalog.EditArticles)
-        .RowButton("Details", Texts.Get("Label.Details"), ListTools.DetailsGlyph, "#333B47", (w, a) => ListTools.Open(w, ReceiptsOf(a))).Needs(RightsCatalog.SeeCosts)
-        .RowButton("History", Texts.Get("Prices.History"), ListTools.HistoryGlyph, "#44546A", (w, a) => ListTools.Open(w, PriceHistory(a))).Needs(RightsCatalog.ActivityLog)
-        .Button("Changes", Texts.Get("Prices.AllChanges"), ListTools.HistoryGlyph, "#44546A", w => ListTools.Open(w, PriceHistory(null))).Needs(RightsCatalog.ActivityLog)
+        .RowButton("Details", Texts.Get("Label.Details"), ListTools.DetailsGlyph, "#333B47", (w, a) => ListTools.Open(w, ReceiptsOf(a))).ForReading().Needs(RightsCatalog.SeeCosts)
+        .RowButton("History", Texts.Get("Prices.History"), ListTools.HistoryGlyph, "#44546A", (w, a) => ListTools.Open(w, PriceHistory(a))).ForReading().Needs(RightsCatalog.ActivityLog)
+        .Button("Changes", Texts.Get("Prices.AllChanges"), ListTools.HistoryGlyph, "#44546A", w => ListTools.Open(w, PriceHistory(null))).ForReading().Needs(RightsCatalog.ActivityLog)
         .Sort(Texts.Get("Label.ClasserPar"), Texts.Get("Label.OrdreAlphabetiquePrixDAchatPrixDeVenteMarge"), 0, (o, all) => o switch
         {
             0 => all.OrderBy(a => a.Name),

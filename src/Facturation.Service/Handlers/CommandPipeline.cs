@@ -45,6 +45,9 @@ public sealed class CommandPipeline
         _handlers = handlers.ToDictionary(handler => handler.Name, StringComparer.Ordinal);
     }
 
+    /// <summary>The names of every command.</summary>
+    internal IReadOnlyCollection<string> CommandNames => _handlers.Keys.ToList();
+
     /// <summary>Runs one command and returns its outcome. Never throws for a refusal or for a failure inside a handler.</summary>
     public CommandOutcome Execute(CommandRequest request)
     {

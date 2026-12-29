@@ -149,7 +149,10 @@ internal sealed class ServiceHost : IDisposable
             address.Saved += () => StartUploads(address.Value);
             StartUploads(address.Value);
             SignIn = new SignInService(database, hasher, Sessions, clock, settings);
-            FirstRun = new FirstRunSetup(database, hasher, clock, settings);
+            var inspector = new InspectorAccount(database, clock, InspectorAccount.HashOfThisBuild);
+            inspector.AddToOlderShop();
+            backups.Restored += inspector.AddToOlderShop;
+            FirstRun = new FirstRunSetup(database, hasher, clock, settings, inspector);
             Pipeline = CommandSetup.CreatePipeline(database, hasher, clock, settings, _reporter, licence: request => LicenceGate.Refusal(licence.State().Block, request));
             Keys = keys;
 

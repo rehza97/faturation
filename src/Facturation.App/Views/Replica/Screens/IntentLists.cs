@@ -20,8 +20,8 @@ internal static class IntentLists
             .Button("Add", Texts.Get("Label.Ajouter"), ListTools.AddGlyph, "#12A4E0", w => Edit(w, kind, null))
             .RowButton("Cancel", Texts.Get("Label.Annuler"), ListTools.RemoveGlyph, "#12A4E0", Cancel).Needs(isOrder ? RightsCatalog.Orders : RightsCatalog.EditSales)
             .RowButton("Edit", Texts.Get("Label.Modifier"), ListTools.EditGlyph, "#2C7BB6", (w, d) => Edit(w, kind, d))
-            .RowButton("Items", Texts.Get("Label.VoirArticles"), ListTools.DetailsGlyph, "#333B47", (w, d) => ListTools.Open(w, SalesLists.LinesOf(d)), true)
-            .RowButton("Document", Texts.Get("Label.VoirLeBon"), "\uE7C3", "#44546A", (w, d) => DocumentPreview.Show(w, ShopDocuments.For(d)));
+            .RowButton("Items", Texts.Get("Label.VoirArticles"), ListTools.DetailsGlyph, "#333B47", (w, d) => ListTools.Open(w, SalesLists.LinesOf(d)), true).ForReading()
+            .RowButton("Document", Texts.Get("Label.VoirLeBon"), "\uE7C3", "#44546A", (w, d) => DocumentPreview.Show(w, ShopDocuments.For(d))).ForReading();
         if (!isOrder)
         {
             list.RowButton("Sell", Texts.Get("Label.DevisToVente"), "\uE7BF", ListTools.Green, Sell).Needs(RightsCatalog.Sell);

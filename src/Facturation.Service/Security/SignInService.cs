@@ -186,6 +186,11 @@ public sealed class SignInService
             mustChange = user.MustChange;
             rights = RightsCatalog.Of(user.Role.ToString(), _users.RightsChanged(unit, user.Id));
             _audit.Append(unit, Entry(user, "succeeded", null), now);
+            if (user.Role == Role.Inspector)
+            {
+                InspectorAccount.LogSignIn(unit, user, now);
+            }
+
             unit.Commit();
         }
 

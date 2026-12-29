@@ -34,7 +34,7 @@ internal static class AccountLists
     internal static RecordListDefinition BarterStatement(ShopParty client) => new RecordListDefinition<AccountLine>(
             "BarterLines", Texts.Format("Label.SituationP0", client.Name), () => BarterLines(client))
         .Dated(l => l.Date, PeriodKind.All)
-        .RowButton("Document", Texts.Get("Label.VoirLeBon"), ListTools.DocumentGlyph, "#44546A", PaymentDesk.ShowSource, true)
+        .RowButton("Document", Texts.Get("Label.VoirLeBon"), ListTools.DocumentGlyph, "#44546A", PaymentDesk.ShowSource, true).ForReading()
         .When(l => l.Date)
         .Column(Texts.Get("Label.Operation"), 120, l => l.What)
         .Column(Texts.Get("Label.N"), 90, l => l.Number)
@@ -74,7 +74,7 @@ internal static class AccountLists
     private static RecordListDefinition<AccountLine> WithLines(RecordListDefinition<AccountLine> list, bool isClient) => list
         .RowButton("Edit", Texts.Get("Label.Modifier"), ListTools.EditGlyph, "#2C7BB6", PaymentDesk.Correct).Needs(RightsCatalog.EditPayments)
         .RowButton("Delete", Texts.Get("Label.Supprimer"), ListTools.RemoveGlyph, ListTools.Red, PaymentDesk.Remove).Needs(RightsCatalog.EditPayments)
-        .RowButton("Document", Texts.Get("Label.VoirLeBon"), ListTools.DocumentGlyph, "#44546A", PaymentDesk.ShowSource, true)
+        .RowButton("Document", Texts.Get("Label.VoirLeBon"), ListTools.DocumentGlyph, "#44546A", PaymentDesk.ShowSource, true).ForReading()
         .When(l => l.Date)
         .Column(Texts.Get("Label.Utilisateur2"), 90, l => l.User)
         .Column(Texts.Get("Label.Operation"), 90, l => l.What)
@@ -110,7 +110,7 @@ internal static class AccountLists
             .OnTab(Texts.Get(isClient ? "Label.Creances" : "Label.Dettes"))
             .RowButton("Pay", Texts.Get("Label.Versement"), ListTools.MoneyGlyph, ListTools.Green, (w, p) => PaymentDesk.Pay(w, p, isClient))
             .RowButton("Settle", Texts.Get("Label.Solder"), "\uE73E", ListTools.Blue, (w, p) => PaymentDesk.Settle(w, p, isClient))
-            .RowButton("Statement", Texts.Get("Label.SituationDetaillee"), ListTools.DetailsGlyph, "#333B47", (w, p) => ListTools.Open(w, Statement(p, isClient)), true)
+            .RowButton("Statement", Texts.Get("Label.SituationDetaillee"), ListTools.DetailsGlyph, "#333B47", (w, p) => ListTools.Open(w, Statement(p, isClient)), true).ForReading()
             .PrintsLine((w, p) => DocumentPreview.Show(w, ShopDocuments.Account(p, isClient)))
             .Sort(Texts.Get("Label.ClasserPar"), Texts.Get("Debt2.Orders"), 0, (o, all) => o switch
             {
@@ -145,7 +145,7 @@ internal static class AccountLists
         .OnTab(Texts.Get("Label.TROC"))
         .RowButton("PayIn", Texts.Get("Label.VersementDuClient"), ListTools.MoneyGlyph, ListTools.Green, (w, c) => PaymentDesk.Pay(w, c, true))
         .RowButton("PayOut", Texts.Get("Label.VersementAuFournisseur"), ListTools.MoneyGlyph, ListTools.Red, (w, c) => PaymentDesk.Pay(w, c.TradePartner, false))
-        .RowButton("Statement", Texts.Get("Label.SituationDetaillee"), ListTools.DetailsGlyph, "#333B47", (w, c) => ListTools.Open(w, BarterStatement(c)), true)
+        .RowButton("Statement", Texts.Get("Label.SituationDetaillee"), ListTools.DetailsGlyph, "#333B47", (w, c) => ListTools.Open(w, BarterStatement(c)), true).ForReading()
         .Column(Texts.Get("Label.Client"), 220, c => c.Name)
         .Column(Texts.Get("Label.Fournisseur"), 220, c => c.TradePartner.Name)
         .Amount(Texts.Get("Label.SoldeDesVentes"), 130, c => c.Balance, c => ListTools.SignInk(c.Balance))

@@ -13,6 +13,7 @@ using Facturation.App.Views;
 using Facturation.App.Views.Replica;
 using Facturation.App.Views.Replica.Baskets;
 using Facturation.Contracts.Rpc;
+using Facturation.Contracts.Security;
 using Facturation.Platform.Ipc;
 using Facturation.Platform.Logging;
 using Facturation.Platform.Paths;
@@ -66,6 +67,7 @@ public partial class App : Application
     {
         ShopBook.User = info.Username;
         Access.Current = Access.Of(info);
+        Access.IsReadOnly = info.Role == RightsCatalog.InspectorRole;
         RightsDesk.Current = new RightsDesk(client);
         SettingsStore.Current = new SettingsStore(client, info.Role);
         ShopStore.Current = new ShopStore(client);

@@ -236,7 +236,7 @@ public class PipeServiceClientTests : IDisposable
         Assert.True((await client.ConfirmRecoverySavedAsync()).Ok);
         Assert.Equal(RpcErrors.NoRecoveryCodePending, (await client.GetRecoveryCodeAsync()).ErrorCode);
         var users = await client.ListUsersAsync();
-        Assert.Single(users.Value.Users);
+        Assert.Equal(new[] { "Owner", "Inspector" }, users.Value.Users.Select(u => u.Role));
     }
 
     [Fact]

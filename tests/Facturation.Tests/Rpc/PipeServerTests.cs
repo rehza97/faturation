@@ -199,8 +199,8 @@ public class PipeServerTests : IDisposable
         var token = _h.SignInToken(SecurityHarness.OwnerName, SecurityHarness.OwnerPassword);
 
         var users = WireJson.Read<UsersInfo>(_h.Raw(RpcOperations.ListUsers, token: token).Body).Users;
-        Assert.Equal(new[] { "amine", "boss" }, users.Select(u => u.Username).ToArray());
-        Assert.All(users, u => Assert.True(u.Active));
+        Assert.Equal(new[] { "amine", "boss", "controleur" }, users.Select(u => u.Username).ToArray());
+        Assert.All(users, u => Assert.Equal(u.Role != "Inspector", u.Active));
 
         var code = WireJson.Read<RecoveryCodeInfo>(_h.Raw(RpcOperations.GetRecoveryCode, token: token).Body).Code;
         Assert.True(RecoveryCodeLooksValid(code));
